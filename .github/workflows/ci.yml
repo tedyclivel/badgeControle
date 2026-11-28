@@ -42,7 +42,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check Edge Functions
-        run: deno check --node-modules-dir=auto supabase/functions/*/index.ts
+        run: deno check --node-modules-dir=none supabase/functions/*/index.ts
 
       - name: Run backend tests
         run: deno test supabase/functions
