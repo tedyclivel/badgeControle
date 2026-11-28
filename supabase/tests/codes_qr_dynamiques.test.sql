@@ -10,7 +10,7 @@ values
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
-select throws_ok($select public.consommer_code_qr('00000000-0000-4000-8000-0000000007a1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201')$,'42501','permission denied for function consommer_code_qr','L agent ne peut pas consommer sans preuve via RPC');
+select throws_ok($test$select public.consommer_code_qr('00000000-0000-4000-8000-0000000007a1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201')$test$,'42501','permission denied for function consommer_code_qr','L agent ne peut pas consommer sans preuve via RPC');
 reset role;
 -- Tests internes de la fonction historique : non exposée au client.
 select is(public.consommer_code_qr('00000000-0000-4000-8000-0000000007a1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201'),'ACCEPTED'::public.qr_attempt_result,'Le premier scan est accepté');
