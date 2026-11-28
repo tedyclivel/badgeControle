@@ -1,0 +1,57 @@
+import { useState,type FormEvent } from 'react'
+import { Link,useNavigate } from 'react-router-dom'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+export function Accueil(){
+  return <div className="public-page"><h1>Bienvenue sur Passage</h1><p>Le suivi des passages scolaires, pour chaque établissement et chaque famille.</p><nav className="public-links" aria-label="Accès à Passage">
+    <Link to="/connexion">Se connecter <small>Responsable, agent ou parent</small></Link>
+    <Link to="/inscription">Créer un établissement <small>Inscrire votre école</small></Link>
+    <Link to="/invitation">Accepter une invitation <small>Rejoindre votre établissement</small></Link>
+    <Link to="/badge/activation">Mon badge <small>Accès élève</small></Link>
+  </nav></div>
+}
+export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexion'|'inscription'|'invitation'|'oubli'|'nouveau';connecte:boolean}){
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[erreur,setErreur]=useState('')
+  const navigate=useNavigate()
+  async function submit(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();setBusy(true);setErreur('');setMessage('')
+    const f=new FormData(e.currentTarget),email=String(f.get('email')??'').trim(),password=String(f.get('password')??'')
+    try{
+      if(mode==='connexion'){
+        const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;navigate('/espace',{replace:true});return
+      }
+      if(mode==='oubli'){
+        const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/nouveau-mot-de-passe'});if(error)throw error
+        setMessage('Si cette adresse est enregistrée, les instructions de récupération vous seront adressées.');return
+      }
+      if(mode==='nouveau'){
+        if(!connecte)throw Error('session')
+        const {error}=await db.auth.updateUser({password});if(error)throw error;navigate('/espace',{replace:true});return
+      }
+      if(!connecte){
+        const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/'+mode}});if(error)throw error
+        if(!data.session){setMessage('Confirmez votre adresse e-mail, puis revenez ici pour terminer votre inscription. Si vous avez déjà un compte, connectez-vous.');return}
+      }
+      const {error}=mode==='inscription'
+        ?await db.rpc('creer_etablissement',{p_nom:String(f.get('ecole')).trim(),p_responsable:String(f.get('nom')).trim(),p_timezone:'Africa/Douala'})
+        :await db.rpc('accepter_invitation',{p_jeton:String(f.get('invitation')).trim(),p_nom:String(f.get('nom')).trim()})
+      if(error)throw error
+      navigate('/espace',{replace:true})
+    }catch{setErreur('Impossible de terminer cette opération. Vérifiez les informations saisies et votre connexion.')}
+    finally{setBusy(false)}
+  }
+  const inscription=mode==='inscription'||mode==='invitation'
+  return <div className="public-page"><Link to="/">Retour à l’accueil</Link><h1>{{connexion:'Connexion',inscription:'Créer votre établissement',invitation:'Accepter une invitation',oubli:'Mot de passe oublié',nouveau:'Nouveau mot de passe'}[mode]}</h1>
+    <form onSubmit={submit}>
+      {(mode==='connexion'||mode==='oubli'||inscription&&!connecte)&&<label>Adresse e-mail<input name="email" type="email" autoComplete="email" required /></label>}
+      {(mode==='connexion'||mode==='nouveau'||inscription&&!connecte)&&<label>Mot de passe<input name="password" type="password" minLength={mode==='connexion'?undefined:8} autoComplete={mode==='connexion'?'current-password':'new-password'} required /></label>}
+      {inscription&&<label>Nom complet<input name="nom" minLength={2} maxLength={160} required /></label>}
+      {mode==='inscription'&&<label>Nom de l’établissement<input name="ecole" minLength={2} maxLength={160} required /></label>}
+      {mode==='invitation'&&<label>Code personnel d’invitation<input name="invitation" autoComplete="off" required pattern="[a-f0-9]{64}" /></label>}
+      {erreur&&<p role="alert">{erreur}</p>}{message&&<p role="status">{message}</p>}
+      <button disabled={busy}>{busy?'Veuillez patienter…':mode==='connexion'?'Se connecter':mode==='oubli'?'Envoyer les instructions':'Continuer'}</button>
+    </form>
+    {mode==='connexion'&&<Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>}
+    {inscription&&!connecte&&<p>Déjà un compte ? <Link to="/connexion">Se connecter</Link>, puis reprendre ce parcours.</p>}
+  </div>
+}
