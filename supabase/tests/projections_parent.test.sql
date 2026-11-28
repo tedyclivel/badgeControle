@@ -1,0 +1,17 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(5);
+insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000021","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000021"}',true);
+select is((select count(*) from public.parent_enfants),2::bigint,'Deux enfants autorisés');
+select is((select count(*) from public.parent_enfants where id='00000000-0000-4000-8000-000000000113'),0::bigint,'Enfant tiers invisible');
+select is((select count(*) from public.parent_passages_detail where student_id='00000000-0000-4000-8000-000000000113'),0::bigint,'Passages tiers invisibles');
+select ok(exists(select 1 from public.parent_enfants where school_name is not null and class_name is not null),'Libellés métier disponibles');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000012"}',true);
+select is((select count(*) from public.parent_enfants),0::bigint,'Agent sans accès à la projection parent');
+reset role;
+select * from finish();rollback;
