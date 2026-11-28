@@ -67,3 +67,10 @@ Renseigner l’outil réellement utilisé, les étapes assistées (script, voix 
 | RLS | Ajout du scénario Parent B aux assertions SQL | 41 assertions pgTAP réussies localement. |
 | CI | Diagnostic des erreurs de parse et des téléchargements Supabase, puis corrections ciblées | Les trois jobs GitHub Actions ont été observés au vert sur le correctif final. |
 | Documentation | Mise à jour du README et rédaction du scénario de démonstration | À relire avant transmission ; aucune vidéo n’est déclarée produite sans lien réel. |
+
+## Évolution backend — 28 novembre 2026
+
+- ChatGPT a proposé et écrit les migrations/tests de durcissement RPC et validation des lots (PR 34), puis les RPC d'inscription autonome et référentiel (PR 36). Les CI de ces deux PR ont été observées au vert sur leurs derniers commits ; PR 34 déjà fusionnée et PR 36 fusionnée après autorisation du candidat.
+- Correction réelle de l'assistant : un délimiteur SQL mal produit dans un test a fait échouer pgTAP ; correction dans dff2a28, CI finale verte. Ne pas confondre réussite CI et recette sur appareil.
+- Le candidat a refusé l'inscription dépendante d'un administrateur Afric’Éduc ; le choix retenu est l'autonomie avec isolation et preuve institutionnelle restant à définir. Il a demandé que le parent ne distribue pas le badge élève. Ces choix guident les travaux suivants.
+- Les invitations de ce lot sont proposées et codées par ChatGPT ; leurs tests et la revue humaine sont à vérifier avant déclaration de réussite. Le candidat doit relire et pouvoir expliquer les changements.
