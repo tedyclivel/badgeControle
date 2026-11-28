@@ -1,0 +1,27 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(13);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"}]',true)->>'applique')::boolean,false,'Prévisualisation sans écriture');
+select is((select count(*) from public.students where school_reference='IMPORT-A'),0::bigint,'Aucun élève créé en aperçu');
+select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"},{"reference":"IMPORT-A","nom":"Élève import B","classe":"Classe import"}]',false)->>'applique')::boolean,false,'Lot dupliqué entièrement refusé');
+select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"}]',false)->>'applique')::boolean,true,'Import valide');
+select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"}]',false)->>'nouveaux')::integer,0,'Import rejoué sans doublon');
+select set_config('test.point',public.creer_point_controle('Point import test','ENTRY')::text,true);
+select is(public.creer_point_controle('Point import test','ENTRY')::text,current_setting('test.point'),'Point idempotent');
+select set_config('test.device',public.enregistrer_terminal('00000000-0000-4000-8000-000000000012','Terminal import test')::text,true);
+select is(public.enregistrer_terminal('00000000-0000-4000-8000-000000000012','Terminal import test')::text,current_setting('test.device'),'Terminal idempotent');
+select set_config('test.itinerary',public.configurer_itineraire((select id from public.students where school_reference='IMPORT-A'),'2026-11-30',null,
+  jsonb_build_array(jsonb_build_object('pointId',current_setting('test.point'),'start','07:00','end','07:45','weekdays',jsonb_build_array(1,2,3,4,5))))::text,true);
+select is((select count(*) from public.time_windows where itinerary_id=current_setting('test.itinerary')::uuid),1::bigint,'Fenêtre ordonnée enregistrée');
+select is(public.desactiver_itineraire(current_setting('test.itinerary')::uuid),true,'Itinéraire désactivable');
+select lives_ok($q$select public.creer_exception(null,'2026-12-25','HOLIDAY')$q$,'Exception école entière');
+select lives_ok($q$select public.configurer_plafond_notifications(4)$q$,'Plafond configurable');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select throws_ok($q$select public.creer_point_controle('Interdit','ENTRY')$q$,'42501','Action réservée au responsable','Agent ne gère pas les points');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select is(public.desactiver_agent('00000000-0000-4000-8000-000000000012'),true,'Responsable désactive agent');
+reset role;
+select * from finish();rollback;
