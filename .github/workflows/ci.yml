@@ -41,6 +41,12 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Type-check Edge Functions
+        run: |
+          cp -R supabase/functions "$RUNNER_TEMP/passage-edge"
+          cd "$RUNNER_TEMP/passage-edge"
+          deno check --node-modules-dir=none */index.ts
+
       - name: Run backend tests
         run: deno test supabase/functions
 

@@ -56,3 +56,10 @@ Deno.test('La clé publique extraite ne contient pas la partie privée', () => {
 
   assertEquals(extraireClePublique(clePrivee), { kty: 'EC', crv: 'P-256', x: 'x', y: 'y' });
 });
+
+Deno.test('Clé publique dérivée d une clé privée WebCrypto utilisable en vérification',async()=>{
+  const paire=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const privee=await crypto.subtle.exportKey('jwk',paire.privateKey);
+  const signature=await signerDonneesCodeQr(donnees,await importerClePrivee(privee));
+  assertEquals(await verifierSignatureCodeQr(donnees,signature,await importerClePublique(extraireClePublique(privee))),true);
+});
