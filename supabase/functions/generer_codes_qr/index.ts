@@ -1,3 +1,4 @@
+import { verifierSession } from '../partage/session.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { genererCodesQr } from '../partage/generer_codes.ts';
 
@@ -41,6 +42,7 @@ Deno.serve(async (requete) => {
     const clientAuthentification = createClient(urlSupabase, clePubliqueSupabase);
     const { data: donneesUtilisateur, error: erreurUtilisateur } = await clientAuthentification.auth.getUser(jeton);
     if (erreurUtilisateur || !donneesUtilisateur.user) return reponseJson({ erreur: 'Jeton invalide' }, 401);
+    if (!await verifierSession(urlSupabase, clePubliqueSupabase, jeton)) return reponseJson({ erreur: 'Session expirée' }, 401);
 
     const clientServeur = createClient(urlSupabase, cleServiceSupabase);
     let raw: unknown;

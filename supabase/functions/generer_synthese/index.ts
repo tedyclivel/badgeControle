@@ -1,3 +1,4 @@
+import { verifierSession } from '../partage/session.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { empreinteSynthese,lireDemande,lireFaits } from './regles.ts';
 import { cout,FournisseurOpenAI,MAX_INPUT_ESTIMATE,MAX_OUTPUT } from './provider.ts';
@@ -14,6 +15,7 @@ Deno.serve(async(req)=>{
     if(!token?.startsWith('Bearer '))return json({erreur:'Authentification requise'},401);
     const {data:user,error:userError}=await createClient(url,anon).auth.getUser(token.slice(7));
     if(userError||!user.user)return json({erreur:'Authentification requise'},401);
+    if(!await verifierSession(url,anon,token.slice(7)))return json({erreur:'Session expirée'},401);
     const actor=user.user.id,db=createClient(url,service);
     const {data:profile,error:profileError}=await db.from('profiles').select('school_id,role,active').eq('id',actor).maybeSingle();
     if(profileError||!profile?.active||profile.role!=='MANAGER')return json({erreur:'Accès refusé'},403);

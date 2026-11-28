@@ -4,11 +4,16 @@ set local search_path=public,extensions;
 select plan(12);
 select ok(not has_table_privilege('authenticated','public.student_badge_sessions','SELECT'),'Sessions inaccessibles aux clients');
 select ok(not has_function_privilege('anon','public.activer_acces_eleve(text)','EXECUTE'),'Activation réservée au service');
+-- Sessions synthétiques uniquement dans cette transaction de test.
+insert into auth.sessions(id,user_id,created_at,updated_at)
+  select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000011','role','authenticated','session_id','00000000-0000-4000-8000-000000000011')::text,true);
 select set_config('test.activation',(select activation_token from public.generer_activations_badges(array['00000000-0000-4000-8000-000000000111'::uuid],false)),true);
 select throws_ok($q$select * from public.generer_activations_badges(array['90000000-0000-4000-8000-000000000111'::uuid],false)$q$,'42501','Élève non autorisé ou inactif','Élève étranger refusé');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
 select throws_ok($q$select * from public.generer_activations_badges(array['00000000-0000-4000-8000-000000000111'::uuid],false)$q$,'42501','Action réservée au responsable','Agent ne distribue pas de badge');
 reset role;
 select set_config('test.session',public.activer_acces_eleve(current_setting('test.activation'))->>'sessionToken',true);
@@ -18,12 +23,14 @@ select ok(not exists(select 1 from public.student_badge_sessions where token_has
 select throws_ok($q$select public.lire_badge_eleve_session(repeat('0',64))$q$,'42501','Accès badge indisponible','Jeton inconnu refusé');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000011','role','authenticated','session_id','00000000-0000-4000-8000-000000000011')::text,true);
 select set_config('test.activation2',(select activation_token from public.generer_activations_badges(array['00000000-0000-4000-8000-000000000111'::uuid],false)),true);
 reset role;
 select throws_ok($q$select public.lire_badge_eleve_session(current_setting('test.session'))$q$,'42501','Accès badge indisponible','Nouvelle activation révoque ancien accès');
 select set_config('test.session2',public.activer_acces_eleve(current_setting('test.activation2'))->>'sessionToken',true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000011','role','authenticated','session_id','00000000-0000-4000-8000-000000000011')::text,true);
 select lives_ok($q$select public.modifier_etat_badge('00000000-0000-4000-8000-000000000601','REVOKED')$q$,'Badge révoqué');
 reset role;
 select throws_ok($q$select public.lire_badge_eleve_session(current_setting('test.session2'))$q$,'42501','Accès badge indisponible','Badge révoqué ne délivre plus de QR');

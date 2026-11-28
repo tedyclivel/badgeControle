@@ -4,8 +4,12 @@ set local search_path=public,extensions;
 select plan(12);
 insert into public.schools(id,name) values ('30000000-0000-4000-8000-000000000001','École test C');
 insert into public.classes(id,school_id,name) values ('30000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000001','Classe étrangère');
+-- Sessions synthétiques uniquement dans cette transaction de test.
+insert into auth.sessions(id,user_id,created_at,updated_at)
+  select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000011','role','authenticated','session_id','00000000-0000-4000-8000-000000000011')::text,true);
 select lives_ok($q$select public.creer_classe('Classe test L1')$q$,'Le responsable crée une classe');
 select is(public.creer_classe('Classe test L1'),(select id from public.classes where name='Classe test L1'),'Classe idempotente');
 select throws_ok($q$select public.creer_classe(' ')$q$,'22023','Nom de classe invalide','Nom vide refusé');
@@ -15,9 +19,11 @@ select throws_ok($q$select public.creer_eleve('TEST-L1-01','Autre nom',(select i
 select throws_ok($q$select public.creer_eleve('TEST-L1-02','Élève test','30000000-0000-4000-8000-000000000101')$q$,'42501','Classe non autorisée ou inexistante','Classe d une autre école refusée');
 select is((select count(*) from public.audit_logs where action='STUDENT_CREATED' and resource_id=(select id from public.students where school_reference='TEST-L1-01')),1::bigint,'Création élève auditée une seule fois');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
 select throws_ok($q$select public.creer_classe('Classe interdite')$q$,'42501','Action réservée au responsable','Agent ne crée pas de classe');
 select throws_ok($q$select public.creer_eleve('TEST-L1-03','Élève test','00000000-0000-4000-8000-000000000101')$q$,'42501','Action réservée au responsable','Agent ne crée pas d élève');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000021','role','authenticated','session_id','00000000-0000-4000-8000-000000000021')::text,true);
 select throws_ok($q$select public.creer_classe('Classe interdite')$q$,'42501','Action réservée au responsable','Parent ne crée pas de classe');
 select throws_ok($q$select public.creer_eleve('TEST-L1-03','Élève test','00000000-0000-4000-8000-000000000101')$q$,'42501','Action réservée au responsable','Parent ne crée pas d élève');
 reset role;
