@@ -1,30 +1,60 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
-import { empreinteSynthese, texteRepli } from './regles.ts'
-
-Deno.serve(async (request) => {
-  const url = Deno.env.get('SUPABASE_URL')
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!url || !key) return Response.json({ erreur: 'Configuration serveur absente' }, { status: 500 })
-  const body = await request.json() as { schoolId?: string; classId?: string; day?: string }
-  if (!body.schoolId || !body.classId || !body.day) return Response.json({ erreur: 'schoolId, classId et day requis' }, { status: 400 })
-  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/, '')
-  if (!token) return Response.json({ erreur: 'Authentification requise' }, { status: 401 })
-  const db = createClient(url, key)
-  const { data: user } = await db.auth.getUser(token)
-  const { data: profile } = user.user ? await db.from('profiles').select('school_id,role,active').eq('id', user.user.id).maybeSingle() : { data: null }
-  if (!profile || !profile.active || profile.role !== 'MANAGER' || profile.school_id !== body.schoolId) return Response.json({ erreur: 'Accès refusé' }, { status: 403 })
-  const requestHash = await empreinteSynthese({ schoolId: body.schoolId, classId: body.classId, day: body.day, version: 1 })
-  const { data: cached } = await db.from('daily_summaries').select('facts,text,source,fallback_reason').eq('school_id', body.schoolId).eq('request_hash', requestHash).maybeSingle()
-  if (cached) return Response.json({ ...cached, cached: true })
-  const month = `${body.day.slice(0, 7)}-01`
-  const { data: budget } = await db.from('ai_budgets').select('limit_amount,reserved_amount,spent_amount').eq('school_id', body.schoolId).eq('period_start', month).maybeSingle()
-  if (budget && Number(budget.reserved_amount) + Number(budget.spent_amount) >= Number(budget.limit_amount)) return Response.json({ erreur: 'Budget IA atteint' }, { status: 429 })
-  const { count: passages } = await db.from('passages').select('*', { count: 'exact', head: true }).eq('school_id', body.schoolId).eq('validation_status', 'ACCEPTED').gte('effective_time', `${body.day}T00:00:00Z`).lt('effective_time', `${body.day}T23:59:59Z`)
-  const { count: anomalies } = await db.from('anomalies').select('*', { count: 'exact', head: true }).eq('school_id', body.schoolId).eq('day', body.day)
-  const facts = { acceptedPassages: passages ?? 0, anomalies: anomalies ?? 0 }
-  const text = texteRepli(facts)
-  const { data: summary, error } = await db.from('daily_summaries').insert({ school_id: body.schoolId, class_id: body.classId, day: body.day, facts, text, source: 'TEMPLATE', fallback_reason: 'Aucune clé IA configurée', request_hash: requestHash }).select('facts,text,source,fallback_reason').single()
-  if (error || !summary) return Response.json({ erreur: 'Impossible d’enregistrer la synthèse' }, { status: 500 })
-  await db.from('ai_call_logs').insert({ school_id: body.schoolId, request_hash: requestHash, attempt: 1, model: 'template', input_tokens: 0, output_tokens: 0, estimated_cost: 0, status: 'FALLBACK_NO_API_KEY' })
-  return Response.json({ ...summary, cached: false })
-})
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { empreinteSynthese,lireDemande,lireFaits } from './regles.ts';
+import { cout,FournisseurOpenAI,MAX_INPUT_ESTIMATE,MAX_OUTPUT } from './provider.ts';
+import { choisirFormulations } from './service.ts';
+const cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,apikey,x-client-info','access-control-allow-methods':'POST, OPTIONS'};
+const json=(body:unknown,status=200)=>Response.json(body,{status,headers:cors});
+Deno.serve(async(req)=>{
+  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
+  if(req.method!=='POST')return json({erreur:'Méthode interdite'},405);
+  try{
+    const url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if(!url||!anon||!service)return json({erreur:'Configuration serveur absente'},500);
+    const token=req.headers.get('authorization');
+    if(!token?.startsWith('Bearer '))return json({erreur:'Authentification requise'},401);
+    const {data:user,error:userError}=await createClient(url,anon).auth.getUser(token.slice(7));
+    if(userError||!user.user)return json({erreur:'Authentification requise'},401);
+    const actor=user.user.id,db=createClient(url,service);
+    const {data:profile,error:profileError}=await db.from('profiles').select('school_id,role,active').eq('id',actor).maybeSingle();
+    if(profileError||!profile?.active||profile.role!=='MANAGER')return json({erreur:'Accès refusé'},403);
+    let raw:unknown;try{raw=await req.json();}catch{return json({erreur:'JSON invalide'},400);}
+    const demande=lireDemande(raw);if(!demande)return json({erreur:'Classe ou date invalide'},400);
+    const school=profile.school_id;
+    if(demande.schoolId&&demande.schoolId!==school)return json({erreur:'Accès refusé'},403);
+    const {data:rawFacts,error:factsError}=await db.rpc('calculer_faits_synthese',{p_school:school,p_class:demande.classId,p_day:demande.day});
+    if(factsError)return json({erreur:factsError.code==='42501'?'Classe non autorisée':'Calcul des chiffres impossible'},factsError.code==='42501'?403:500);
+    const facts=lireFaits(rawFacts);if(!facts)return json({erreur:'Chiffres incohérents'},500);
+    const key=Deno.env.get('OPENAI_API_KEY'),model=Deno.env.get('OPENAI_MODEL')??'gpt-4o-mini';
+    const inputRaw=Deno.env.get('AI_INPUT_USD_PER_MILLION'),outputRaw=Deno.env.get('AI_OUTPUT_USD_PER_MILLION');
+    const tarifs={input:Number(inputRaw),output:Number(outputRaw)};
+    const pricing=Boolean(inputRaw&&outputRaw)&&Number.isFinite(tarifs.input)&&Number.isFinite(tarifs.output)&&tarifs.input>0&&tarifs.output>0;
+    const maxReserve=pricing?2*cout(MAX_INPUT_ESTIMATE,MAX_OUTPUT,tarifs):0;
+    const configured=Boolean(key)&&pricing&&maxReserve>0&&maxReserve<=100;
+    const reason=!key?'NO_API_KEY':!configured?'PRICING_UNCONFIGURED':null;
+    const hash=await empreinteSynthese({school,classe:demande.classId,day:demande.day,facts,version:2,model:configured?model:'template'});
+    const {data:reservation,error:reservationError}=await db.rpc('reserver_synthese',{
+      p_school:school,p_class:demande.classId,p_day:demande.day,p_hash:hash,p_facts:facts,
+      p_model:configured?model:'template',p_reserve:configured?maxReserve:0,p_fallback:reason,p_actor:actor});
+    if(reservationError||!reservation)return json({erreur:'Réservation de synthèse impossible'},500);
+    if(reservation.status==='CACHED')return json({...reservation.summary,cached:true});
+    if(reservation.status==='BUSY')return json({etat:'EN_COURS',message:'Une synthèse identique est déjà en cours.'},202);
+    let choix=null, fallback:string|null=reservation.reason??null;
+    if(reservation.status==='OWNER_MODEL'&&key){
+      const requestId=reservation.requestId;
+      const r=await choisirFormulations(facts,new FournisseurOpenAI(key,model),{
+        async commencer(attempt,estimation){
+          const {data,error}=await db.from('ai_call_logs').insert({school_id:school,request_id:requestId,request_hash:hash,attempt,model,input_tokens:estimation.input,output_tokens:estimation.output,estimated_cost:estimation.cost,status:'STARTED_USAGE_ESTIMATED'}).select('id').single();
+          if(error||!data)throw new Error('JOURNAL_UNAVAILABLE');return data.id;
+        },
+        async terminer(id,r){
+          const {error}=await db.from('ai_call_logs').update({input_tokens:r.input,output_tokens:r.output,estimated_cost:r.cost,status:r.status}).eq('id',id).eq('request_id',requestId);
+          if(error)throw new Error('JOURNAL_UNAVAILABLE');
+        }
+      },tarifs);
+      choix=r.choices;fallback=r.reason;
+    }
+    const {data:summary,error:finalError}=await db.rpc('finaliser_synthese',{p_request:reservation.requestId,p_lease:reservation.lease,p_choices:choix,p_reason:fallback,p_actor:actor});
+    if(finalError||!summary)return json({erreur:'Finalisation de synthèse impossible'},500);
+    return json({...summary,cached:false});
+  }catch{return json({erreur:'Synthèse indisponible'},500);}
+});
