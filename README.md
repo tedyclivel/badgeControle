@@ -6,7 +6,7 @@ Module de suivi des passages d’élèves par badge en réseau dégradé, avec s
 
 Le backend comprend l'inscription autonome d'un établissement, les référentiels et imports, les invitations des parents/agents, les liens multi-écoles par enfant, l'accès élève limité au badge, le contrôle manuel, les QR signés, la synchronisation transactionnelle, la détection planifiée, l'outbox et les synthèses IA. Les trois espaces React existants ont été conservés durant le chantier backend. Les nouvelles RPC et fonctions ne sont pas toutes reliées à ces écrans.
 
-**Limite majeure : le QR tournant et à usage unique ne suffit pas à refuser une photographie présentée avant le premier scan. Le scénario S3 n'est pas validé.** Les protections contre le rejeu, la révocation et l'isolation sont distinctes. Voir [suivi](docs/SUIVI_BACKEND.md) pour les preuves et éléments non terminés.
+**Limite majeure : le QR tournant et à usage unique ne suffit pas à refuser une photographie présentée avant le premier scan. Le contrôle visuel humain est retenu et son backend est ajouté : portrait privé, comparaison et confirmation par l'agent. Le scénario S3 n'est pas validé sur appareil.** Les protections contre le rejeu, la révocation et l'isolation sont distinctes. Voir [suivi](docs/SUIVI_BACKEND.md) pour les preuves et éléments non terminés.
 
 ## Technologies et choix
 

@@ -99,9 +99,6 @@ begin
     where q.id=p_qr_code_id and q.school_id=v_school;
   if not found then return 'QR_NOT_FOUND';end if;
   select visual_control_required into v_required from public.schools where id=v_school;
-  if not v_required and p_confirmed is null and p_photo_version is null then
-    return public.synchroniser_passage_serveur(p_local_event_id,p_qr_code_id,p_device_id,p_checkpoint_id,p_agent_id,p_local_time,p_clock_offset_seconds,p_reference_id)::text;
-  end if;
   if p_local_event_id is null or p_local_time is null or not isfinite(p_local_time) then raise exception 'Événement invalide' using errcode='22023';end if;
   v_hash:=encode(extensions.digest(jsonb_build_array(p_qr_code_id,p_checkpoint_id,p_agent_id,extract(epoch from p_local_time),p_clock_offset_seconds,p_reference_id,p_confirmed,p_photo_version)::text,'sha256'),'hex');
   select * into v_old from public.visual_control_events where device_id=p_device_id and local_event_id=p_local_event_id;
@@ -109,6 +106,9 @@ begin
     if v_old.payload_hash<>v_hash then return 'EVENT_CONFLICT';end if;
     if v_old.result='ACCEPTED' then return 'ALREADY_SYNCED';end if;
     return v_old.result;
+  end if;
+  if not v_required and p_confirmed is null and p_photo_version is null then
+    return public.synchroniser_passage_serveur(p_local_event_id,p_qr_code_id,p_device_id,p_checkpoint_id,p_agent_id,p_local_time,p_clock_offset_seconds,p_reference_id)::text;
   end if;
   if exists(select 1 from public.passages where device_id=p_device_id and local_event_id=p_local_event_id) then return 'EVENT_CONFLICT';end if;
   if p_confirmed is null then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
@@ -127,3 +127,22 @@ $fn$;
 revoke all on function public.enregistrer_photo_controle(uuid,text),public.supprimer_photo_controle(uuid),public.activer_controle_visuel(),public.lire_photos_controle(uuid,uuid,integer),public.synchroniser_passage_visuel(uuid,uuid,uuid,uuid,uuid,timestamptz,integer,uuid,boolean,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.enregistrer_photo_controle(uuid,text),public.supprimer_photo_controle(uuid),public.activer_controle_visuel(),public.lire_photos_controle(uuid,uuid,integer) to authenticated;
 grant execute on function public.synchroniser_passage_visuel(uuid,uuid,uuid,uuid,uuid,timestamptz,integer,uuid,boolean,uuid) to service_role;
+
+create or replace function public.preparer_terminal_agent(p_device uuid,p_clock_time timestamptz)
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $fn$
+declare v_school uuid:=public.current_user_school_id();v_clock jsonb;v_points jsonb;v_revocations jsonb;v_count integer;
+begin
+  v_clock:=public.preparer_horloge_terminal(p_device,p_clock_time);
+  select coalesce(jsonb_agg(jsonb_build_object('id',id,'label',label,'type',type) order by id),'[]'::jsonb)
+    into v_points from public.checkpoints where school_id=v_school and active;
+  select count(*) into v_count from public.badges b join public.students s on s.id=b.student_id and s.school_id=b.school_id
+    where b.school_id=v_school and (b.status<>'ACTIVE' or not s.active);
+  if v_count<=2000 then
+    select coalesce(jsonb_agg(jsonb_build_object('badgeId',b.id,'status',b.status,'studentActive',s.active) order by b.id),'[]'::jsonb)
+      into v_revocations from public.badges b join public.students s on s.id=b.student_id and s.school_id=b.school_id
+      where b.school_id=v_school and (b.status<>'ACTIVE' or not s.active);
+  else v_revocations:='[]'::jsonb; end if;
+  return jsonb_build_object('schoolId',v_school,'deviceId',p_device,'clock',v_clock,'checkpoints',v_points,
+    'revocations',v_revocations,'revocationsComplete',v_count<=2000,'preparedAt',now(),'visualControlRequired',(select visual_control_required from public.schools where id=v_school));
+end;
+$fn$;
