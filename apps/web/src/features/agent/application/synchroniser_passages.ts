@@ -12,6 +12,11 @@ export type ResultatServeurPassage =
   | 'CODE_INCOHERENT'
   | 'FORMAT_INVALIDE'
   | 'SIGNATURE_INVALIDE'
+  | 'EVENT_CONFLICT'
+  | 'CLOCK_UNRELIABLE'
+  | 'IDENTITY_MISMATCH'
+  | 'VISUAL_CONFIRMATION_REQUIRED'
+  | 'PHOTO_UNAVAILABLE_OR_STALE'
   | 'ERREUR_SERVEUR'
 
 export interface ReponseSynchronisation {
@@ -50,24 +55,22 @@ export async function synchroniserPassagesEnAttente(
   const evenements = await file.listerPassagesEnAttente()
   if (!evenements.length) return { aEnvoyer: 0, confirmes: 0, rejetes: 0, aReessayer: 0 }
 
-  const resultats = await passerelle.envoyer(evenements)
-  const attendus = new Set(evenements.map((evenement) => evenement.identifiantEvenementLocal))
-  const confirmes: string[] = []
-  const rejets = new Map<string, string>()
-
-  for (const reponse of resultats) {
-    if (!attendus.has(reponse.identifiantEvenementLocal)) continue
-    if (RESULTATS_CONFIRMES.has(reponse.resultat)) confirmes.push(reponse.identifiantEvenementLocal)
-    else if (!RESULTATS_TEMPORAIRES.has(reponse.resultat)) rejets.set(reponse.identifiantEvenementLocal, reponse.resultat)
+  let confirmesTotal=0,rejetsTotal=0;
+  for(let offset=0;offset<evenements.length;offset+=100){
+    const lot=evenements.slice(offset,offset+100);
+    const resultats=await passerelle.envoyer(lot);
+    const attendus=new Set(lot.map(e=>e.identifiantEvenementLocal)),traites=new Set<string>();
+    const confirmes:string[]=[],rejets=new Map<string,string>();
+    for(const r of resultats){
+      if(!attendus.has(r.identifiantEvenementLocal)||traites.has(r.identifiantEvenementLocal))continue;
+      traites.add(r.identifiantEvenementLocal);
+      if(RESULTATS_CONFIRMES.has(r.resultat))confirmes.push(r.identifiantEvenementLocal);
+      else if(!RESULTATS_TEMPORAIRES.has(r.resultat))rejets.set(r.identifiantEvenementLocal,r.resultat);
+    }
+    if(confirmes.length)await file.confirmerPassagesSynchronises(confirmes);
+    if(rejets.size)await file.marquerPassagesRejetes(rejets);
+    confirmesTotal+=confirmes.length;rejetsTotal+=rejets.size;
+    if(confirmes.length+rejets.size<lot.length)break;
   }
-
-  if (confirmes.length) await file.confirmerPassagesSynchronises(confirmes)
-  if (rejets.size) await file.marquerPassagesRejetes(rejets)
-
-  return {
-    aEnvoyer: evenements.length,
-    confirmes: confirmes.length,
-    rejetes: rejets.size,
-    aReessayer: evenements.length - confirmes.length - rejets.size,
-  }
+  return {aEnvoyer:evenements.length,confirmes:confirmesTotal,rejetes:rejetsTotal,aReessayer:evenements.length-confirmesTotal-rejetsTotal}
 }

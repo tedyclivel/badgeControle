@@ -51,8 +51,8 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
   readonly tentatives!: Table<TentativeLocale, string>
   readonly anomalies!: Table<AnomalieLocale, string>
 
-  constructor() {
-    super('passage-agent')
+  constructor(scope?: string) {
+    super(scope ? 'passage-agent-v2:'+scope : 'passage-agent')
     this.version(1).stores({
       clesPubliques: 'identifiantEcole, recupereeLe',
       badgesRevoques: 'identifiantBadge, revoqueLe',
@@ -125,6 +125,15 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
         return { accepte: true, evenement }
       },
     )
+  }
+
+  async enregistrerRefusVisuel(passage:PassageLocalVerifie):Promise<void>{
+    const maintenant=new Date().toISOString();
+    await this.passagesEnAttente.add({...passage,identiteConfirmee:false,identifiantEvenementLocal:crypto.randomUUID(),creeLe:maintenant,etatSynchronisation:'EN_ATTENTE'})
+  }
+
+  async remplacerRevocations(ids:readonly string[]):Promise<void>{
+    await this.transaction('rw',this.badgesRevoques,async()=>{await this.badgesRevoques.clear();await this.memoriserRevocations(ids)})
   }
 
   async listerPassagesEnAttente(): Promise<readonly EvenementPassageEnAttente[]> {
