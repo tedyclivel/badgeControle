@@ -1,9 +1,32 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-set local search_path = public, extensions;
-select plan(3);
-insert into public.qr_codes (id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until) values ('00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',20,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes');
-select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),120),'ACCEPTED'::public.sync_result,'Le premier événement est accepté');
-select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),120),'ALREADY_SYNCED'::public.sync_result,'La retransmission est idempotente');
-select is((select clock_status from public.passages where local_event_id='00000000-0000-4000-8000-0000000009b1'),'CORRECTED'::public.clock_status,'Le décalage est transmis');
+set local search_path=public,extensions;
+select plan(14);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('test.clock_ref',public.preparer_horloge_terminal('00000000-0000-4000-8000-000000000501',clock_timestamp()+interval '2 hours')->>'identifiantReferenceHorloge',true);
+reset role;
+select is((select offset_seconds from public.device_clock_references where id=current_setting('test.clock_ref')::uuid),7200,'Référence serveur mesure +2 h');
+insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
+values('00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',20,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes'),
+('00000000-0000-4000-8000-0000000007b2','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000602',20,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'ACCEPTED'::public.sync_result,'Scan décalé accepté après correction mesurée');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'ALREADY_SYNCED'::public.sync_result,'Retransmission identique idempotente');
+select is((select clock_status from public.passages where local_event_id='00000000-0000-4000-8000-0000000009b1'),'CORRECTED'::public.clock_status,'Horloge corrigée tracée');
+select is((select effective_time from public.passages where local_event_id='00000000-0000-4000-8000-0000000009b1'),now(),'Heure effective exacte');
+select ok((select payload_hash<>repeat('0',64) from public.passages where local_event_id='00000000-0000-4000-8000-0000000009b1'),'Empreinte réelle');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000202','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'EVENT_CONFLICT'::public.sync_result,'Même identifiant avec contenu modifié refusé');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000011',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'DEVICE_UNAUTHORIZED'::public.sync_result,'Droits vérifiés avant acquittement');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b3','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'QR_ALREADY_CONSUMED'::public.sync_result,'Nouvel événement même QR rejeté sans conflit SQL');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b2','00000000-0000-4000-8000-0000000007b2','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200),'CLOCK_UNRELIABLE'::public.sync_result,'Offset non mesuré ne suffit pas');
+select is((select validation_status from public.passages where local_event_id='00000000-0000-4000-8000-0000000009b2'),'REVIEW'::public.passage_validation_status,'Heure douteuse exclue des présences');
+
+-- Vingt événements distincts, réception en deux lots puis retransmission.
+create temp table sync_lot as select gen_random_uuid() as qr_id,gen_random_uuid() as event_id,id as badge_id,
+  school_id,row_number() over(order by id) as rang from public.badges where status='ACTIVE' order by id limit 20;
+insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
+select qr_id,school_id,badge_id,10000+rang,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes' from sync_lot;
+select is((select count(*) from (select public.synchroniser_passage_serveur(event_id,qr_id,'00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid) as r from sync_lot where rang<=10) s where r='ACCEPTED'),10::bigint,'Premier lot de dix');
+select is((select count(*) from (select public.synchroniser_passage_serveur(event_id,qr_id,'00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid) as r from sync_lot) s where r in ('ACCEPTED','ALREADY_SYNCED')),20::bigint,'Reprise : dix nouveaux, dix acquittements');
+select is((select count(*) from public.passages p join sync_lot l on p.local_event_id=l.event_id where p.validation_status='ACCEPTED'),20::bigint,'Exactement vingt passages acceptés');
 select * from finish(); rollback;

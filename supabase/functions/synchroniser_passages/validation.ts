@@ -9,6 +9,7 @@ export interface EvenementSynchronisation {
   readonly identifiantPointControle: string;
   readonly heureLocale: string;
   readonly decalageHorlogeSecondes?: number | null;
+  readonly identifiantReferenceHorloge?: string | null;
   readonly donneesSignees: DonneesCodeQr;
   readonly signatureBase64: string;
 }
@@ -68,6 +69,7 @@ export function evenementEstCoherent(v: unknown): v is EvenementSynchronisation 
     && v.donneesSignees.identifiantEcole === v.identifiantEcole
     && typeof v.signatureBase64 === 'string' && /^[A-Za-z0-9_-]{86}$/.test(v.signatureBase64)
     && instant(v.heureLocale)
+    && (v.identifiantReferenceHorloge == null || uuid(v.identifiantReferenceHorloge))
     && (decalage == null || (typeof decalage === 'number' && Number.isInteger(decalage)
       && Math.abs(decalage) <= 86400));
 }
