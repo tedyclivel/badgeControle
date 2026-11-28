@@ -34,7 +34,7 @@ import {
 import type { Donnees } from "./depot";
 import { indicateurs } from "./indicateurs";
 import { Card, CardTitle } from "../../components/ui/card";
-import { GenerateurQr } from "./presentation/GenerateurQr";
+import { Gestion } from "./presentation/Gestion";
 import "@fontsource-variable/inter";
 import "./responsable.css";
 
@@ -116,7 +116,7 @@ function Etiquette({ valeur }: { valeur: string }) {
       ? "alerte"
       : "attente";
   return (
-    <span className={`rd-tag ${classe}`}>{libelles[valeur] ?? valeur}</span>
+    <span className={`rd-tag ${classe}`}>{libelles[valeur] ?? "À vérifier"}</span>
   );
 }
 const tooltip = {
@@ -127,7 +127,7 @@ const tooltip = {
 };
 function AttendanceChart({ v }: { v: ReturnType<typeof indicateurs> }) {
   return (
-    <ChartCard titre="Évolution des présences">
+    <ChartCard titre="Élèves avec un passage par jour">
       <ResponsiveContainer width="100%" height={218}>
         <LineChart data={v.courbe}>
           <CartesianGrid stroke="#edf0f3" />
@@ -145,7 +145,7 @@ function AttendanceChart({ v }: { v: ReturnType<typeof indicateurs> }) {
           />
           <Line
             type="monotone"
-            name="Élèves présents"
+            name="Élèves avec un passage"
             dataKey="valeur"
             stroke={vert}
             strokeWidth={2.5}
@@ -226,7 +226,7 @@ function AttendanceRanking({ v }: { v: ReturnType<typeof indicateurs> }) {
   const [limite, setLimite] = useState(3);
   return (
     <ChartCard
-      titre="Meilleure assiduité"
+      titre="Jours avec un passage"
       action={
         <select
           className="rd-mini-filter"
@@ -298,7 +298,7 @@ function WeeklyAnomaliesChart({ v }: { v: ReturnType<typeof indicateurs> }) {
     </ChartCard>
   );
 }
-function Dashboard({ d, db }: { d: Donnees; db: SupabaseClient }) {
+function Dashboard({ d }: { d: Donnees }) {
   const [choix, setChoix] = useState(""),
     [periode, setPeriode] = useState(30);
   const [filtre, setFiltre] = useState({ classe: "", jours: 30 });
@@ -352,11 +352,10 @@ function Dashboard({ d, db }: { d: Donnees; db: SupabaseClient }) {
           <Filter size={15} /> Filtrer
         </button>
       </form>
-      <div className="rd-qr-action"><GenerateurQr db={db} donnees={d} /></div>
       <div className="rd-stats">
         {[
           { titre: "Élèves inscrits", n: v.inscrits, Icon: GraduationCap },
-          { titre: "Présents aujourd’hui", n: v.presents, Icon: LogIn },
+          { titre: "Élèves contrôlés aujourd’hui", n: v.presents, Icon: LogIn },
           { titre: "Passages manquants", n: v.manquants, Icon: UserRoundMinus },
           { titre: "Retards", n: v.retards, Icon: Clock3 },
         ].map(({ titre, n, Icon }) => (
@@ -425,7 +424,7 @@ function Dashboard({ d, db }: { d: Donnees; db: SupabaseClient }) {
             .slice(0, 10)
             .map((a) => [
               etudiant.get(a.student_id)?.full_name ?? "—",
-              libelles[a.type] ?? a.type,
+              libelles[a.type] ?? "Anomalie à vérifier",
               heure(a.detected_at),
               <Etiquette key="statut" valeur={a.status} />,
               a.resolved_at ? heure(a.resolved_at) : "—",
@@ -453,7 +452,7 @@ function Dashboard({ d, db }: { d: Donnees; db: SupabaseClient }) {
             </div>
             <p>{v.syntheses[0].text}</p>
             {v.syntheses[0].fallback_reason && (
-              <small>Motif du repli · {v.syntheses[0].fallback_reason}</small>
+              <small>Synthèse standard : chiffres calculés par Passage.</small>
             )}
           </>
         ) : (
@@ -467,7 +466,8 @@ function Dashboard({ d, db }: { d: Donnees; db: SupabaseClient }) {
 const sections = [
   ["Vue d’ensemble", "accueil"],
   ["Gestion des passages", "passages"],
-  ["Élèves", "classes"],
+  ["Établissement", "classes"],
+  ["Contrôles", "controles"],
   ["Rapports", "rapports"],
   ["Badges", "badges"],
   ["Anomalies", "anomalies"],
@@ -487,7 +487,7 @@ export default function ResponsableLayout({
     [actif, activer] = useState("accueil"),
     [menu, ouvrir] = useState("");
   function aller(id: string) {
-    document.getElementById(id)?.scrollIntoView({ block: "start" });
+    requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({ block: "start" }));
     activer(id);
     ouvrir("");
     chercher("");
@@ -506,7 +506,7 @@ export default function ResponsableLayout({
           <Menu />
         </button>
         <div className={"rd-links " + (menu === "nav" ? "ouvert" : "")}>
-          {sections.slice(0, 4).map(([titre, id]) => (
+          {sections.map(([titre, id]) => (
             <button
               key={id}
               aria-current={actif === id ? "page" : undefined}
@@ -568,24 +568,7 @@ export default function ResponsableLayout({
                 t.toLowerCase().includes(recherche.toLowerCase()),
               ) &&
               "Aucune rubrique trouvée."}
-            {menu === "plus" && !recherche && (
-              <details>
-                <summary>Prochaines pages de gestion</summary>
-                {[
-                  "Parents",
-                  "Agents",
-                  "Points de contrôle",
-                  "Itinéraires",
-                  "Fenêtres et exceptions",
-                  "Notifications",
-                  "Paramètres",
-                ].map((t) => (
-                  <span className="rd-futur" key={t}>
-                    {t}
-                  </span>
-                ))}
-              </details>
-            )}
+
           </div>
         )}
         {menu === "messages" && (
@@ -630,7 +613,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <Dashboard d={d} db={db} />
+          <>{["classes","badges","controles","rapports","syntheses"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…
