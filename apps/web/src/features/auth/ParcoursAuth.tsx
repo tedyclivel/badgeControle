@@ -1,9 +1,10 @@
 import { useState,type FormEvent } from 'react'
 import { Link,useNavigate } from 'react-router-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import {ouvrirSession} from './sessionLocale'
 
 export function Accueil(){
-  return <div className="public-page"><h1>Bienvenue sur Passage</h1><p>Le suivi des passages scolaires, pour chaque établissement et chaque famille.</p><nav className="public-links" aria-label="Accès à Passage">
+  return <div className="public-page">{sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}<h1>Bienvenue sur Passage</h1><p>Le suivi des passages scolaires, pour chaque établissement et chaque famille.</p><nav className="public-links" aria-label="Accès à Passage">
     <Link to="/connexion">Se connecter <small>Responsable, agent ou parent</small></Link>
     <Link to="/inscription">Créer un établissement <small>Inscrire votre école</small></Link>
     <Link to="/invitation">Accepter une invitation <small>Rejoindre votre établissement</small></Link>
@@ -18,7 +19,7 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
     const f=new FormData(e.currentTarget),email=String(f.get('email')??'').trim(),password=String(f.get('password')??'')
     try{
       if(mode==='connexion'){
-        const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;navigate('/espace',{replace:true});return
+        const {data,error}=await db.auth.signInWithPassword({email,password});if(error||!data.session)throw error??Error('session');ouvrirSession(data.session);navigate('/espace',{replace:true});return
       }
       if(mode==='oubli'){
         const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/nouveau-mot-de-passe'});if(error)throw error
@@ -31,6 +32,7 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
       if(!connecte){
         const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/'+mode}});if(error)throw error
         if(!data.session){setMessage('Confirmez votre adresse e-mail, puis revenez ici pour terminer votre inscription. Si vous avez déjà un compte, connectez-vous.');return}
+        ouvrirSession(data.session)
       }
       const {error}=mode==='inscription'
         ?await db.rpc('creer_etablissement',{p_nom:String(f.get('ecole')).trim(),p_responsable:String(f.get('nom')).trim(),p_timezone:'Africa/Douala'})

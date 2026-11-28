@@ -4,10 +4,10 @@ import type {SupabaseClient} from '@supabase/supabase-js'
 import {BaseLocaleAgent} from '../../../infrastructure/persistance/base_locale_agent'
 const uuid=z.string().uuid()
 const point=z.object({id:uuid,label:z.string(),type:z.string()})
-const prepSchema=z.object({schoolId:uuid,deviceId:uuid,clock:z.object({identifiantReferenceHorloge:uuid,heureServeur:z.string(),decalageHorlogeSecondes:z.number().int(),valableJusqua:z.string()}),checkpoints:z.array(point),revocations:z.array(z.object({badgeId:uuid})),revocationsComplete:z.literal(true),preparedAt:z.string(),visualControlRequired:z.boolean(),publicKey:z.record(z.string(),z.unknown())})
+const prepSchema=z.object({schoolId:uuid,deviceId:uuid,clock:z.object({identifiantReferenceHorloge:uuid,heureServeur:z.string(),decalageHorlogeSecondes:z.number().int(),valableJusqua:z.string()}),checkpoints:z.array(point),revocations:z.array(z.object({badgeId:uuid})),revocationsComplete:z.literal(true),preparedAt:z.string(),sessionExpiresAt:z.string(),visualControlRequired:z.boolean(),publicKey:z.record(z.string(),z.unknown())})
 const photosSchema=z.array(z.object({badge_id:uuid,photo_version:uuid,jpeg_base64:z.string().max(174764)})).max(25)
 export type Point=z.infer<typeof point>
-export type Service={id:string;agentId:string;schoolId:string;deviceId:string;point:Point;expiresAt:number;offset:number;reference:string;key:CryptoKey}
+export type Service={id:string;agentId:string;schoolId:string;deviceId:string;point:Point;expiresAt:number;preparedAt:number;offset:number;reference:string;key:CryptoKey}
 type Portrait={badgeId:string;version:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
 class PortraitStore extends Dexie{
   services!:Table<Service,string>;portraits!:Table<Portrait,string>;
@@ -18,14 +18,14 @@ export function magasin(service:Pick<Service,'agentId'|'schoolId'|'deviceId'>){r
 const LAST='passage:agent:service:v2'
 export type ServiceLocal=Omit<Service,'key'>
 export function dernierService():ServiceLocal|null{
-  try{const v=JSON.parse(localStorage.getItem(LAST)??'null') as ServiceLocal|null;if(!v||!uuid.safeParse(v.agentId).success||!uuid.safeParse(v.schoolId).success||!uuid.safeParse(v.deviceId).success||!uuid.safeParse(v.reference).success||!point.safeParse(v.point).success||!Number.isFinite(v.expiresAt)||!Number.isInteger(v.offset))return null;return v}catch{return null}
+  try{const v=JSON.parse(localStorage.getItem(LAST)??'null') as ServiceLocal|null;if(!v||!uuid.safeParse(v.agentId).success||!uuid.safeParse(v.schoolId).success||!uuid.safeParse(v.deviceId).success||!uuid.safeParse(v.reference).success||!point.safeParse(v.point).success||!Number.isFinite(v.expiresAt)||!Number.isFinite(v.preparedAt)||!Number.isInteger(v.offset))return null;return v}catch{return null}
 }
-export function serviceValide(s:ServiceLocal,now=Date.now()){return now-s.offset*1000<s.expiresAt&&now-s.offset*1000>=s.expiresAt-12*3600000}
+export function serviceValide(s:ServiceLocal,now=Date.now()){return now-s.offset*1000<s.expiresAt&&now-s.offset*1000>=s.preparedAt-30000}
 export async function effacerPortraits(s:ServiceLocal){const db=magasin(s);try{await db.transaction('rw',db.services,db.portraits,async()=>{await db.services.clear();await db.portraits.clear()})}finally{db.close()}const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)}
 export async function chargerService(agentId:string,schoolId:string):Promise<Service|null>{
   const last=dernierService();if(!last||last.agentId!==agentId||last.schoolId!==schoolId)return null;
   if(!serviceValide(last)){await effacerPortraits(last);return null}
-  const db=magasin(last);try{return (await db.services.get(last.id))??null}finally{db.close()}
+  const db=magasin(last);try{const s=await db.services.get(last.id);return s&&s.agentId===agentId&&s.schoolId===schoolId&&s.deviceId===last.deviceId&&serviceValide(s)?s:null}finally{db.close()}
 }
 export async function preparerService(db:SupabaseClient,agentId:string,schoolId:string,deviceId:string,pointId:string):Promise<Service>{
   const raw=await db.functions.invoke('preparer_terminal',{body:{deviceId,clockTime:new Date().toISOString()}})
@@ -33,7 +33,7 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
   const p=prepSchema.parse(raw.data),pt=p.checkpoints.find(x=>x.id===pointId);
   if(p.schoolId!==schoolId||p.deviceId!==deviceId||!pt)throw Error('scope')
   const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-  const s:Service={id:crypto.randomUUID(),agentId,schoolId,deviceId,point:pt,expiresAt:Date.parse(p.clock.valableJusqua),offset:p.clock.decalageHorlogeSecondes,reference:p.clock.identifiantReferenceHorloge,key}
+  const s:Service={id:crypto.randomUUID(),agentId,schoolId,deviceId,point:pt,expiresAt:Math.min(Date.parse(p.clock.valableJusqua),Date.parse(p.sessionExpiresAt)),preparedAt:Date.parse(p.preparedAt),offset:p.clock.decalageHorlogeSecondes,reference:p.clock.identifiantReferenceHorloge,key}
   if(!serviceValide(s))throw Error('expired')
   const previous=dernierService();if(previous)await effacerPortraits(previous)
   const photos:Portrait[]=[];let after:string|null=null;
@@ -50,7 +50,7 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
   const local=new BaseLocaleAgent(scopeAgent(agentId,schoolId,deviceId))
   try{await local.memoriserClePublique(schoolId,p.publicKey as JsonWebKey);await local.remplacerRevocations(p.revocations.map(x=>x.badgeId))}finally{local.close()}
   const store=magasin(s);try{await store.transaction('rw',store.services,store.portraits,async()=>{await store.services.clear();await store.portraits.clear();await store.portraits.bulkPut(photos);await store.services.put(s)})}finally{store.close()}
-  const metadata={id:s.id,agentId:s.agentId,schoolId:s.schoolId,deviceId:s.deviceId,point:s.point,expiresAt:s.expiresAt,offset:s.offset,reference:s.reference}
+  const metadata={id:s.id,agentId:s.agentId,schoolId:s.schoolId,deviceId:s.deviceId,point:s.point,expiresAt:s.expiresAt,preparedAt:s.preparedAt,offset:s.offset,reference:s.reference}
   localStorage.setItem(LAST,JSON.stringify(metadata));return s
 }
 export async function lirePortrait(s:Service,badgeId:string){
