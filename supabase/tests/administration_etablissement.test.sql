@@ -2,8 +2,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select plan(13);
+-- Sessions synthétiques uniquement dans cette transaction de test.
+insert into auth.sessions(id,user_id,created_at,updated_at)
+  select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000011','role','authenticated','session_id','00000000-0000-4000-8000-000000000011')::text,true);
 select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"}]',true)->>'applique')::boolean,false,'Prévisualisation sans écriture');
 select is((select count(*) from public.students where school_reference='IMPORT-A'),0::bigint,'Aucun élève créé en aperçu');
 select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"},{"reference":"IMPORT-A","nom":"Élève import B","classe":"Classe import"}]',false)->>'applique')::boolean,false,'Lot dupliqué entièrement refusé');
@@ -20,8 +24,10 @@ select is(public.desactiver_itineraire(current_setting('test.itinerary')::uuid),
 select lives_ok($q$select public.creer_exception(null,'2026-12-25','HOLIDAY')$q$,'Exception école entière');
 select lives_ok($q$select public.configurer_plafond_notifications(4)$q$,'Plafond configurable');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
 select throws_ok($q$select public.creer_point_controle('Interdit','ENTRY')$q$,'42501','Action réservée au responsable','Agent ne gère pas les points');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000011','role','authenticated','session_id','00000000-0000-4000-8000-000000000011')::text,true);
 select is(public.desactiver_agent('00000000-0000-4000-8000-000000000012'),true,'Responsable désactive agent');
 reset role;
 select * from finish();rollback;

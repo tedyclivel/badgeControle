@@ -14,13 +14,18 @@ select is((select count(*) from public.outgoing_messages where anomaly_id='70000
 select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c01' and status='PENDING'),3::bigint,'Plafond total par élève');
 select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c01' and status='SUPPRESSED' and suppression_reason='Plafond quotidien atteint'),1::bigint,'Non-envoi motivé');
 select ok(not has_function_privilege('authenticated','public.reserver_notifications(uuid,integer)','EXECUTE'),'Worker réservé au serveur');
+-- Sessions synthétiques uniquement dans cette transaction de test.
+insert into auth.sessions(id,user_id,created_at,updated_at)
+  select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000021','role','authenticated','session_id','00000000-0000-4000-8000-000000000021')::text,true);
 select is((select count(*) from public.parent_messages where anomaly_id='70000000-0000-4000-8000-000000000c01'),2::bigint,'Parent ne voit que ses deux messages');
 reset role;
 delete from public.parent_students where parent_id='00000000-0000-4000-8000-000000000022' and student_id='00000000-0000-4000-8000-000000000111';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000022','role','authenticated','session_id','00000000-0000-4000-8000-000000000022')::text,true);
 select is((select count(*) from public.parent_messages where anomaly_id='70000000-0000-4000-8000-000000000c01'),0::bigint,'Lien révoqué : aucun message visible');
 reset role;
 create temp table claims as select * from public.reserver_notifications('00000000-0000-4000-8000-000000000001',100);

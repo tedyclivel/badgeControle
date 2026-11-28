@@ -1,3 +1,4 @@
+import { verifierSession } from '../partage/session.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { FournisseurSimule, traiterNotifications, type Notification } from './service.ts';
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,apikey,x-client-info','access-control-allow-methods':'POST, OPTIONS'};
@@ -11,6 +12,7 @@ Deno.serve(async(req)=>{
     if(!token?.startsWith('Bearer '))return json({erreur:'Authentification requise'},401);
     const {data:user,error}=await createClient(url,anon).auth.getUser(token.slice(7));
     if(error||!user.user)return json({erreur:'Authentification requise'},401);
+    if(!await verifierSession(url,anon,token.slice(7)))return json({erreur:'Session expirée'},401);
     const db=createClient(url,service);
     const {data:profile,error:profileError}=await db.from('profiles').select('role,active,school_id').eq('id',user.user.id).maybeSingle();
     if(profileError||!profile?.active||profile.role!=='MANAGER')return json({erreur:'Action réservée au responsable'},403);

@@ -2,8 +2,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select plan(14);
+-- Sessions synthétiques uniquement dans cette transaction de test.
+insert into auth.sessions(id,user_id,created_at,updated_at)
+  select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
 select set_config('test.clock_ref',public.preparer_horloge_terminal('00000000-0000-4000-8000-000000000501',clock_timestamp()+interval '2 hours')->>'identifiantReferenceHorloge',true);
 reset role;
 select is((select offset_seconds from public.device_clock_references where id=current_setting('test.clock_ref')::uuid),7200,'Référence serveur mesure +2 h');
