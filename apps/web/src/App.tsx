@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { EcranAgent } from './features/agent/AgentScreen.tsx'
+import BadgeEleve from './features/eleve/BadgeEleve'
 import { Accueil, ParcoursAuth } from './features/auth/ParcoursAuth'
 import './App.css'
 
@@ -71,7 +72,7 @@ export default function App() {
     <Route path="/invitation" element={<ParcoursAuth key="invitation" db={client} mode="invitation" connecte={!!id}/>}/>
     <Route path="/mot-de-passe-oublie" element={<ParcoursAuth key="oubli" db={client} mode="oubli" connecte={!!id}/>}/>
     <Route path="/nouveau-mot-de-passe" element={<ParcoursAuth key="nouveau" db={client} mode="nouveau" connecte={!!id}/>}/>
-    <Route path="/badge/*" element={<div className="public-page"><h1>Mon badge</h1><p>Le service d’activation n’est pas encore disponible.</p><Link to="/">Retour à l’accueil</Link></div>}/>
+    <Route path="/badge/*" element={<BadgeEleve db={client}/>}/>
     <Route path="*" element={id?<EspaceConnecte key={id} db={client} id={id}/>:<Navigate to="/connexion" replace/>}/>
   </Routes>}</BrowserRouter>
 }
