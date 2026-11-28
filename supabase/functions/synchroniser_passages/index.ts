@@ -3,24 +3,12 @@ import {
   extraireClePublique,
   importerClePublique,
   verifierSignatureCodeQr,
-  type DonneesCodeQr,
 } from '../partage/cryptographie_qr.ts';
 
-interface EvenementSynchronisation {
-  readonly identifiantEvenementLocal: string;
-  readonly identifiantCodeQr: string;
-  readonly identifiantBadge: string;
-  readonly identifiantEcole: string;
-  readonly identifiantAppareil: string;
-  readonly identifiantPointControle: string;
-  readonly heureLocale: string;
-  readonly decalageHorlogeSecondes?: number;
-  readonly donneesSignees: DonneesCodeQr;
-  readonly signatureBase64: string;
-}
+import { evenementEstCoherent, identifiantEvenement, lireLot, memesDonneesQr } from './validation.ts';
 
 const entetesCors = {
-  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-headers': 'authorization, content-type, apikey, x-client-info',
   'access-control-allow-methods': 'POST, OPTIONS',
   'access-control-allow-origin': '*',
 };
@@ -39,16 +27,6 @@ function extraireJeton(autorisation: string | null): string | null {
   return autorisation?.startsWith('Bearer ') ? autorisation.slice(7) : null;
 }
 
-function evenementEstCoherent(evenement: EvenementSynchronisation): boolean {
-  const donnees = evenement.donneesSignees;
-  return donnees?.version === 1
-    && donnees.identifiantCodeQr === evenement.identifiantCodeQr
-    && donnees.identifiantBadge === evenement.identifiantBadge
-    && donnees.identifiantEcole === evenement.identifiantEcole
-    && typeof evenement.signatureBase64 === 'string'
-    && Number.isFinite(Date.parse(evenement.heureLocale));
-}
-
 Deno.serve(async (requete) => {
   if (requete.method === 'OPTIONS') return new Response(null, { headers: entetesCors });
   if (requete.method !== 'POST') return reponseJson({ erreur: 'Méthode non autorisée' }, 405);
@@ -65,8 +43,10 @@ Deno.serve(async (requete) => {
     const { data: donneesUtilisateur, error: erreurUtilisateur } = await clientAuthentification.auth.getUser(jeton);
     if (erreurUtilisateur || !donneesUtilisateur.user) return reponseJson({ erreur: 'Jeton invalide' }, 401);
 
-    const demande = await requete.json() as { evenements?: unknown };
-    if (!Array.isArray(demande.evenements) || demande.evenements.length === 0 || demande.evenements.length > 100) {
+    let demande: unknown;
+    try { demande = await requete.json(); } catch { return reponseJson({ erreur: 'JSON invalide' }, 400); }
+    const evenements = lireLot(demande);
+    if (!evenements) {
       return reponseJson({ erreur: 'evenements doit contenir entre 1 et 100 éléments' }, 400);
     }
 
@@ -83,12 +63,12 @@ Deno.serve(async (requete) => {
     const clePublique = await importerClePublique(extraireClePublique(clePriveeJwk));
     const resultats = [];
 
-    for (const valeur of demande.evenements) {
-      const evenement = valeur as EvenementSynchronisation;
-      if (!evenementEstCoherent(evenement)) {
-        resultats.push({ identifiantEvenementLocal: evenement?.identifiantEvenementLocal, resultat: 'FORMAT_INVALIDE' });
+    for (const valeur of evenements) {
+      if (!evenementEstCoherent(valeur)) {
+        resultats.push({ identifiantEvenementLocal: identifiantEvenement(valeur), resultat: 'FORMAT_INVALIDE' });
         continue;
       }
+      const evenement = valeur;
 
       const signatureValide = await verifierSignatureCodeQr(evenement.donneesSignees, evenement.signatureBase64, clePublique);
       if (!signatureValide) {
@@ -105,7 +85,7 @@ Deno.serve(async (requete) => {
         || codeEnregistre.school_id !== profil.school_id
         || codeEnregistre.badge_id !== evenement.identifiantBadge
         || codeEnregistre.signature_base64 !== evenement.signatureBase64
-        || JSON.stringify(codeEnregistre.signed_payload) !== JSON.stringify(evenement.donneesSignees)) {
+        || !memesDonneesQr(codeEnregistre.signed_payload, evenement.donneesSignees)) {
         resultats.push({ identifiantEvenementLocal: evenement.identifiantEvenementLocal, resultat: 'CODE_INCOHERENT' });
         continue;
       }
@@ -127,7 +107,7 @@ Deno.serve(async (requete) => {
 
     return reponseJson({ resultats });
   } catch (erreur) {
-    console.error('Erreur de synchronisation des passages', erreur);
+    console.error('Erreur de synchronisation des passages', erreur instanceof Error ? erreur.name : 'Erreur inconnue');
     return reponseJson({ erreur: 'Impossible de synchroniser les passages' }, 500);
   }
 });

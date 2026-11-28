@@ -1,0 +1,16 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select plan(10);
+select ok(not has_function_privilege('anon','public.consommer_code_qr(uuid,uuid,uuid)','EXECUTE'),'Anon : QR historique interdit');
+select ok(not has_function_privilege('authenticated','public.consommer_code_qr(uuid,uuid,uuid)','EXECUTE'),'Authenticated : QR historique interdit');
+select ok(not has_function_privilege('service_role','public.consommer_code_qr(uuid,uuid,uuid)','EXECUTE'),'Service : QR historique interdit');
+select ok(not has_function_privilege('anon','public.preparer_messages_anomalie(uuid)','EXECUTE'),'Anon : notifications internes interdites');
+select ok(not has_function_privilege('authenticated','public.preparer_messages_anomalie(uuid)','EXECUTE'),'Authenticated : notifications internes interdites');
+select ok(not has_function_privilege('anon','public.notifier_parents_apres_anomalie()','EXECUTE'),'Anon : trigger interdit');
+select ok(not has_function_privilege('authenticated','public.notifier_parents_apres_anomalie()','EXECUTE'),'Authenticated : trigger interdit');
+select ok(not has_function_privilege('anon','public.synchroniser_passage_serveur(uuid,uuid,uuid,uuid,uuid,timestamptz,integer)','EXECUTE'),'Anon : synchronisation interne interdite');
+select ok(not has_function_privilege('authenticated','public.synchroniser_passage_serveur(uuid,uuid,uuid,uuid,uuid,timestamptz,integer)','EXECUTE'),'Authenticated : synchronisation interne interdite');
+select ok(has_function_privilege('service_role','public.synchroniser_passage_serveur(uuid,uuid,uuid,uuid,uuid,timestamptz,integer)','EXECUTE'),'Service : synchronisation interne autorisée');
+select * from finish();
+rollback;
