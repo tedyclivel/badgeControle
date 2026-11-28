@@ -42,11 +42,11 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
     proxy: {
-      "/auth": "http://127.0.0.1:55321",
-      "/rest": "http://127.0.0.1:55321",
-      "/functions": "http://127.0.0.1:55321",
-      "/storage": "http://127.0.0.1:55321",
-      "/realtime": { target: "ws://127.0.0.1:55321", ws: true },
+      "/auth": "http://127.0.0.1:54321",
+      "/rest": "http://127.0.0.1:54321",
+      "/functions": "http://127.0.0.1:54321",
+      "/storage": "http://127.0.0.1:54321",
+      "/realtime": { target: "ws://127.0.0.1:54321", ws: true },
     },
   },
 });
