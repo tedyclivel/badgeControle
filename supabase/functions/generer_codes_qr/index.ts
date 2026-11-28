@@ -1,3 +1,4 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { genererCodesQr } from '../partage/generer_codes.ts';
 
 const quantiteMaximum = 288;
@@ -42,13 +43,16 @@ Deno.serve(async (requete) => {
     if (erreurUtilisateur || !donneesUtilisateur.user) return reponseJson({ erreur: 'Jeton invalide' }, 401);
 
     const clientServeur = createClient(urlSupabase, cleServiceSupabase);
-    const demande = await requete.json() as { identifiantBadge?: unknown; quantite?: unknown };
-    if (typeof demande.identifiantBadge !== 'string') {
+    let raw: unknown;
+    try { raw = await requete.json(); } catch { return reponseJson({ erreur: 'JSON invalide' }, 400); }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return reponseJson({ erreur: 'Format invalide' }, 400);
+    const demande = raw as { identifiantBadge?: unknown; quantite?: unknown };
+    if (typeof demande.identifiantBadge !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(demande.identifiantBadge)) {
       return reponseJson({ erreur: 'identifiantBadge est obligatoire' }, 400);
     }
 
-    const quantite = demande.quantite === undefined ? 12 : Number(demande.quantite);
-    if (!Number.isInteger(quantite) || quantite < 1 || quantite > quantiteMaximum) {
+    const quantite = demande.quantite === undefined ? 12 : demande.quantite;
+    if (typeof quantite !== 'number' || !Number.isInteger(quantite) || quantite < 1 || quantite > quantiteMaximum) {
       return reponseJson({ erreur: `quantite doit être un entier entre 1 et ${quantiteMaximum}` }, 400);
     }
 

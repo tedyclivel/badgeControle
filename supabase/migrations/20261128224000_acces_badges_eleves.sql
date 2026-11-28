@@ -63,6 +63,7 @@ begin
     -- Récupération / nouvelle distribution : l'ancien accès cesse immédiatement.
     update public.student_badge_activations a set revoked_at=now() where a.badge_id=v_badge and a.used_at is null and a.revoked_at is null;
     update public.student_badge_sessions s set revoked_at=now() where s.badge_id=v_badge and s.revoked_at is null;
+    if found then update public.qr_codes q set status='CANCELLED' where q.badge_id=v_badge and q.status='PREPARED'; end if;
     v_token:=encode(extensions.gen_random_bytes(32),'hex');v_expires:=now()+interval '24 hours';
     insert into public.student_badge_activations(school_id,badge_id,issued_by,token_hash,expires_at)
       values(v_school,v_badge,auth.uid(),encode(extensions.digest(v_token,'sha256'),'hex'),v_expires);
