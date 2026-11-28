@@ -1,0 +1,1 @@
+import {it,expect} from 'vitest';import {lireCsv} from './csv';it('lit les champs CSV cités',()=>expect(lireCsv('reference;nom;classe\nA;"Nom; prénom";6e')).toEqual([{reference:'A',nom:'Nom; prénom',classe:'6e'}]));it('refuse les formats ambigus',()=>expect(()=>lireCsv('nom,classe\nA,B')).toThrow());

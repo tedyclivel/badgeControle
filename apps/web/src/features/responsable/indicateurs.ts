@@ -117,7 +117,7 @@ export function indicateurs(
     classement,
     inscrits: inscrits.length,
     presents: courbe.at(-1)?.valeur ?? 0,
-    manquants: anomalies.filter((a) => a.type === "MISSING").length,
+    manquants: anomalies.filter((a) => a.type === "MISSING" && a.status === "OPEN").length,
     courbe,
     classes: d.classes
       .filter((c) => !classe || c.id === classe)
