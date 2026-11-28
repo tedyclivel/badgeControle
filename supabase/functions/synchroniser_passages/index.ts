@@ -98,6 +98,7 @@ Deno.serve(async (requete) => {
         p_agent_id: donneesUtilisateur.user.id,
         p_local_time: evenement.heureLocale,
         p_clock_offset_seconds: evenement.decalageHorlogeSecondes ?? null,
+        p_reference_id: evenement.identifiantReferenceHorloge ?? null,
       });
       resultats.push({
         identifiantEvenementLocal: evenement.identifiantEvenementLocal,
