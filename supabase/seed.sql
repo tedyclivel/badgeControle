@@ -186,7 +186,7 @@ select
 from public.anomalies anomaly
 join public.parent_students link on link.student_id = anomaly.student_id
 where anomaly.dedup_key like 'demo-%'
-on conflict (anomaly_id, parent_id) do nothing;
+on conflict (anomaly_id, parent_id, kind) do nothing;
 
 -- Jeu de données complet pour la démonstration des classes : un groupe par
 -- niveau, dix élèves par groupe, chacun doté d'un badge, d'un QR et d'un
