@@ -92,7 +92,7 @@ Deno.serve(async (requete) => {
         continue;
       }
 
-      const { data: resultat, error: erreurSynchronisation } = await clientServeur.rpc('synchroniser_passage_serveur', {
+      const { data: resultat, error: erreurSynchronisation } = await clientServeur.rpc('synchroniser_passage_visuel', {
         p_local_event_id: evenement.identifiantEvenementLocal,
         p_qr_code_id: evenement.identifiantCodeQr,
         p_device_id: evenement.identifiantAppareil,
@@ -101,6 +101,8 @@ Deno.serve(async (requete) => {
         p_local_time: evenement.heureLocale,
         p_clock_offset_seconds: evenement.decalageHorlogeSecondes ?? null,
         p_reference_id: evenement.identifiantReferenceHorloge ?? null,
+        p_confirmed: evenement.identiteConfirmee ?? null,
+        p_photo_version: evenement.versionPhoto ?? null,
       });
       resultats.push({
         identifiantEvenementLocal: evenement.identifiantEvenementLocal,

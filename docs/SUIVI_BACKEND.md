@@ -38,3 +38,6 @@ Les PR 34, 36–47 ont été fusionnées après observation des trois jobs verts
 
 ## Livraison et limites
 Le sujet privilégie un travail partiel sûr et honnête. Ne pas déclarer le backend intégralement conforme tant que S3, recette runtime, audit indépendant et intégration restent ouverts. Le candidat doit comprendre le code et pouvoir le modifier ; préparer les deux vidéos demandées et les liens publics non répertoriés. Aucun hébergement de production ni SMS réel requis.
+
+## Décision S3 validée
+Le candidat a retenu le [contrôle visuel humain à scan unique](CONTROLE_VISUEL.md). Backend PR 49, confirmation et portrait versionné ; migration progressive pour les écoles existantes. S3 non attesté tant que le frontend et le test réel ne sont pas exécutés.
