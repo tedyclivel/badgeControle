@@ -14,6 +14,9 @@ export interface PassageLocal {
   readonly heureLocale: string;
   /** Écart estimé entre l'horloge de l'appareil et la référence serveur. */
   readonly decalageHorlogeSecondes: number | null;
+  readonly identifiantReferenceHorloge?: string;
+  readonly identiteConfirmee?: boolean;
+  readonly versionPhoto?: string;
 }
 
 export interface PassageLocalVerifie extends PassageLocal {

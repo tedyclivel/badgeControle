@@ -1,39 +1,85 @@
-import { KeyRound, LoaderCircle } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { useAgentDashboard } from './application/useAgentDashboard.ts'
-import { AgentHeader, AgentSetup, RecentScansList, ScanResultCard, SyncStatusCard } from './presentation/AgentDashboard.tsx'
-import { InstallPWAPrompt } from './presentation/InstallPWAPrompt.tsx'
-import { ScanActionCard } from './presentation/ScanActionCard.tsx'
-import './agent.css'
-
-export interface AgentConnecte {
-  readonly id: string
-  readonly full_name: string
-  readonly school_id: string
-}
-
-export function EcranAgent({ db, agent, deconnecter }: { readonly db: SupabaseClient; readonly agent: AgentConnecte; readonly deconnecter: () => void }) {
-  const tableau = useAgentDashboard(db, agent)
-  const [clePublique, setClePublique] = useState('')
-  const [preparationOuverte, setPreparationOuverte] = useState(false)
-  async function enregistrerCle(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (await tableau.preparerClePublique(clePublique)) { setClePublique(''); setPreparationOuverte(false) }
+import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
+import type {SupabaseClient} from '@supabase/supabase-js'
+import {Camera,Check,LogOut,RefreshCw,ScanLine,UserRound,X} from 'lucide-react'
+import {z} from 'zod'
+import {BaseLocaleAgent} from '../../infrastructure/persistance/base_locale_agent'
+import {verifierCodeQrSansConsommer} from '../../domaine/scan/valider_code_qr_hors_ligne'
+import type {CodeQrSigne,PassageLocalVerifie} from '../../domaine/scan/types'
+import {chargerService,effacerPortraits,lirePortrait,preparerService,scopeAgent,serviceValide,type Service,type Point} from './application/preparation'
+import {synchroniserPassagesEnAttente} from './application/synchroniser_passages'
+import {PasserelleSynchronisationSupabase} from './infrastructure/passerelle_synchronisation_supabase'
+import {cameraQrDisponible,detectionQrDisponible,demarrerDetectionQr,fermerCamera,ouvrirCamera} from './infrastructure/camera_qr'
+import {InstallPWAPrompt} from './presentation/InstallPWAPrompt'
+import './controle.css'
+export interface AgentConnecte{readonly id:string;readonly full_name:string;readonly school_id:string}
+type Terminal={id:string;label:string}
+type Identite={passage:PassageLocalVerifie;url:string}
+const qrSchema=z.object({donnees:z.object({version:z.literal(1),identifiantCodeQr:z.string().uuid(),identifiantBadge:z.string().uuid(),identifiantEcole:z.string().uuid(),numeroSequence:z.number().int().positive(),valableDepuis:z.string(),valableJusqua:z.string()}),signatureBase64:z.string().regex(/^[A-Za-z0-9_-]{86}$/)})
+const localMessages:Record<string,string>={FORMAT_INVALIDE:'Badge illisible.',ECOLE_INCORRECTE:'Badge d’un autre établissement.',CLE_PUBLIQUE_ABSENTE:'Préparez votre service avant de contrôler.',SIGNATURE_INVALIDE:'Badge non reconnu.',PAS_ENCORE_VALIDE:'Badge pas encore valable.',EXPIRE:'Badge expiré.',BADGE_REVOQUE:'Badge désactivé.',CODE_QR_DEJA_CONSOMME:'Ce badge a déjà été présenté.'}
+type EleveManuel={student_id:string;full_name:string;class_name:string|null}
+export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;readonly agent:AgentConnecte;readonly deconnecter:()=>void}){
+  const [service,setService]=useState<Service|null>(null),[terminals,setTerminals]=useState<Terminal[]>([]),[points,setPoints]=useState<Point[]>([]),[device,setDevice]=useState(''),[point,setPoint]=useState('')
+  const [online,setOnline]=useState(navigator.onLine),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[failure,setFailure]=useState(false),[pending,setPending]=useState(0),[rejected,setRejected]=useState(0)
+  const [identite,setIdentite]=useState<Identite|null>(null),[camera,setCamera]=useState(false),[manual,setManual]=useState(false),[results,setResults]=useState<EleveManuel[]>([]),[chosen,setChosen]=useState<{eleve:EleveManuel;id:string}|null>(null)
+  const lock=useRef(false),syncing=useRef(false),video=useRef<HTMLVideoElement>(null),last=useRef({value:'',at:0}),serviceRef=useRef<Service|null>(null),portraitRef=useRef<string|null>(null)
+  const setActive=(s:Service|null)=>{serviceRef.current=s;setService(s)}
+  const feedback=useCallback((text:string,error=false)=>{setMessage(text);setFailure(error)},[])
+  const actualiser=useCallback(async(s:Service)=>{const local=new BaseLocaleAgent(scopeAgent(s.agentId,s.schoolId,s.deviceId));try{setPending(await local.passagesEnAttente.where('etatSynchronisation').equals('EN_ATTENTE').count());setRejected(await local.passagesEnAttente.where('etatSynchronisation').equals('REJETE').count())}finally{local.close()}},[])
+  const synchroniser=useCallback(async(s:Service)=>{
+    if(!navigator.onLine||syncing.current)return;syncing.current=true;
+    const scope=scopeAgent(s.agentId,s.schoolId,s.deviceId)
+    async function work(){const local=new BaseLocaleAgent(scope);try{await synchroniserPassagesEnAttente(local,new PasserelleSynchronisationSupabase(db))}finally{local.close()}}
+    try{if(navigator.locks)await navigator.locks.request('passage-sync:'+scope,{ifAvailable:true},async l=>{if(l)await work()});else await work()}
+    catch{feedback('Transmission reportée. Vos passages restent enregistrés sur cet appareil.',true)}
+    finally{syncing.current=false;await actualiser(s)}
+  },[db,actualiser,feedback])
+  const chargerListes=useCallback(async()=>{const [a,p]=await Promise.all([db.from('devices').select('id,label').eq('agent_id',agent.id).eq('active',true).order('label'),db.from('checkpoints').select('id,label,type').eq('school_id',agent.school_id).eq('active',true).order('label')]);if(a.error||p.error)throw Error('list');setTerminals(a.data);setPoints(p.data)},[db,agent.id,agent.school_id])
+  useEffect(()=>{let alive=true;void (async()=>{try{const s=await chargerService(agent.id,agent.school_id);if(!alive)return;if(s){setActive(s);setDevice(s.deviceId);setPoint(s.point.id);await actualiser(s);void synchroniser(s)}if(navigator.onLine)await chargerListes()}catch{if(alive)feedback('Préparation indisponible. Vérifiez votre connexion.',true)}})();return()=>{alive=false}},[agent.id,agent.school_id,actualiser,synchroniser,chargerListes,feedback])
+  useEffect(()=>{const on=()=>{setOnline(true);const s=serviceRef.current;if(s){void synchroniser(s);feedback('Connexion rétablie. Actualisez le service avant les prochains contrôles.')}void chargerListes().catch(()=>feedback('Connexion au service indisponible.',true))};const off=()=>{setOnline(false);setManual(false);setResults([]);setChosen(null)};window.addEventListener('online',on);window.addEventListener('offline',off);const timer=setInterval(()=>{const s=serviceRef.current;if(s&&!serviceValide(s)){setCamera(false);setActive(null);setIdentite(null);lock.current=false;if(portraitRef.current){URL.revokeObjectURL(portraitRef.current);portraitRef.current=null}void effacerPortraits(s);feedback('Service expiré. Connectez-vous pour le préparer à nouveau.',true)}else if(s&&navigator.onLine)void synchroniser(s)},15000);return()=>{clearInterval(timer);window.removeEventListener('online',on);window.removeEventListener('offline',off)}},[synchroniser,chargerListes,feedback])
+  useEffect(()=>()=>{if(portraitRef.current)URL.revokeObjectURL(portraitRef.current)},[])
+  async function preparer(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!device||!point||!navigator.onLine)return;setBusy(true);setCamera(false);setActive(null);try{const s=await preparerService(db,agent.id,agent.school_id,device,point);setActive(s);await actualiser(s);feedback('Service prêt. Vous pouvez commencer les contrôles.');void synchroniser(s)}catch{feedback('Préparation impossible. Vérifiez la connexion et les autorisations de votre terminal.',true)}finally{setBusy(false)}}
+  const controler=useCallback(async(value:string)=>{
+    const s=serviceRef.current;if(!s||lock.current||!serviceValide(s)||value.length>4096)return
+    const now=Date.now();if(last.current.value===value&&now-last.current.at<2500)return
+    lock.current=true;last.current={value,at:now}
+    const local=new BaseLocaleAgent(scopeAgent(s.agentId,s.schoolId,s.deviceId))
+    try{const qr:CodeQrSigne=qrSchema.parse(JSON.parse(value));const result=await verifierCodeQrSansConsommer(qr,{identifiantCodeQr:qr.donnees.identifiantCodeQr,identifiantBadge:qr.donnees.identifiantBadge,identifiantEcole:s.schoolId,identifiantAppareil:s.deviceId,identifiantPointControle:s.point.id,heureLocale:new Date(now).toISOString(),decalageHorlogeSecondes:s.offset,identifiantReferenceHorloge:s.reference},local,new Date(now-s.offset*1000))
+      if(!result.accepte){feedback(localMessages[result.motif]??'Badge refusé.',true);lock.current=false;return}
+      if(await local.codesQrConsommes.get(qr.donnees.identifiantCodeQr)){feedback('Ce badge a déjà été présenté.',true);lock.current=false;return}
+      const photo=await lirePortrait(s,qr.donnees.identifiantBadge)
+      if(!photo){feedback('Portrait indisponible. Le passage ne peut pas être confirmé.',true);lock.current=false;return}
+      if(serviceRef.current?.id!==s.id){URL.revokeObjectURL(photo.url);lock.current=false;return}
+      portraitRef.current=photo.url;setIdentite({passage:{...result.passage,versionPhoto:photo.version},url:photo.url});feedback('Comparez le visage au portrait de référence.')
+    }catch{feedback('Badge illisible ou contrôle indisponible.',true);lock.current=false}finally{local.close()}
+  },[feedback])
+  useEffect(()=>{if(!camera||!video.current)return;let stopped=false,stream:MediaStream|null=null,stop:(()=>void)|undefined;const el=video.current
+    if(!cameraQrDisponible()||!detectionQrDisponible()){feedback('Lecture caméra indisponible sur ce navigateur. Utilisez un navigateur compatible ou un lecteur externe.',true);setCamera(false);return}
+    void ouvrirCamera(el).then(s=>{if(stopped){fermerCamera(s);return}stream=s;stop=demarrerDetectionQr(el,x=>void controler(x.valeur))}).catch(()=>{feedback('Caméra inaccessible. Autorisez son utilisation.',true);setCamera(false)})
+    return()=>{stopped=true;stop?.();fermerCamera(stream);el.srcObject=null}
+  },[camera,controler,feedback])
+  async function decision(confirmed:boolean){if(!identite||!service||busy)return;setBusy(true);const local=new BaseLocaleAgent(scopeAgent(service.agentId,service.schoolId,service.deviceId));try{
+      if(!serviceValide(service))throw Error('expired')
+      if(confirmed){const r=await local.consommerCodeEtEnregistrerPassage({...identite.passage,identiteConfirmee:true});feedback(r.accepte?'Passage confirmé sur cet appareil. Transmission en attente.':'Ce badge a déjà été présenté.',!r.accepte)}
+      else{await local.enregistrerRefusVisuel(identite.passage);feedback('Identité non conforme. Passage refusé.',true)}
+      await actualiser(service);void synchroniser(service)
+    }catch{feedback('Le passage n’a pas pu être enregistré. Réessayez.',true);return}
+    finally{local.close();setBusy(false)}
+    URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);last.current.at=Date.now();lock.current=false
   }
-  const pointActif = tableau.points.find((point) => point.id === tableau.pointId)
-  const pret = Boolean(tableau.terminalId && tableau.pointId) && !tableau.chargement
-  return <div className="agent-layout">
-    <AgentHeader agent={agent} point={pointActif} enLigne={tableau.enLigne} deconnecter={deconnecter} />
-    <InstallPWAPrompt />
-    <main className="agent-main">
-      <section className="agent-welcome"><div><p>Contrôle des passages</p><h1>Bonjour, {agent.full_name.split(' ')[0]}</h1><span>Prêt à accueillir les élèves au {pointActif?.label ?? 'point de contrôle'}.</span></div><span className={tableau.enLigne ? 'agent-status online' : 'agent-status offline'}>{tableau.enLigne ? '● Connexion active' : '● Mode hors ligne'}</span></section>
-      {tableau.erreur && <div className="agent-alert" role="alert">{tableau.erreur}</div>}
-      {tableau.chargement ? <div className="agent-loading" role="status"><LoaderCircle className="agent-spin" /> Préparation du terminal…</div> : <>
-        <AgentSetup terminaux={tableau.terminaux} points={tableau.points} terminalId={tableau.terminalId} pointId={tableau.pointId} onTerminal={tableau.setTerminalId} onPoint={tableau.setPointId} />
-        <section className="agent-workspace"><div className="agent-scan-column"><ScanActionCard pret={pret} onControler={tableau.controler} /><ScanResultCard resultat={tableau.resultat} /></div><aside className="agent-side-column"><SyncStatusCard enLigne={tableau.enLigne} enAttente={tableau.enAttente} synchronisation={tableau.synchronisation} derniereSynchro={tableau.derniereSynchro} synchroniser={() => void tableau.synchroniser()} /><RecentScansList tentatives={tableau.tentatives} /></aside></section>
-        <section className="agent-preparation"><button type="button" onClick={() => setPreparationOuverte((ouverte) => !ouverte)}><KeyRound size={17} /> Préparer ce terminal pour le mode hors ligne</button><p className="agent-preparation-help">Importez la clé publique téléchargée depuis l’espace Responsable avant le premier scan.</p>{preparationOuverte && <form onSubmit={enregistrerCle}><label>Clé publique QR (JWK)<textarea value={clePublique} onChange={(event) => setClePublique(event.target.value)} placeholder="Collez la clé publique au format JWK" required /></label><button>Enregistrer la clé</button></form>}</section>
-      </>}
-    </main>
-  </div>
+  async function recherche(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!service||!online)return;setBusy(true);setChosen(null);setResults([]);try{const {data,error}=await db.rpc('rechercher_eleve_controle',{p_device:service.deviceId,p_query:String(new FormData(e.currentTarget).get('name')).trim(),p_class:null});if(error)throw error;setResults(z.array(z.object({student_id:z.string().uuid(),full_name:z.string(),class_name:z.string().nullable()})).parse(data));if(!data.length)feedback('Aucun élève trouvé.')}catch{feedback('Recherche indisponible.',true)}finally{setBusy(false)}}
+  async function manuel(){if(!service||!chosen||!online)return;setBusy(true);try{const {data,error}=await db.rpc('enregistrer_passage_manuel',{p_local_event_id:chosen.id,p_device:service.deviceId,p_checkpoint:service.point.id,p_student:chosen.eleve.student_id,p_identity_confirmed:true,p_reason:'NO_PHONE'});if(error||!['ACCEPTED','ALREADY_SYNCED'].includes(data))throw Error('refus');feedback('Passage manuel enregistré.');setChosen(null);setResults([]);setManual(false)}catch{feedback('Passage manuel non confirmé. Réessayez avec le même élève.',true)}finally{setBusy(false)}}
+  async function finService(logout=false){if(identite||busy)return;setCamera(false);setManual(false);setResults([]);setChosen(null);const s=serviceRef.current;setActive(null);if(s){await effacerPortraits(s);await actualiser(s)}if(logout)deconnecter()}
+  return <div className="control-app"><header className="control-top"><div className="control-brand"><ScanLine size={25}/><strong>Passage</strong></div><div className="control-location"><span>Point de contrôle</span><strong>{service?.point.label??'Non sélectionné'}</strong></div><span className="control-network">{online?'En ligne':'Hors ligne'}</span><button aria-label="Se déconnecter" onClick={()=>void finService(true)} disabled={!!identite||busy}><LogOut size={18}/><span>Déconnexion</span></button></header>
+    <main className="control-main"><div className="control-heading"><div><h1>Contrôle des passages</h1><p>{service?'Service en cours':'Préparez votre service avant le premier passage.'}</p></div>{service&&<button className="control-secondary" disabled={!!identite||busy} onClick={()=>void finService()}>Changer de point</button>}</div>
+    <InstallPWAPrompt/>
+    {message&&<div className={failure?'control-message control-error':'control-message'} role={failure?'alert':'status'}>{message}</div>}
+    {!service?<form className="control-setup" onSubmit={preparer}><h2>Début du service</h2><label>Terminal<select required value={device} onChange={e=>setDevice(e.target.value)}><option value="">Choisir un terminal</option>{terminals.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label><label>Point de contrôle<select required value={point} onChange={e=>setPoint(e.target.value)}><option value="">Choisir un point</option>{points.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label><button className="control-primary" disabled={busy||!online}>{busy?'Préparation en cours…':'Confirmer et préparer le service'}</button>{!online&&<p>Une connexion est nécessaire pour commencer un service.</p>}</form>:<div className="control-grid"><section className="control-scanner"><div className="control-section-head"><h2>Scanner un badge</h2><span>{identite?'Vérification du visage':camera?'Caméra active':'Caméra arrêtée'}</span></div>
+      <div className="control-view"><video ref={video} playsInline muted hidden={!camera}/>{!camera&&!identite&&<div className="control-camera-empty"><Camera size={40}/><p>Présentez le badge face à la caméra.</p><button className="control-primary" onClick={()=>{setManual(false);setCamera(true)}}>Démarrer la caméra</button></div>}
+      {identite&&<div className="control-portrait"><img src={identite.url} alt="Portrait de référence de l’élève" onError={()=>feedback('Portrait illisible. Refusez le passage.',true)}/><strong>Le visage correspond-il au portrait ?</strong><div className="control-decision"><button className="control-primary" disabled={busy} onClick={()=>void decision(true)}><Check size={20}/> Confirmer</button><button className="control-secondary" disabled={busy} onClick={()=>void decision(false)}><X size={20}/> Refuser</button></div></div>}</div>
+      {!identite&&<div className="control-actions">{camera&&<button className="control-secondary" onClick={()=>setCamera(false)}>Arrêter la caméra</button>}<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;const value=String(new FormData(f).get('code'));f.reset();void controler(value)}}><label>Lecteur de badges externe<input type="password" name="code" autoComplete="off" aria-label="Lecteur externe" required/></label><button className="control-secondary">Contrôler</button></form></div>}
+    </section><aside className="control-side"><section><h2>Passages du service</h2><div className="control-count"><strong>{pending}</strong><span>À transmettre</span></div>{rejected>0&&<p>{rejected} passage(s) refusé(s) ou à vérifier par le serveur.</p>}<button className="control-secondary" disabled={!online||busy} onClick={()=>void synchroniser(service)}><RefreshCw size={17}/> Transmettre maintenant</button><p>Les confirmations hors ligne restent provisoires jusqu’à leur validation par le serveur.</p></section>
+    <section><h2>Élève sans téléphone</h2><p>Vérifiez son identité avant d’enregistrer un passage.</p><button className="control-secondary" disabled={!online||!!identite||busy} onClick={()=>{setCamera(false);setManual(x=>!x)}}><UserRound size={17}/> {manual?'Fermer la recherche':'Rechercher un élève'}</button>{!online&&<p>Disponible uniquement avec une connexion.</p>}
+    {manual&&online&&<><form onSubmit={recherche}><label>Nom de l’élève<input name="name" minLength={3} maxLength={80} required/></label><button className="control-primary" disabled={busy}>Rechercher</button></form><ul>{results.map(r=><li key={r.student_id}><button className="control-secondary" disabled={busy} onClick={()=>setChosen({eleve:r,id:crypto.randomUUID()})}>{r.full_name} · {r.class_name??'Sans classe'}</button></li>)}</ul>{chosen&&<div><p>Confirmer l’identité de <strong>{chosen.eleve.full_name}</strong> ?</p><button className="control-primary" disabled={busy} onClick={()=>void manuel()}>Identité vérifiée — enregistrer</button></div>}</>}
+    </section><section><h2>Préparation du service</h2><button className="control-secondary" disabled={!online||busy||!!identite} onClick={()=>{setCamera(false);setActive(null)}}>Actualiser le service</button></section></aside></div>}
+    </main></div>
 }

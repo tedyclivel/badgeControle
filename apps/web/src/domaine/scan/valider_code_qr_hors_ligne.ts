@@ -8,6 +8,8 @@ import type {
   DepotLocalAgent,
   PassageLocal,
   ResultatValidationLocale,
+  PassageLocalVerifie,
+  MotifRefusLocal,
 } from './types.ts'
 
 function estDonneeCodeQrValide(donnees: unknown): donnees is DonneesCodeQr {
@@ -23,12 +25,12 @@ function estDonneeCodeQrValide(donnees: unknown): donnees is DonneesCodeQr {
     && typeof valeur.valableJusqua === 'string'
 }
 
-export async function validerCodeQrHorsLigne(
+export async function verifierCodeQrSansConsommer(
   codeQr: CodeQrSigne,
   passage: PassageLocal,
   depot: DepotLocalAgent,
   maintenant = new Date(),
-): Promise<ResultatValidationLocale> {
+): Promise<{accepte:true;passage:PassageLocalVerifie}|{accepte:false;motif:MotifRefusLocal}> {
   if (!estDonneeCodeQrValide(codeQr.donnees) || typeof codeQr.signatureBase64 !== 'string') {
     return { accepte: false, motif: 'FORMAT_INVALIDE' }
   }
@@ -61,5 +63,9 @@ export async function validerCodeQrHorsLigne(
     return { accepte: false, motif: 'BADGE_REVOQUE' }
   }
 
-  return depot.consommerCodeEtEnregistrerPassage({ ...passage, donneesSignees: donnees, signatureBase64: codeQr.signatureBase64 })
+  return {accepte:true,passage:{ ...passage, donneesSignees: donnees, signatureBase64: codeQr.signatureBase64 }}
+}
+
+export async function validerCodeQrHorsLigne(codeQr:CodeQrSigne,passage:PassageLocal,depot:DepotLocalAgent,maintenant=new Date()):Promise<ResultatValidationLocale>{
+  const r=await verifierCodeQrSansConsommer(codeQr,passage,depot,maintenant);return r.accepte?depot.consommerCodeEtEnregistrerPassage(r.passage):r;
 }

@@ -48,3 +48,5 @@ describe('synchroniserPassagesEnAttente', () => {
     expect(bilan.aReessayer).toBe(1)
   })
 })
+
+it('découpe 205 événements en lots de 100',async()=>{const file=new FileMemoire(Array.from({length:205},(_,i)=>evenement(String(i))));const sizes:number[]=[];const r=await synchroniserPassagesEnAttente(file,{envoyer:async lot=>{sizes.push(lot.length);return lot.map(e=>({identifiantEvenementLocal:e.identifiantEvenementLocal,resultat:'ACCEPTED' as const}))}});expect(sizes).toEqual([100,100,5]);expect(r.confirmes).toBe(205)});
