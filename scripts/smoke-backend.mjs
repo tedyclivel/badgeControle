@@ -1,0 +1,70 @@
+// Recette HTTP locale seulement. Modifie les données fictives ; ne jamais
+// l'exécuter sur une base réelle. Sans flag --template, aucun appel IA.
+import { randomUUID } from 'node:crypto';
+import assert from 'node:assert/strict';
+const root=(process.env.SUPABASE_URL??'http://127.0.0.1:54321').replace(/\/$/,'');
+assert(['127.0.0.1','localhost','[::1]'].includes(new URL(root).hostname),'Exécution locale uniquement');
+const apiKey=process.env.SUPABASE_PUBLISHABLE_KEY??process.env.SUPABASE_ANON_KEY;
+assert(apiKey,'Définir SUPABASE_PUBLISHABLE_KEY avec la clé publique locale');
+const template=process.argv.includes('--template');
+async function request(path,{token,body,method=body===undefined?'GET':'POST',allowError=false}={}){
+  const res=await fetch(root+path,{method,headers:{apikey:apiKey,...(token?{authorization:'Bearer '+token}:{}),'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  let data=null;try{data=await res.json();}catch{/* logout peut être vide */}
+  if(!res.ok&&!allowError)throw Error(path.split('?')[0]+' : HTTP '+res.status);
+  return {data,status:res.status,ok:res.ok};
+}
+async function login(email){
+  const {data}=await request('/auth/v1/token?grant_type=password',{body:{email,password:'Passage2026!'}});
+  assert(data?.access_token,'Session de démonstration absente');
+  return data.access_token;
+}
+const rpc=(token,name,body)=>request('/rest/v1/rpc/'+name,{token,body}).then(r=>r.data);
+const edge=(token,name,body)=>request('/functions/v1/'+name,{token,body}).then(r=>r.data);
+const manager=await login('responsable@demo.passage.test');
+const agent=await login('agent@demo.passage.test');
+const parent=await login('parent.a@demo.passage.test');
+const device='00000000-0000-4000-8000-000000000501',point='00000000-0000-4000-8000-000000000201';
+const prep=await edge(agent,'preparer_terminal',{deviceId:device,clockTime:new Date(Date.now()+7200000).toISOString()});
+assert(prep.revocationsComplete&&prep.publicKey&&!prep.publicKey.d,'Préparation publique complète');
+assert(Math.abs(prep.clock.decalageHorlogeSecondes-7200)<=3,'Écart mesuré proche de +2 h');
+const {data:badges}=await request('/rest/v1/badges?select=id&status=eq.ACTIVE&limit=20&order=id',{token:manager});
+assert.equal(badges.length,20);
+const events=[];
+for(const b of badges){
+  const qr=await edge(manager,'generer_codes_qr',{identifiantBadge:b.id,quantite:1});
+  const code=qr.codes.find(c=>c.etat==='PREPARE');
+  assert(code,'QR déjà consommé/annulé : réinitialiser la base ou attendre le créneau suivant');
+  const d=code.donnees_signees;
+  const instant=Date.now();
+  assert(instant>=Date.parse(d.valableDepuis)&&instant<Date.parse(d.valableJusqua),'QR expiré pendant la préparation');
+  events.push({identifiantEvenementLocal:randomUUID(),identifiantCodeQr:d.identifiantCodeQr,identifiantBadge:d.identifiantBadge,
+    identifiantEcole:d.identifiantEcole,identifiantAppareil:device,identifiantPointControle:point,
+    heureLocale:new Date(instant+7200000).toISOString(),decalageHorlogeSecondes:prep.clock.decalageHorlogeSecondes,
+    identifiantReferenceHorloge:prep.clock.identifiantReferenceHorloge,donneesSignees:d,signatureBase64:code.signature_base64});
+}
+const first=await edge(agent,'synchroniser_passages',{evenements:events.slice(0,10)});
+assert(first.resultats.every(x=>x.resultat==='ACCEPTED'),'Premier lot');
+const retry=await edge(agent,'synchroniser_passages',{evenements:events});
+assert.equal(retry.resultats.filter(x=>x.resultat==='ACCEPTED').length,10);
+assert.equal(retry.resultats.filter(x=>x.resultat==='ALREADY_SYNCED').length,10);
+const ids=events.map(e=>e.identifiantEvenementLocal).join(',');
+const {data:rows}=await request('/rest/v1/passages?select=id,clock_status,validation_status&local_event_id=in.('+ids+')',{token:manager});
+assert.equal(rows.length,20);assert(rows.every(r=>r.clock_status==='CORRECTED'&&r.validation_status==='ACCEPTED'));
+console.log('OK S1/S2/S5 : vingt événements HTTP simulés, reprise et +2 h (pas de caméra ni coupure physique).');
+const replay=await edge(agent,'synchroniser_passages',{evenements:[{...events[0],identifiantEvenementLocal:randomUUID()}]});
+assert.equal(replay.resultats[0].resultat,'QR_ALREADY_CONSUMED');
+console.log('OK rejeu APRÈS consommation ; S3 photographie AVANT premier scan reste non conforme.');
+const other=await request('/rest/v1/students?select=id&id=eq.00000000-0000-4000-8000-000000000113',{token:parent});
+assert.deepEqual(other.data,[]);
+console.log('OK S6 : enfant étranger invisible.');
+if(template){
+  assert.equal(process.env.PASSAGE_TEST_NO_API_KEY,'1','Confirmer explicitement serveur sans clé OpenAI');
+  const summary=await edge(manager,'generer_synthese',{classId:'00000000-0000-4000-8000-000000000101',day:'2026-11-27'});
+  assert.equal(summary.source,'TEMPLATE');assert.equal(summary.fallback_reason,'NO_API_KEY');
+  console.log('OK S7 : gabarit sans clé.');
+}
+await request('/auth/v1/logout?scope=local',{token:manager,method:'POST'});
+const revoked=await request('/rest/v1/students?select=id&limit=1',{token:manager,allowError:true});
+assert(!revoked.ok||Array.isArray(revoked.data)&&revoked.data.length===0,'Ancienne session encore utilisable');
+console.log('OK logout HTTP : ancien jeton sans accès.');
+console.log('S4 cron réel et S3 première photographie : démonstrations distinctes nécessaires.');

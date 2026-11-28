@@ -1,90 +1,55 @@
-# Décisions techniques et métier
+# Décisions techniques et métier — état backend
 
-Les décisions ci-dessous distinguent les choix validés du candidat et les hypothèses de conception à éprouver. Elles seront mises à jour selon les résultats d’implémentation. Référence : sujet B, sections 2.1, 2.4, 3.6 et 4.
+Chaque choix distingue l'implémentation de sa validation réelle. Référence : sujet B Afric’Éduc, sections 2.1–2.4, 3.6 et 4.
 
-## ADR-001 — PWA unique à trois rôles
+## ADR-001 — PWA et backend modulaire
+- Retenu : React/TypeScript/Vite, Supabase local/PostgreSQL/Auth/RLS, Edge Functions Deno, ports/adaptateurs ciblés.
+- Écarté : migration Flutter, microservices, backend Express/Prisma développé de zéro.
+- Raison : un seul produit, tests locaux reproductibles et coût de développement réduit. L'architecture ne justifie pas des abstractions inutiles.
+- Limite : contexte sécurisé pour caméra, cache du navigateur, téléchargements initiaux.
 
-- **Statut :** choix validé dans la stack.
-- **Retenu :** React/TypeScript/Vite, une PWA responsive, connexion commune et espaces Responsable, Agent, Parent séparés. Cache hors ligne principalement réservé au scan.
-- **Écarté :** plusieurs frontends ou une application mobile Flutter séparée.
-- **Raison :** réutilisation, simplicité de maintenance, démonstration sur téléphone et ordinateur dans le délai.
-- **Compromis :** la caméra et la cryptographie nécessitent un contexte sécurisé ; la synchronisation en arrière-plan dépend du navigateur. Prévoir une reprise au premier plan.
+## ADR-002 — Autonomie et cloisonnement
+- Retenu : compte Auth confirmé crée une école et son responsable dans une transaction ; identifiant école opaque, droits déduits du profil. Parents multi-écoles par appartenances et liens aux enfants.
+- Écarté : administrateur Afric’Éduc obligatoire au quotidien ; rattachement par nom d'école ; rôle choisi librement par client.
+- Raison : autonomie et isolation. La confirmation d'email ne prouve pas la légitimité d'un directeur ; preuve institutionnelle à définir avant usage réel.
 
-## ADR-002 — Clean Architecture et SOLID
+## ADR-003 — Invitations et accès des élèves
+- Retenu : invitations parent/agent liées à l'adresse confirmée et au rôle, jeton haché/expirant ; élève reçoit directement un code d'activation individuel, distribué en lot, puis session limitée au badge. Contrôle manuel en ligne sur attestation de l'agent si absence de téléphone.
+- Écarté : auto-association parent-enfant, compte parent obligatoire pour recevoir un badge, QR statique envoyé par messagerie, QR fictif pour passage manuel.
+- Raison : limiter l'usurpation et inclure les élèves sans téléphone. Le responsable doit vérifier la qualité de responsable légal ; remise sécurisée et transport réel à organiser.
 
-- **Statut :** validé.
-- **Retenu :** monolithe modulaire, domaines indépendants des frameworks, cas d’utilisation, ports et adaptateurs. Injection explicite des dépendances, DDD pragmatique.
-- **Écarté :** logique dans les composants/controllers, microservices, DDD exhaustif.
-- **Raison :** tester les invariants sans base ni API externe et éviter la duplication métier.
-- **Compromis :** pas d’interface ou de classe systématique ; les frontières techniques et les comportements variables justifient les abstractions.
+## ADR-004 — Badge dynamique : protection incomplète à signaler
+- Retenu pour le MVP actuel : QR ECDSA P-256 signé par le serveur, identifiants opaques, validité cinq minutes, consommation unique, cycle actif/suspendu/perdu/révoqué.
+- Écarté : QR statique nominatif ; prétendre que la rotation suffit à empêcher la copie. Un challenge-response interactif a été envisagé mais la contrainte d'interaction supplémentaire n'a pas été acceptée par le candidat.
+- Raison : base fonctionnelle pour le hors ligne et refus des rejeux après consommation. Une photo avant le premier scan demeure utilisable : S3 n'est pas validé. La prochaine décision doit fournir une preuve de possession fraîche ou une vérification d'identité indépendante, sans prétendre garantir l'impossible.
+- Limite : deux terminaux isolés peuvent accepter provisoirement le même code ; révocation immédiate serveur, inconnue d'un terminal isolé jusqu'à mise à jour.
 
-## ADR-003 — Supabase local comme infrastructure backend
+## ADR-005 — Idempotence et preuves
+- Retenu : UUID stable par événement, unicité appareil/événement, empreinte canonique, verrou terminal et QR, une acceptation par QR, trace des tentatives distinctes.
+- Écarté : dédupliquer sur la seule heure, effacer avant acquittement, acquitter un événement modifié.
+- Raison : une interruption peut survenir après commit. Tests SQL vingt événements/reprise ; file IndexedDB et vraie coupure restent à adapter/tester.
 
-- **Statut :** stack validée ; fonctionnement local à vérifier.
-- **Retenu :** PostgreSQL, Supabase Auth, RLS, migrations SQL, Edge Functions Deno/TypeScript et pg_cron.
-- **Écarté :** backend Express/Prisma entièrement développé et dépendance exclusive à Supabase Cloud ; accès direct depuis React à toutes les écritures métier.
-- **Raison :** réduire le temps d’infrastructure, préserver les transactions et le cloisonnement, permettre une restitution locale.
-- **Compromis :** plusieurs conteneurs à télécharger initialement ; dépendance aux API Supabase isolée dans les adaptateurs. SQL/RLS et authentification resteront spécifiques à l’infrastructure.
+## ADR-006 — Horloge mesurée et revue
+- Retenu : heure brute, réception serveur, référence d'écart liée au terminal (12 h), correction bornée et revue si douteuse ; réception proche en ligne utilise heure serveur. Une référence n'est pas une attestation matérielle.
+- Écarté : croire tout offset transmis, compter une heure incertaine comme présence, remplacer systématiquement l'heure d'un scan tardif par réception.
+- Raison : ne pas corrompre les fenêtres ni les statistiques ; le décalage de +2 h est testé en SQL. Le client doit transmettre la référence et gérer sa fraîcheur.
 
-## ADR-004 — Badge numérique interactif avec challenge-response
+## ADR-007 — Détection automatique
+- Retenu : pg_cron chaque minute, fuseau par école, fenêtres et jours applicables, exceptions, déduplication et historique de résolution d'une absence quand un passage valide tardivement synchronisé la justifie. Cinquième anomalie : UNRELIABLE_CLOCK ; rejeu QR distinct également tracé.
+- Écarté : déclenchement à l'ouverture de l'écran, absence considérée résolue par un passage hors fenêtre.
+- Raison : une absence d'événement doit être détectée sans utilisateur. Tâche enregistrée et fonctions testées en SQL ; exécution autonome réelle à démontrer.
 
-- **Statut :** hypothèse prioritaire à valider.
-- **Retenu :** badge opaque, paire de clés ECDSA P-256 ; le terminal agent produit un challenge aléatoire lié à son appareil et au point de contrôle, le badge signe la réponse. L’agent vérifie la signature et consomme le challenge ; le serveur contrôle à nouveau la preuve et l’état du badge.
-- **Écarté :** QR statique avec identifiant élève, QR tournant seulement sur une durée donnée (une photographie reste utilisable pendant cette durée).
-- **Raison :** empêcher qu’une ancienne photographie suffise à produire une nouvelle réponse valide, y compris sans Internet.
-- **Compromis :** support de badge capable de signer, interaction supplémentaire au portail, provisioning préalable. Révocation vérifiable immédiatement au serveur mais connue du terminal hors ligne seulement après mise à jour. Le relais en temps réel et la compromission d’un appareil sont hors garantie. Si le support doit être passif et imprimé, cette solution ne convient pas : clarification et adaptation nécessaires.
+## ADR-008 — Notifications découplées
+- Retenu : outbox, port fournisseur simulé, réservation atomique du plafond par élève et journée locale d'émission, messages et rectifications distincts, destinataires actifs et liés.
+- Écarté : envoi SMS synchrone pendant le scan, écrasement de l'alerte initiale, plafond par parent indépendamment de l'enfant.
+- Raison : neutralité, traçabilité et maîtrise des messages. Aucun SMS réel ; un vrai fournisseur nécessitera coordonnées, statut réel et idempotence externe.
 
-## ADR-005 — Synchronisation idempotente et file persistante
+## ADR-009 — IA contrainte et budget
+- Retenu : agrégats SQL par classe et jour, sortie JSON choisissant six faits et deux styles autorisés, rendu numérique par code, une nouvelle tentative si non-conforme, gabarit, journal avant appel, réservation, cache sensible aux faits.
+- Écarté : texte libre réutilisé sans contrôle, envoyer des données nominatives, laisser le modèle compter, appels sans plafond.
+- Raison : exactitude et minimisation. Coût estimé, tarifs à renseigner ; aucun appel réel attesté. Tests SQL du texte et Deno du fournisseur simulé.
 
-- **Statut :** conception proposée.
-- **Retenu :** IndexedDB/Dexie, UUID stable par scan, clé d’unicité `(device_id, local_event_id)` en base. Suppression locale uniquement après acquittement correspondant. Même identifiant et même contenu : même résultat ; contenu différent : conflit.
-- **Écarté :** file en mémoire, suppression avant réponse, comparaison du seul horaire.
-- **Raison :** une coupure peut intervenir après le commit serveur mais avant la réponse ; une nouvelle tentative ne doit ni perdre ni dupliquer le passage.
-- **Compromis :** gestion des événements rejetés et des conflits ; tests avec interruption réelle et concurrence.
-
-## ADR-006 — Horodatage fiable ou explicitement incertain
-
-- **Statut :** conception proposée.
-- **Retenu :** conserver l’heure locale brute et la réception serveur ; estimer l’heure effective grâce à une référence serveur et un compteur monotone pendant une session continue. Si la référence est absente, trop ancienne ou interrompue, signaler l’incertitude sans inventer d’heure.
-- **Écarté :** faire confiance à l’horloge locale ou substituer systématiquement la réception serveur.
-- **Raison :** une synchronisation tardive ne constitue pas nécessairement un retard de l’élève.
-- **Compromis :** mise en revue de certains événements et réconciliation ultérieure. Le protocole et ses seuils restent à tester.
-
-## ADR-007 — Détection automatique et cinquième anomalie
-
-- **Statut :** conception proposée.
-- **Retenu :** pg_cron déclenche régulièrement une opération de détection idempotente des fenêtres closes. Les anomalies événementielles sont évaluées lors de la validation. Cinquième anomalie : `UNRELIABLE_CLOCK`, signalant qu’une heure de passage n’est pas suffisamment fiable.
-- **Écarté :** détection déclenchée uniquement à l’ouverture du tableau de bord ; supposer qu’un passage incertain est un retard.
-- **Raison :** une absence d’événement doit être détectée sans utilisateur connecté. Une horloge fausse est un risque explicitement mentionné dans le sujet.
-- **Compromis :** anomalie de passage manquant réévaluable lors d’un scan tardivement synchronisé. Les exceptions suspendent la détection de la journée. Cadence initiale proposée : une minute ; faisabilité locale à vérifier.
-
-## ADR-008 — Contrôle des accès et atomicité des notifications
-
-- **Statut :** conception proposée.
-- **Retenu :** profil mono-établissement et rôle unique pour le MVP, RLS avec refus par défaut, contrôles applicatifs et RPC transactionnelles pour les écritures sensibles ; outbox pour les notifications, plafond par élève et par jour.
-- **Écarté :** contrôle de rôle dans React uniquement ; clé privilégiée dans le navigateur ; envoi SMS direct dans le traitement de scan.
-- **Raison :** données de mineurs, impossibilité de contourner le métier par une requête directe ; éviter les doublons de notifications et respecter le plafond en concurrence.
-- **Compromis :** plusieurs parents peuvent être associés à un enfant ; proposition de notifier chacun dans la limite du plafond (un message par destinataire compte dans le plafond). Aucun fournisseur SMS réel dans le MVP.
-
-## ADR-009 — IA contrainte, exactitude et coût
-
-- **Statut :** choix de conception, fournisseur OpenAI validé dans la stack.
-- **Retenu :** calcul serveur des faits ; le modèle renvoie une structure strictement validée, par exemple des choix de formulation dans une liste autorisée. Le code injecte les valeurs numériques. Une seule nouvelle tentative si la sortie est non conforme, puis gabarit local. Journal d’appels, réservation de coût avant appel, plafond et cache par empreinte canonique des faits et paramètres de génération.
-- **Écarté :** envoyer les passages bruts et laisser le modèle compter, texte libre sans contrôle, appels non plafonnés.
-- **Raison :** empêcher l’invention de statistiques, maîtriser les données transmises et les dépenses, rester utilisable sans clé.
-- **Compromis :** formulations plus contraintes ; cache invalidé lorsque les faits changent ; pas de données nominatives communiquées au modèle.
-
-## ADR-010 — GitHub Flow et tests continus
-
-- **Statut :** stratégie retenue ; CI complète à valider.
-- **Retenu :** `main`, branches par fonctionnalité, Conventional Commits, Pull Requests et trois suites de tests (Vitest, Deno, pgTAP).
-- **Écarté :** Git Flow complet, commit final unique, déploiement continu non demandé.
-- **Raison :** historique lisible, régression détectée tôt, exécution des tests sur GitHub sans consommer localement les téléchargements Docker de CI.
-- **Compromis :** adapter le nombre de branches et de commits au travail réel ; ne pas sacrifier les fonctions critiques à une procédure trop lourde.
-
-## ADR-011 — QR signé en démonstration et validation serveur
-
-- **Statut :** implémenté pour le MVP.
-- **Retenu :** un QR porte une charge signée ; l’agent vérifie la signature avec une clé publique préparée localement, mémorise l’identifiant déjà consommé dans IndexedDB et remet l’événement à l’Edge Function lors du retour réseau.
-- **Contrôle :** le serveur vérifie de nouveau la signature, l’agent, le terminal, le point, le statut du badge et l’idempotence `(device_id, local_event_id)`.
-- **Limite :** le lecteur caméra et une estimation active du décalage d’horloge restent hors du MVP ; une heure sans référence est marquée `UNRELIABLE` au lieu d’être artificiellement corrigée.
+## ADR-010 — Sessions, Git et preuves
+- Retenu : Auth JWT 15 min et session existante/24 h, RLS et RPC, GitHub Flow, commits ciblés, CI et fusion après tests, données fictives, contrôle des motifs de secrets.
+- Écarté : contrôle client seul, accès d'un JWT résiduel après suppression de session, commit unique, fusion d'un lot rouge, production non demandée.
+- Raison : sécurité et traçabilité. Le contrôle de secrets n'est pas exhaustif ; logout HTTP, CSP/XSS, tests sur appareil et vidéos restent à réaliser. Le candidat doit pouvoir expliquer chaque partie du code.

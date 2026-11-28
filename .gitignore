@@ -6,3 +6,10 @@ apps/web/dev-dist/
 .env.local
 coverage/
 supabase/.temp/
+
+# Secrets locaux
+.env.*
+!.env.example
+*.pem
+*.key
+*.jwk.json
