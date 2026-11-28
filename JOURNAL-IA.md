@@ -74,3 +74,11 @@ Renseigner l’outil réellement utilisé, les étapes assistées (script, voix 
 - Correction réelle de l'assistant : un délimiteur SQL mal produit dans un test a fait échouer pgTAP ; correction dans dff2a28, CI finale verte. Ne pas confondre réussite CI et recette sur appareil.
 - Le candidat a refusé l'inscription dépendante d'un administrateur Afric’Éduc ; le choix retenu est l'autonomie avec isolation et preuve institutionnelle restant à définir. Il a demandé que le parent ne distribue pas le badge élève. Ces choix guident les travaux suivants.
 - Les invitations de ce lot sont proposées et codées par ChatGPT ; leurs tests et la revue humaine sont à vérifier avant déclaration de réussite. Le candidat doit relire et pouvoir expliquer les changements.
+
+## Session de réalisation backend — 28 novembre 2026, suite
+
+ChatGPT a rédigé les modifications, les tests et les Pull Requests 37 à 47 : invitations, cycle des badges, anomalies/cron, synchronisation, notifications, IA, accès élève, contrôle manuel, gestion scolaire, parents multi-écoles et sessions. Les trois jobs des derniers commits de ces PR ont été observés au vert avant fusion. Le candidat a autorisé les fusions après CI verte ; la revue humaine du code et les scénarios sur sa machine restent à faire.
+
+Corrections réelles supplémentaires : la génération QR extraite avait perdu l'import createClient ; l'assistant l'a détecté en relecture et corrigé. Le contrôle Deno initial a échoué sur la résolution npm, puis sur une dépendance du workspace React. Le contrôle des entrées Edge a été isolé dans RUNNER_TEMP, sans désactiver les tests ; CI observée verte sur PR 43. Le modèle de parent mono-école a été corrigé par des appartenances contrôlées et des tests d'isolation. La décision du candidat de ne pas faire dépendre les établissements d'Afric’Éduc et de ne pas imposer le parent pour la distribution des badges a été intégrée.
+
+L'assistant ne revendique ni appel OpenAI réel, ni lecture caméra, ni coupure réelle, ni vidéo, ni protection anti-photographie avant premier usage. La recette HTTP locale et l'audit heuristique Git sont ajoutés dans le lot final et doivent être exécutés/observés. Ne pas présenter un test SQL comme une démonstration caméra.

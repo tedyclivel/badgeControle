@@ -36,6 +36,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Audit des motifs de secrets dans les refs Git
+        run: python3 scripts/audit_secrets.py
+
+      - name: Vérifier les scripts de recette Node
+        run: node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs
 
       - uses: denoland/setup-deno@v2
         with:

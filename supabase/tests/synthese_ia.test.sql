@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(12);
+select plan(18);
 create temp table facts_test as select public.calculer_faits_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27') as facts;
 select is((select (facts->>'enrolledStudents')::integer from facts_test),15,'Effectif réel de 6e A');
 select is((select (facts->>'presentStudents')::integer from facts_test),14,'Présences distinctes de la classe');
@@ -17,4 +17,18 @@ select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001
 select is((select public.finaliser_synthese((r->>'requestId')::uuid,(r->>'lease')::uuid,null,'NO_API_KEY','00000000-0000-4000-8000-000000000011')->>'source' from reservation_test),'TEMPLATE','Repli persistant sans clé');
 select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('a',64),facts,'template',0,'NO_API_KEY','00000000-0000-4000-8000-000000000011')->>'status' from facts_test),'CACHED','Demande identique en cache');
 select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('b',64),facts,'test-model',1,null,'00000000-0000-4000-8000-000000000011')->>'reason' from facts_test),'BUDGET_LIMIT','Sans budget configuré aucun appel payant');
+-- Budget positif et réservation concurrente simulée par deux propriétaires.
+insert into public.ai_budgets(school_id,period_start,limit_amount)
+select id,date_trunc('month',now() at time zone timezone)::date,0.010000 from public.schools where id='00000000-0000-4000-8000-000000000001';
+create temp table paid_test as select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('c',64),facts,'test-model',0.006,null,'00000000-0000-4000-8000-000000000011') as r from facts_test;
+select is((select r->>'status' from paid_test),'OWNER_MODEL','Budget positif réservé');
+select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('d',64),facts,'test-model',0.006,null,'00000000-0000-4000-8000-000000000011')->>'reason' from facts_test),'BUDGET_LIMIT','Réservation existante bloque dépassement');
+insert into public.ai_call_logs(school_id,request_id,request_hash,attempt,model,input_tokens,output_tokens,estimated_cost,status)
+select '00000000-0000-4000-8000-000000000001',(r->>'requestId')::uuid,repeat('c',64),1,'test-model',100,30,0.002,'VALID' from paid_test;
+select is((select public.finaliser_synthese((r->>'requestId')::uuid,(r->>'lease')::uuid,
+  (select jsonb_agg(jsonb_build_object('fact',k,'formulation','FORMAL')) from jsonb_object_keys(facts) k),null,'00000000-0000-4000-8000-000000000011')->>'source' from paid_test cross join facts_test),'MODEL','Formulations synthétiques valides sans appel réel');
+select is((select reserved_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),0.000000::numeric,'Réservation libérée');
+select is((select spent_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),0.002000::numeric,'Coût journalisé imputé');
+select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('c',64),facts,'test-model',0.006,null,'00000000-0000-4000-8000-000000000011')->>'status' from facts_test),'CACHED','Pas de deuxième réservation pour le même fait');
+
 select * from finish(); rollback;
