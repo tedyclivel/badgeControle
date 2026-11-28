@@ -87,5 +87,5 @@ export async function verifierSignatureCodeQr(
 
 export function extraireClePublique(clePrivee: JsonWebKey): JsonWebKey {
   const { d: _secret, ...clePublique } = clePrivee;
-  return clePublique;
+  return clePublique.key_ops ? { ...clePublique, key_ops: ['verify'] } : clePublique;
 }
