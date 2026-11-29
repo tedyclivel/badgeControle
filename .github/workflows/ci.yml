@@ -43,7 +43,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
+        run: node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -128,23 +128,7 @@ jobs:
           NODE
       - name: Auth HTTP security tests (isolated quota, last)
         run: |
-          docker inspect supabase_auth_badgeControle --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^GOTRUE_RATE_LIMIT_(SIGN_IN_SIGN_UP|TOKEN_REFRESH|VERIFY)=[0-9]+          node --input-type=module <<'NODE'
-          import {readFileSync} from 'node:fs';
-          import {spawnSync} from 'node:child_process';
-          const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-auth-status.json','utf8'));
-          const r=spawnSync(process.execPath,['scripts/recette-auth-securite.mjs'],{stdio:'inherit',env:{...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1'}});
-          process.exit(r.status??1);
-          NODE
-      - name: Archive browser screenshots (fictitious data)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: passage-browser-screenshots
-          path: ${{ runner.temp }}/passage-screenshots
-          if-no-files-found: ignore
-      - name: Stop Supabase
-        if: always()
-        run: npx supabase stop || true
+          docker inspect supabase_auth_badgeControle --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^GOTRUE_RATE_LIMIT_(SIGN_IN_SIGN_UP|TOKEN_REFRESH|VERIFY)=[0-9]+$' || true
           npx supabase status -o json > "$RUNNER_TEMP/passage-auth-status.json"
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
