@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(12);
+select plan(19);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 select ok(not has_table_privilege('authenticated','public.student_control_photos','SELECT'),'Photos privées');
 set local role authenticated;
@@ -28,4 +28,13 @@ select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-0000000009
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000904','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,current_setting('test.photo')::uuid),'ACCEPTED','Identité confirmée acceptée');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000904','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,current_setting('test.photo')::uuid),'ALREADY_SYNCED','Reprise sans doublon');
 select ok(not has_function_privilege('authenticated','public.synchroniser_passage_visuel(uuid,uuid,uuid,uuid,uuid,timestamptz,integer,uuid,boolean,uuid)','EXECUTE'),'Aucun contournement par RPC client');
+select ok((select bool_and(visual_control_required) from public.schools),'Contrôle obligatoire pour toutes les écoles');
+select ok(not has_function_privilege('authenticated','public.synchroniser_rejeu_local(uuid,uuid,uuid,uuid,uuid,timestamptz,integer,uuid)','EXECUTE'),'Rejeu réservé au serveur');
+select is(public.synchroniser_rejeu_local('99000000-0000-4000-8000-000000000905','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null),'QR_ALREADY_CONSUMED','Nouvelle tentative refusée et remontée');
+select is(public.synchroniser_rejeu_local('99000000-0000-4000-8000-000000000905','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null),'QR_ALREADY_CONSUMED','Remontée idempotente');
+select is((select count(*) from public.passages where qr_code_id='99000000-0000-4000-8000-000000000701' and validation_status='ACCEPTED'),1::bigint,'Une seule acceptation');
+select is((select count(*) from public.anomalies a join public.passages p on p.id=a.passage_id where p.local_event_id='99000000-0000-4000-8000-000000000905' and a.type='DUPLICATE_SCAN'),1::bigint,'Anomalie double scan unique');
+insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
+values('99000000-0000-4000-8000-000000000702','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99002,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes');
+select is(public.synchroniser_rejeu_local('99000000-0000-4000-8000-000000000906','99000000-0000-4000-8000-000000000702','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null),'REPLAY_NOT_CONFIRMED','Rejeu ne peut jamais accepter un QR inutilisé');
 select * from finish();rollback;

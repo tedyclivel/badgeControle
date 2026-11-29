@@ -92,6 +92,7 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
         const codeDejaConsomme = await this.codesQrConsommes.get(passage.identifiantCodeQr)
 
         if (codeDejaConsomme) {
+          await this.mettreRejeuEnFile(passage, maintenant)
           await this.tentatives.add({
             id: crypto.randomUUID(),
             ...passage,
@@ -127,6 +128,17 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
     )
   }
 
+  private async mettreRejeuEnFile(passage:PassageLocalVerifie,maintenant:string):Promise<void>{
+    await this.passagesEnAttente.add({...passage,identiteConfirmee:undefined,versionPhoto:undefined,rejeuLocal:true,identifiantEvenementLocal:crypto.randomUUID(),creeLe:maintenant,etatSynchronisation:'EN_ATTENTE'})
+  }
+
+  async enregistrerRejeuLocal(passage:PassageLocalVerifie):Promise<void>{
+    await this.transaction('rw',this.codesQrConsommes,this.passagesEnAttente,async()=>{
+      if(!await this.codesQrConsommes.get(passage.identifiantCodeQr))throw Error('QR non consommé localement')
+      await this.mettreRejeuEnFile(passage,new Date().toISOString())
+    })
+  }
+
   async enregistrerRefusVisuel(passage:PassageLocalVerifie):Promise<void>{
     const maintenant=new Date().toISOString();
     await this.passagesEnAttente.add({...passage,identiteConfirmee:false,identifiantEvenementLocal:crypto.randomUUID(),creeLe:maintenant,etatSynchronisation:'EN_ATTENTE'})
@@ -137,7 +149,9 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
   }
 
   async listerPassagesEnAttente(): Promise<readonly EvenementPassageEnAttente[]> {
-    return this.passagesEnAttente.where('etatSynchronisation').equals('EN_ATTENTE').sortBy('creeLe')
+    const rows=await this.passagesEnAttente.where('etatSynchronisation').equals('EN_ATTENTE').sortBy('creeLe')
+    // Les passages initiaux précèdent les rejeux, y compris en cas d'horloge modifiée.
+    return rows.sort((a,b)=>Number(!!a.rejeuLocal)-Number(!!b.rejeuLocal))
   }
 
   async confirmerPassagesSynchronises(identifiantsEvenements: readonly string[]): Promise<void> {

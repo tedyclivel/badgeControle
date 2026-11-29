@@ -4,6 +4,7 @@ export type ResultatServeurPassage =
   | 'ACCEPTED'
   | 'ALREADY_SYNCED'
   | 'QR_ALREADY_CONSUMED'
+  | 'REPLAY_NOT_CONFIRMED'
   | 'QR_EXPIRED'
   | 'BADGE_INACTIVE'
   | 'DEVICE_UNAUTHORIZED'
@@ -58,6 +59,7 @@ export async function synchroniserPassagesEnAttente(
   let confirmesTotal=0,rejetsTotal=0;
   for(let offset=0;offset<evenements.length;offset+=100){
     const lot=evenements.slice(offset,offset+100);
+    // Un rejeu ne doit pas être traité avant un passage initial à réessayer.
     const resultats=await passerelle.envoyer(lot);
     const attendus=new Set(lot.map(e=>e.identifiantEvenementLocal)),traites=new Set<string>();
     const confirmes:string[]=[],rejets=new Map<string,string>();

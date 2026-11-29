@@ -11,6 +11,7 @@ export interface EvenementSynchronisation {
   readonly decalageHorlogeSecondes?: number | null;
   readonly identifiantReferenceHorloge?: string | null;
   readonly identiteConfirmee?: boolean | null;
+  readonly rejeuLocal?: boolean;
   readonly versionPhoto?: string | null;
   readonly donneesSignees: DonneesCodeQr;
   readonly signatureBase64: string;
@@ -71,6 +72,8 @@ export function evenementEstCoherent(v: unknown): v is EvenementSynchronisation 
     && v.donneesSignees.identifiantEcole === v.identifiantEcole
     && typeof v.signatureBase64 === 'string' && /^[A-Za-z0-9_-]{86}$/.test(v.signatureBase64)
     && instant(v.heureLocale)
+    && (v.rejeuLocal === undefined || typeof v.rejeuLocal === 'boolean')
+    && (v.rejeuLocal !== true || (v.identiteConfirmee == null && v.versionPhoto == null))
     && (v.identiteConfirmee == null || typeof v.identiteConfirmee === 'boolean')
     && (v.versionPhoto == null || uuid(v.versionPhoto))
     && (v.identifiantReferenceHorloge == null || uuid(v.identifiantReferenceHorloge))

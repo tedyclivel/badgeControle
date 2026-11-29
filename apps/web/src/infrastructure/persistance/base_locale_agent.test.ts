@@ -27,6 +27,22 @@ afterEach(async () => {
 })
 
 describe('BaseLocaleAgent', () => {
+  it('conserve le rejeu distinct sans fausse confirmation et après le passage initial',async()=>{
+    const base=new BaseLocaleAgent()
+    await expect(base.enregistrerRejeuLocal(passage)).rejects.toThrow()
+    await base.consommerCodeEtEnregistrerPassage({...passage,identiteConfirmee:true})
+    await base.enregistrerRejeuLocal({...passage,identiteConfirmee:true,versionPhoto:'photo'})
+    base.close()
+    const reopened=new BaseLocaleAgent()
+    const rows=await reopened.listerPassagesEnAttente()
+    reopened.close()
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.rejeuLocal).toBeUndefined()
+    expect(rows[1]?.rejeuLocal).toBe(true)
+    expect(rows[1]?.identiteConfirmee).toBeUndefined()
+    expect(rows[1]?.versionPhoto).toBeUndefined()
+    expect(rows[0]?.identifiantEvenementLocal).not.toBe(rows[1]?.identifiantEvenementLocal)
+  })
   it('conserve un passage accepté après la réouverture de la base locale', async () => {
     const premiereBase = new BaseLocaleAgent()
     const resultat = await premiereBase.consommerCodeEtEnregistrerPassage(passage)
@@ -54,7 +70,8 @@ describe('BaseLocaleAgent', () => {
     base.close()
 
     expect(resultat).toEqual({ accepte: false, motif: 'CODE_QR_DEJA_CONSOMME' })
-    expect(passages).toHaveLength(1)
+    expect(passages).toHaveLength(2)
+    expect(passages.filter(p=>p.rejeuLocal)).toHaveLength(1)
     expect(anomalies).toHaveLength(1)
     expect(anomalies[0]?.type).toBe('CODE_QR_REUTILISE')
   })

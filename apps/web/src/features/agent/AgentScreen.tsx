@@ -24,7 +24,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
   const refreshRequired=useRef(false),[refreshVersion,setRefreshVersion]=useState(0)
   const mounted=useRef(true)
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
-  const lock=useRef(false),decisionLock=useRef(false),syncing=useRef(false),video=useRef<HTMLVideoElement>(null),last=useRef({value:'',at:0}),serviceRef=useRef<Service|null>(null),portraitRef=useRef<string|null>(null)
+  const lock=useRef(false),decisionLock=useRef(false),syncing=useRef(false),video=useRef<HTMLVideoElement>(null),serviceRef=useRef<Service|null>(null),portraitRef=useRef<string|null>(null)
   const setActive=(s:Service|null)=>{serviceRef.current=s;setService(s)}
   const feedback=useCallback((text:string,error=false)=>{setMessage(text);setFailure(error)},[])
   const actualiser=useCallback(async(s:Service)=>{const local=new BaseLocaleAgent(scopeAgent(s.agentId,s.schoolId,s.deviceId));try{setPending(await local.passagesEnAttente.where('etatSynchronisation').equals('EN_ATTENTE').count());setRejected(await local.passagesEnAttente.where('etatSynchronisation').equals('REJETE').count())}finally{local.close()}},[])
@@ -44,21 +44,21 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
   async function preparer(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!device||!point||!navigator.onLine)return;refreshRequired.current=false;setBusy(true);setCamera(false);setActive(null);try{const s=await preparerService(db,agent.id,agent.school_id,device,point);setActive(s);await actualiser(s);feedback('Service prêt. Vous pouvez commencer les contrôles.');void synchroniser(s)}catch{feedback('Préparation impossible. Vérifiez la connexion et les autorisations de votre terminal.',true)}finally{setBusy(false)}}
   const controler=useCallback(async(value:string)=>{
     const s=serviceRef.current;if(!s||refreshRequired.current||lock.current||!serviceValide(s)||dernierService()?.id!==s.id||value.length>4096)return
-    const now=Date.now();if(last.current.value===value&&now-last.current.at<2500)return
-    lock.current=true;last.current={value,at:now}
+    const now=Date.now()
+    lock.current=true
     const local=new BaseLocaleAgent(scopeAgent(s.agentId,s.schoolId,s.deviceId))
     try{const qr:CodeQrSigne=qrSchema.parse(JSON.parse(value));const result=await verifierCodeQrSansConsommer(qr,{identifiantCodeQr:qr.donnees.identifiantCodeQr,identifiantBadge:qr.donnees.identifiantBadge,identifiantEcole:s.schoolId,identifiantAppareil:s.deviceId,identifiantPointControle:s.point.id,heureLocale:new Date(now).toISOString(),decalageHorlogeSecondes:s.offset,identifiantReferenceHorloge:s.reference},local,new Date(now-s.offset*1000))
       if(!result.accepte){feedback(localMessages[result.motif]??'Badge refusé.',true);lock.current=false;return}
-      if(await local.codesQrConsommes.get(qr.donnees.identifiantCodeQr)){feedback('Ce badge a déjà été présenté.',true);lock.current=false;return}
+      if(await local.codesQrConsommes.get(qr.donnees.identifiantCodeQr)){await local.enregistrerRejeuLocal(result.passage);feedback('Ce badge a déjà été présenté.',true);lock.current=false;void actualiser(s).catch(()=>{});void synchroniser(s);return}
       const photo=await lirePortrait(s,qr.donnees.identifiantBadge)
       if(!photo){feedback('Portrait indisponible. Le passage ne peut pas être confirmé.',true);lock.current=false;return}
       if(serviceRef.current?.id!==s.id){URL.revokeObjectURL(photo.url);lock.current=false;return}
       setPhotoLoaded(false);portraitRef.current=photo.url;setIdentite({passage:{...result.passage,versionPhoto:photo.version},url:photo.url});feedback('Comparez le visage au portrait de référence.')
     }catch{feedback('Badge illisible ou contrôle indisponible.',true);lock.current=false}finally{local.close()}
-  },[feedback])
+  },[feedback,actualiser,synchroniser])
   useEffect(()=>{if(!camera||!video.current)return;let stopped=false,stream:MediaStream|null=null,stop:(()=>void)|undefined;const el=video.current
     if(!cameraQrDisponible()||!detectionQrDisponible()){feedback('Lecture caméra indisponible sur ce navigateur. Utilisez un navigateur compatible ou un lecteur externe.',true);setCamera(false);return}
-    void ouvrirCamera(el).then(s=>{if(stopped){fermerCamera(s);return}stream=s;stop=demarrerDetectionQr(el,x=>void controler(x.valeur))}).catch(()=>{feedback('Caméra inaccessible. Autorisez son utilisation.',true);setCamera(false)})
+    void ouvrirCamera(el).then(s=>{if(stopped){fermerCamera(s);return}stream=s;stop=demarrerDetectionQr(el,x=>{if(lock.current)return false;void controler(x.valeur);return true})}).catch(()=>{feedback('Caméra inaccessible. Autorisez son utilisation.',true);setCamera(false)})
     return()=>{stopped=true;stop?.();fermerCamera(stream);el.srcObject=null}
   },[camera,controler,feedback])
   async function decision(confirmed:boolean){if(!identite||!service||busy||decisionLock.current||confirmed&&!photoLoaded)return;decisionLock.current=true;setBusy(true);const local=new BaseLocaleAgent(scopeAgent(service.agentId,service.schoolId,service.deviceId));try{
@@ -68,7 +68,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
       void actualiser(service).catch(()=>{});void synchroniser(service)
     }catch{feedback('Le passage n’a pas pu être enregistré. Réessayez.',true);return}
     finally{local.close();setBusy(false);decisionLock.current=false}
-    URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);last.current.at=Date.now();lock.current=false
+    URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);lock.current=false
   }
   async function recherche(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!service||!online)return;setBusy(true);setChosen(null);setResults([]);try{const {data,error}=await db.rpc('rechercher_eleve_controle',{p_device:service.deviceId,p_query:String(new FormData(e.currentTarget).get('name')).trim(),p_class:null});if(error)throw error;setResults(z.array(z.object({student_id:z.string().uuid(),full_name:z.string(),class_name:z.string().nullable()})).parse(data));if(!data.length)feedback('Aucun élève trouvé.')}catch{feedback('Recherche indisponible.',true)}finally{setBusy(false)}}
   async function manuel(){if(!service||!chosen||!online)return;setBusy(true);try{const {data,error}=await db.rpc('enregistrer_passage_manuel',{p_local_event_id:chosen.id,p_device:service.deviceId,p_checkpoint:service.point.id,p_student:chosen.eleve.student_id,p_identity_confirmed:true,p_reason:'NO_PHONE'});if(error||!['ACCEPTED','ALREADY_SYNCED'].includes(data))throw Error('refus');feedback('Passage manuel enregistré.');setChosen(null);setResults([]);setManual(false)}catch{feedback('Passage manuel non confirmé. Réessayez avec le même élève.',true)}finally{setBusy(false)}}
