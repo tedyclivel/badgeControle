@@ -24,6 +24,13 @@ export function invaliderSession(){
   const last=dernierService()
   if(last)void effacerPortraits(last).catch(()=>{})
 }
+// Ne jamais rouvrir une session bloquée par une déconnexion locale.
+export async function reprendreDeconnexion(db:SupabaseClient){
+  if(!sessionFermee())return
+  const {error}=await db.auth.signOut({scope:'local'})
+  if(error&&error.name!=='AuthSessionMissingError')throw error
+  sessionStorage.removeItem('passage:logout:notice')
+}
 export async function deconnecterSession(db:SupabaseClient){
   localStorage.setItem(BLOCK,'1');invaliderSession()
   window.dispatchEvent(new Event(SESSION_EVENT))
