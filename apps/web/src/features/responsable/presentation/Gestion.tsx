@@ -40,6 +40,7 @@ export function Gestion({db,d,ecole,page,recharger}:{db:SupabaseClient;d:Donnees
   return <div className="gestion"><h1>{{classes:'Établissement',badges:'Badges et portraits',controles:'Contrôles',rapports:'Rapports et notifications',syntheses:'Synthèse de classe'}[page]??'Gestion'}</h1>{message&&<p role={error?'alert':'status'}>{message}</p>}
     {page==='classes'&&<>
       <Bloc title="Créer une classe" busy={busy} submit={run(async f=>{await rpc('creer_classe',{p_nom:str(f,'name')})})}>{field('name','Nom de la classe')}</Bloc>
+      <Bloc title="Renommer une classe" busy={busy} submit={run(async f=>{confirm();await rpc('renommer_classe',{p_classe:str(f,'class'),p_nom:str(f,'name')})})}><Choix name="class" label="Classe" options={classes}/><label>Nouveau nom<input name="name" required maxLength={80}/></label></Bloc>
       <Bloc title="Inscrire un élève" busy={busy} submit={run(async f=>{await rpc('creer_eleve',{p_reference:str(f,'ref'),p_nom:str(f,'name'),p_classe:str(f,'class')})})}>{field('ref','Référence scolaire')}{field('name','Nom complet')}<Choix name="class" label="Classe" options={classes}/></Bloc>
       <Bloc title="Modifier un élève" busy={busy} submit={run(async f=>{confirm();await rpc('modifier_eleve',{p_student:eleveEdition,p_nom:str(f,'name'),p_classe:str(f,'class')});setEleveEdition('')})}>
         <label>Élève à modifier<select required value={eleveEdition} onChange={e=>setEleveEdition(e.target.value)}><option value="">Sélectionner</option>{eleves.map(e=><option key={e.id} value={e.id}>{e.label}</option>)}</select></label>
