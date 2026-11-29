@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(18);
+select plan(23);
 create temp table facts_test as select public.calculer_faits_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27') as facts;
 select is((select (facts->>'enrolledStudents')::integer from facts_test),15,'Effectif réel de 6e A');
 select is((select (facts->>'presentStudents')::integer from facts_test),14,'Présences distinctes de la classe');
@@ -31,4 +31,11 @@ select is((select reserved_amount from public.ai_budgets where school_id='000000
 select is((select spent_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),0.002000::numeric,'Coût journalisé imputé');
 select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('c',64),facts,'test-model',0.006,null,'00000000-0000-4000-8000-000000000011')->>'status' from facts_test),'CACHED','Pas de deuxième réservation pour le même fait');
 
+create temp table abandoned_test as select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('e',64),facts,'test-model',0.006,null,'00000000-0000-4000-8000-000000000011') as r from facts_test;
+update public.ai_summary_requests set lease_until=now()-interval '1 second' where id=(select (r->>'requestId')::uuid from abandoned_test);
+select ok(public.cloturer_syntheses_expirees()>=1,'Clôture automatique du bail expiré');
+select is((select reserved_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),0::numeric,'Budget abandonné libéré');
+select is((select spent_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),0.008::numeric,'Coût potentiel imputé prudemment');
+select is((select source::text from public.daily_summaries where school_id='00000000-0000-4000-8000-000000000001' and request_hash=repeat('e',64)),'TEMPLATE','Repli automatique enregistré');
+select is(public.cloturer_syntheses_expirees(),0,'Clôture idempotente');
 select * from finish(); rollback;
