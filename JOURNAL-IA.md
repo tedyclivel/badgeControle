@@ -12,7 +12,7 @@ Ce projet est développé avec une assistance IA explicite, obligatoire dans le 
 | Organisation | Création et préparation du dépôt, démarches Git/SSH, priorisation du backend avant le frontend, validation des lots et des fusions sous condition de CI verte | Commandes, configuration CI, rédaction des modifications, branches et PR selon les lots |
 | Autonomie des écoles | Refus de l'administrateur central obligatoire ; accès autonome et exigences de cloisonnement | Conception détaillée, écriture des RPC et tests RLS |
 | Badge et contrôle | Proposition du QR dynamique à usage unique, valable cinq minutes et renouvelé automatiquement ; refus de la distribution obligatoire par le parent et du défi supplémentaire au portail ; accès élève dédié, recherche nominative sans téléphone, validation du contrôle visuel humain à un scan | Conception technique et implémentation de l'activation, de la signature, de la consommation atomique, de la synchronisation et du contrôle |
-| Interface | Validation des dix décisions frontend, exigence d'informations utiles à chaque rôle, amélioration des espaces Agent/Parent et absence de bordures colorées | Implémentation des interfaces et de leurs tests, ajustements responsive |
+| Interface | Écriture des premières versions visuelles des interfaces (selon la précision du candidat, périmètre exact des fichiers à confirmer) ; validation des dix décisions frontend, exigences d'ergonomie et de confidentialité | Reprise et approfondissement des interfaces, intégration fonctionnelle, sécurité, tests et ajustements responsive |
 | Diagnostic | Signalement de problèmes de connexion/création d'école sur son environnement ; contestation d'une déclaration J2 inexacte | Analyse des journaux et du proxy, corrections Auth et QR, recettes automatisées |
 | Validation | Arbitrages et autorisations de fusion ; essais locaux historiques rapportés ci-dessous | Écriture et observation des tests automatisés ; leurs succès ne sont pas des validations humaines sur appareil |
 
@@ -102,6 +102,8 @@ L'assistant ne revendique ni appel OpenAI réel, ni lecture caméra, ni coupure 
 - Le candidat a rejeté la saisie d'un défi au portail en raison du débit nécessaire, puis validé la comparaison humaine avec un portrait (un scan et une confirmation). ChatGPT a proposé et codé le backend PR 49 ; les essais sur appareil restent à réaliser. Aucune photo réelle ni reconnaissance faciale automatisée.
 
 ## Réalisation frontend — 28–29 novembre 2026
+
+Précision rétrospective du candidat : il indique avoir personnellement écrit les premières versions visuelles des interfaces, avant les travaux d'intégration et de complexification assistés par ChatGPT. Cette contribution concerne les premières versions, non l'intégralité des écrans actuels. Les fichiers ou commits correspondants n'ont pas encore été identifiés pour confirmer indépendamment ce périmètre ; les attributions des modifications et tests des PR ci-dessous sont conservées.
 
 Outil utilisé : ChatGPT, avec accès aux fichiers de référence et au dépôt GitHub. Le candidat a demandé le développement du frontend sur la base du plan Word/Markdown v1.1, puis la mise à jour de tous les Markdown. L'assistant a écrit les modifications et tests, créé les branches et PR et consulté les résultats CI. Le candidat a précédemment autorisé les fusions après CI verte. La revue et l'explication du code par le candidat restent nécessaires.
 
