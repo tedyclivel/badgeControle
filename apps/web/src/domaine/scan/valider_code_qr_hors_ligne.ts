@@ -20,7 +20,7 @@ function estDonneeCodeQrValide(donnees: unknown): donnees is DonneesCodeQr {
     && typeof valeur.identifiantCodeQr === 'string'
     && typeof valeur.identifiantBadge === 'string'
     && typeof valeur.identifiantEcole === 'string'
-    && typeof valeur.numeroSequence === 'number'
+    && typeof valeur.numeroSequence === 'number' && Number.isSafeInteger(valeur.numeroSequence)
     && typeof valeur.valableDepuis === 'string'
     && typeof valeur.valableJusqua === 'string'
 }
@@ -55,7 +55,7 @@ export async function verifierCodeQrSansConsommer(
 
   const debut = Date.parse(donnees.valableDepuis)
   const fin = Date.parse(donnees.valableJusqua)
-  if (!Number.isFinite(debut) || !Number.isFinite(fin)) return { accepte: false, motif: 'FORMAT_INVALIDE' }
+  if (!Number.isFinite(debut) || !Number.isFinite(fin) || fin <= debut || !Number.isFinite(maintenant.getTime())) return { accepte: false, motif: 'FORMAT_INVALIDE' }
   if (maintenant.getTime() < debut) return { accepte: false, motif: 'PAS_ENCORE_VALIDE' }
   if (maintenant.getTime() >= fin) return { accepte: false, motif: 'EXPIRE' }
 
