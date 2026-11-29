@@ -15,3 +15,9 @@ it('réessaie une présentation si le contrôle précédent occupe encore l’ag
   observer('a',1,({valeur})=>{seen.push(valeur)})
   expect(seen).toEqual(['a'])
 })
+
+it('accepte cent badges distincts sans verrou permanent',()=>{
+  const observer=creerFiltrePresentation(),seen:string[]=[]
+  for(let i=0;i<100;i++)observer('badge-'+i,i*100,({valeur})=>{seen.push(valeur)})
+  expect(seen).toEqual(Array.from({length:100},(_,i)=>'badge-'+i))
+})
