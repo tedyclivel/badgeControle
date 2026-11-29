@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(13);
+select plan(14);
 -- Sessions synthétiques uniquement dans cette transaction de test.
 insert into auth.sessions(id,user_id,created_at,updated_at)
   select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -24,6 +24,10 @@ select is((select count(*) from public.passages where local_event_id in ('800000
 select is((select count(*) from public.anomalies a join public.passages p on p.id=a.passage_id where p.local_event_id='80000000-0000-4000-8000-000000000902' and a.type='DUPLICATE_SCAN'),1::bigint,'Double contrôle détecté');
 set local role authenticated;
 select is((select count(*) from public.verifier_chronologie_eleve((select student_id from public.passages where local_event_id='80000000-0000-4000-8000-000000000901'),(now() at time zone (select timezone from public.schools where id=public.current_user_school_id()))::date)),1::bigint,'Deux entrées successives détectées');
+reset role;
+update public.passages set effective_time=effective_time-interval '1 second' where local_event_id='80000000-0000-4000-8000-000000000902';
+set local role authenticated;
+select is((select passage_id from public.verifier_chronologie_eleve((select student_id from public.passages where local_event_id='80000000-0000-4000-8000-000000000901'),(now() at time zone (select timezone from public.schools where id=public.current_user_school_id()))::date)),(select id from public.passages where local_event_id='80000000-0000-4000-8000-000000000901'),'Diagnostic ordonné par heure effective plutôt que réception');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
 select throws_ok($q$select * from public.verifier_chronologie_eleve('00000000-0000-4000-8000-000000000201',current_date)$q$,'42501','Action réservée au responsable','Diagnostic interdit à agent');
