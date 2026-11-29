@@ -37,6 +37,16 @@ async function verifier(page,label){
     await page.screenshot({path:resolve(folder,title+'.png'),fullPage:true});
     if(result.overflows||result.colored.length)failures.push(title+': '+JSON.stringify(result));
     console.log(title,result.overflows||result.colored.length?'À corriger':'OK');
+    if(label==='responsable'&&width<=1320){
+      const menu=page.getByRole('button',{name:'Navigation',exact:true});
+      await menu.click();
+      const navigation=page.getByRole('navigation',{name:'Navigation Responsable'});
+      await navigation.getByRole('button',{name:'Vue d’ensemble',exact:true}).waitFor();
+      const menuOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+      if(menuOverflow)failures.push(title+': débordement menu ouvert');
+      await menu.click();
+      await navigation.getByRole('button',{name:'Vue d’ensemble',exact:true}).waitFor({state:'hidden'});
+    }
   }
 }
 try{
