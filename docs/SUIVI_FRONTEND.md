@@ -14,6 +14,10 @@
 
 Les runs cités ont chacun trois jobs verts. [PR 57](https://github.com/tedyclivel/badgeControle/pull/57) a également été fusionnée après trois jobs verts ; [Actions](https://github.com/tedyclivel/badgeControle/actions) donne l'état de la dernière révision. Un test SQL ou Vitest ne constitue pas un scan réel.
 
+## Contribution aux premières interfaces
+
+Le candidat indique avoir écrit les premières versions visuelles des interfaces. ChatGPT a ensuite contribué à leur reprise, leur intégration aux services, leur sécurisation et leurs tests. Les fichiers ou commits précis des premières versions restent à identifier ; cette précision ne réattribue pas les modifications des PR recensées dans le journal IA.
+
 ## Dix décisions et règles visuelles
 
 D01 accueil unique, D02 navigation Responsable horizontale, D03 passages et non présence scolaire, D04 scan continu, D05 point explicite, D06 manuel en ligne, D07 fiche d'activation individuelle, D08 QR signés préchargés, D09 parent multi-écoles, D10 proposition PWA Agent/Élève : parcours implémentés. Livraison par e-mail facultative non attestée. Les bordures neutres, états métier et restrictions d'information sont intégrés au code ; la recette automatisée a vérifié le débordement et les bordures fortement chromatiques sur sept configurations ; examiner les composants visibles, les erreurs et les états de focus. Le jugement professionnel sur la mise en page nécessite une recette visuelle.
