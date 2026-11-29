@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(20);
+select plan(27);
 -- Sessions synthétiques uniquement dans cette transaction de test.
 insert into auth.sessions(id,user_id,created_at,updated_at)
   select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -19,6 +19,10 @@ select is((select full_name from public.students where school_reference='IMPORT-
 select is((select class_id::text from public.students where school_reference='IMPORT-A'),current_setting('test.newclass'),'Classe modifiée');
 select is(public.modifier_eleve((select id from public.students where school_reference='IMPORT-A'),'Nom corrigé',current_setting('test.newclass')::uuid),false,'Modification identique sans effet');
 select throws_ok($q$select public.modifier_eleve((select id from public.students where school_reference='IMPORT-A'),'X',current_setting('test.newclass')::uuid)$q$,'22023','Nom élève invalide','Nom trop court refusé');
+select is(public.renommer_classe(current_setting('test.newclass')::uuid,'Classe renommée'),true,'Renommage autorisé');
+select is((select name from public.classes where id=current_setting('test.newclass')::uuid),'Classe renommée','Nom de classe enregistré');
+select is(public.affecter_eleves(array[(select id from public.students where school_reference='IMPORT-A')],current_setting('test.newclass')::uuid),0,'Affectation identique sans effet');
+select throws_ok($q$select public.affecter_eleves(array['00000000-0000-4000-8000-000000000000'::uuid],current_setting('test.newclass')::uuid)$q$,'42501','Élève non autorisé ou inactif','Élève inconnu refusé');
 select set_config('test.point',public.creer_point_controle('Point import test','ENTRY')::text,true);
 select is(public.creer_point_controle('Point import test','ENTRY')::text,current_setting('test.point'),'Point idempotent');
 select set_config('test.device',public.enregistrer_terminal('00000000-0000-4000-8000-000000000012','Terminal import test')::text,true);
@@ -37,6 +41,9 @@ select throws_ok($q$select public.modifier_eleve(null,'Nom valide',current_setti
 select throws_ok($q$select public.creer_point_controle('Interdit','ENTRY')$q$,'42501','Action réservée au responsable','Agent ne gère pas les points');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000011','role','authenticated','session_id','00000000-0000-4000-8000-000000000011')::text,true);
+select is(public.desactiver_eleve((select id from public.students where school_reference='IMPORT-A')),true,'Désactivation autorisée');
+select is((select active from public.students where school_reference='IMPORT-A'),false,'Dossier conservé inactif');
+select is(public.desactiver_eleve((select id from public.students where school_reference='IMPORT-A')),false,'Désactivation idempotente');
 select is(public.desactiver_agent('00000000-0000-4000-8000-000000000012'),true,'Responsable désactive agent');
 reset role;
 select * from finish();rollback;
