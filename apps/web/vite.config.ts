@@ -1,10 +1,20 @@
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command, mode, isPreview }) => {
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+  if (command === "serve" && !isPreview && !env.VITE_SUPABASE_URL) {
+    throw new Error("Définir VITE_SUPABASE_URL dans apps/web/.env.local (URL du projet Passage, voir Docker).");
+  }
+  const target = new URL(env.VITE_SUPABASE_URL || "http://127.0.0.1:54321");
+  if (!["http:", "https:"].includes(target.protocol) || target.username || target.password || target.pathname !== "/" || target.search || target.hash) {
+    throw new Error("VITE_SUPABASE_URL doit être une origine HTTP(S) sans identifiants ni chemin.");
+  }
+  const api = target.origin;
+  return {
   plugins: [
     react(),
     tailwindcss(),
@@ -42,11 +52,12 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
     proxy: {
-      "/auth": "http://127.0.0.1:54321",
-      "/rest": "http://127.0.0.1:54321",
-      "/functions": "http://127.0.0.1:54321",
-      "/storage": "http://127.0.0.1:54321",
-      "/realtime": { target: "ws://127.0.0.1:54321", ws: true },
+      "/auth": api,
+      "/rest": api,
+      "/functions": api,
+      "/storage": api,
+      "/realtime": { target: api.replace(/^http/, "ws"), ws: true },
     },
   },
+  };
 });

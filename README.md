@@ -119,3 +119,16 @@ Les deux vidéos, les liens accessibles, le test complet sur téléphone et la r
 - Vidéo technique (maximum six minutes) : lien non fourni. Capsule de communication (60–90 secondes) : lien non fourni. Vérifier l'accessibilité des liens avant remise ; aucune soumission au recruteur ni extension de délai n'est attestée.
 
 Documents principaux demandés : [README](README.md), [DECISIONS](DECISIONS.md), [JOURNAL-IA](JOURNAL-IA.md). Référentiels : [plan backend](docs/PLAN_BACKEND_PASSAGE.md), [plan frontend v1.1](docs/PLAN_FRONTEND_PASSAGE.md), [suivi frontend](docs/SUIVI_FRONTEND.md), [tests](docs/TESTING.md) et [architecture](docs/ARCHITECTURE.md).
+
+
+## Correctif d’intégration locale
+
+Plusieurs projets Supabase peuvent cohabiter. Vérifier `docker ps` et les ports réellement publiés ; adapter `supabase/config.jsonc` localement et `VITE_SUPABASE_URL` dans `apps/web/.env.local`. Le proxy Vite lit désormais cette URL ; il ne faut jamais pointer vers le projet voisin. Utiliser le port frontend 3000, autorisé par Auth, et l’URL Mailpit du projet Passage. Après une modification de la configuration Auth, redémarrer Passage (sans `db reset`) pour appliquer la confirmation e-mail. Ne jamais publier les clés secrètes.
+
+Diagnostic local, sans modification des données métier (création/fermeture de sessions de test), après démarrage des Edge Functions :
+
+```bash
+node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs
+```
+
+Recettes d’écriture uniquement sur base fictive jetable : `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs --write`, puis `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/smoke-backend.mjs --template`. La recette HTTP utilise GoTrue, Mailpit et les fonctions réelles ; les JPEG artificiels testent uniquement transport/stockage et attestations simulées, jamais la comparaison humaine. La CI contient ces contrôles, leurs résultats doivent être consultés. Caméra, coupure réseau physique, cron réel, appel OpenAI et recette navigateur complète restent à éprouver.

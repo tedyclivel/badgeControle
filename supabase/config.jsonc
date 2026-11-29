@@ -465,6 +465,16 @@
     // },
   },
 
+  // Chaque entrée vérifie son autorisation métier ; badge_eleve utilise un jeton opaque élève, pas un JWT Auth.
+  "functions": {
+    "badge_eleve": { "verify_jwt": false },
+    "generer_codes_qr": { "verify_jwt": false },
+    "preparer_terminal": { "verify_jwt": false },
+    "synchroniser_passages": { "verify_jwt": false },
+    "simuler_notifications": { "verify_jwt": false },
+    "generer_synthese": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

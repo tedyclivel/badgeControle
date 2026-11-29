@@ -2,9 +2,12 @@
 // l'exécuter sur une base réelle. Sans flag --template, aucun appel IA.
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
-const root=(process.env.SUPABASE_URL??'http://127.0.0.1:54321').replace(/\/$/,'');
+import {profil,demo,testJpeg} from './lib/http-local.mjs';
+const root=(process.env.SUPABASE_URL??process.env.VITE_SUPABASE_URL??'').replace(/\/$/,'');
+assert(root,'Définir SUPABASE_URL explicitement');
 assert(['127.0.0.1','localhost','[::1]'].includes(new URL(root).hostname),'Exécution locale uniquement');
-const apiKey=process.env.SUPABASE_PUBLISHABLE_KEY??process.env.SUPABASE_ANON_KEY;
+const apiKey=process.env.SUPABASE_PUBLISHABLE_KEY??process.env.VITE_SUPABASE_PUBLISHABLE_KEY??process.env.SUPABASE_ANON_KEY;
+assert.equal(process.env.PASSAGE_TEST_WRITE,'1','Confirmer une base fictive : PASSAGE_TEST_WRITE=1');
 assert(apiKey,'Définir SUPABASE_PUBLISHABLE_KEY avec la clé publique locale');
 const template=process.argv.includes('--template');
 async function request(path,{token,body,method=body===undefined?'GET':'POST',allowError=false}={}){
@@ -23,12 +26,19 @@ const edge=(token,name,body)=>request('/functions/v1/'+name,{token,body}).then(r
 const manager=await login('responsable@demo.passage.test');
 const agent=await login('agent@demo.passage.test');
 const parent=await login('parent.a@demo.passage.test');
+assert.equal((await profil(manager,demo.manager,'MANAGER')).school_id,demo.school);
+assert.equal((await profil(agent,demo.agent,'AGENT')).school_id,demo.school);
 const device='00000000-0000-4000-8000-000000000501',point='00000000-0000-4000-8000-000000000201';
 const prep=await edge(agent,'preparer_terminal',{deviceId:device,clockTime:new Date(Date.now()+7200000).toISOString()});
 assert(prep.revocationsComplete&&prep.publicKey&&!prep.publicKey.d,'Préparation publique complète');
 assert(Math.abs(prep.clock.decalageHorlogeSecondes-7200)<=3,'Écart mesuré proche de +2 h');
-const {data:badges}=await request('/rest/v1/badges?select=id&status=eq.ACTIVE&limit=20&order=id',{token:manager});
+const {data:badges}=await request('/rest/v1/badges?select=id,student_id&status=eq.ACTIVE&limit=20&order=id',{token:manager});
 assert.equal(badges.length,20);
+// Préparer des JPEG artificiels pour le transport et l'attestation HTTP, pas pour un contrôle humain.
+const photos=new Map();
+for(const b of badges)photos.set(b.id,await rpc(manager,'enregistrer_photo_controle',{p_student:b.student_id,p_jpeg_base64:testJpeg}));
+const agentPhotos=await rpc(agent,'lire_photos_controle',{p_device:device,p_after:null,p_limit:25});
+assert(badges.every(b=>agentPhotos.some(p=>p.badge_id===b.id&&p.photo_version===photos.get(b.id))));
 const events=[];
 for(const b of badges){
   const qr=await edge(manager,'generer_codes_qr',{identifiantBadge:b.id,quantite:1});
@@ -40,8 +50,10 @@ for(const b of badges){
   events.push({identifiantEvenementLocal:randomUUID(),identifiantCodeQr:d.identifiantCodeQr,identifiantBadge:d.identifiantBadge,
     identifiantEcole:d.identifiantEcole,identifiantAppareil:device,identifiantPointControle:point,
     heureLocale:new Date(instant+7200000).toISOString(),decalageHorlogeSecondes:prep.clock.decalageHorlogeSecondes,
-    identifiantReferenceHorloge:prep.clock.identifiantReferenceHorloge,donneesSignees:d,signatureBase64:code.signature_base64});
+    identifiantReferenceHorloge:prep.clock.identifiantReferenceHorloge,donneesSignees:d,signatureBase64:code.signature_base64,identiteConfirmee:true,versionPhoto:photos.get(b.id)});
 }
+const before=await edge(agent,'synchroniser_passages',{evenements:[{...events[0],identifiantEvenementLocal:randomUUID(),identiteConfirmee:false}]});
+assert.equal(before.resultats[0].resultat,'IDENTITY_MISMATCH');
 const first=await edge(agent,'synchroniser_passages',{evenements:events.slice(0,10)});
 assert(first.resultats.every(x=>x.resultat==='ACCEPTED'),'Premier lot');
 const retry=await edge(agent,'synchroniser_passages',{evenements:events});
@@ -53,7 +65,7 @@ assert.equal(rows.length,20);assert(rows.every(r=>r.clock_status==='CORRECTED'&&
 console.log('OK S1/S2/S5 : vingt événements HTTP simulés, reprise et +2 h (pas de caméra ni coupure physique).');
 const replay=await edge(agent,'synchroniser_passages',{evenements:[{...events[0],identifiantEvenementLocal:randomUUID()}]});
 assert.equal(replay.resultats[0].resultat,'QR_ALREADY_CONSUMED');
-console.log('OK rejeu APRÈS consommation ; S3 photographie AVANT premier scan reste non conforme.');
+console.log('OK refus visuel attesté AVANT consommation et rejeu APRÈS ; aucune preuve de comparaison humaine ou photo réelle.');
 const other=await request('/rest/v1/students?select=id&id=eq.00000000-0000-4000-8000-000000000113',{token:parent});
 assert.deepEqual(other.data,[]);
 console.log('OK S6 : enfant étranger invisible.');
@@ -67,4 +79,6 @@ await request('/auth/v1/logout?scope=local',{token:manager,method:'POST'});
 const revoked=await request('/rest/v1/students?select=id&limit=1',{token:manager,allowError:true});
 assert(!revoked.ok||Array.isArray(revoked.data)&&revoked.data.length===0,'Ancienne session encore utilisable');
 console.log('OK logout HTTP : ancien jeton sans accès.');
+await request('/auth/v1/logout?scope=local',{token:agent,method:'POST'});
+await request('/auth/v1/logout?scope=local',{token:parent,method:'POST'});
 console.log('S4 cron réel et S3 première photographie : démonstrations distinctes nécessaires.');

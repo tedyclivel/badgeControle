@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { EcranAgent } from './features/agent/AgentScreen.tsx'
 import BadgeEleve from './features/eleve/BadgeEleve'
 import { Accueil, ParcoursAuth } from './features/auth/ParcoursAuth'
-import {agentLocalAutorise,adopterSession,deconnecterSession,invaliderSession,sessionFermee,SESSION_EVENT} from './features/auth/sessionLocale'
+import {agentLocalAutorise,adopterSession,deconnecterSession,invaliderSession,sessionFermee,ouvrirSession,SESSION_EVENT} from './features/auth/sessionLocale'
 import './App.css'
 
 const Responsable = lazy(() => import('./features/responsable/TableauDeBord'))
@@ -14,17 +14,22 @@ const Parent = lazy(() => import('./features/parent/EspaceParent'))
 // un test HTTPS depuis un téléphone via un tunnel sans exposer l'API locale.
 const url = import.meta.env.DEV ? window.location.origin : import.meta.env.VITE_SUPABASE_URL
 const cle = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-const client = url && cle && !cle.startsWith('replace-') ? createClient(url, cle) : null
+// Capturer avant que Supabase ne nettoie le fragment du lien de confirmation.
+const callbackParams = new URLSearchParams(window.location.hash.slice(1))
+let callbackToken = ['signup','recovery','invite','email','magiclink','email_change'].includes(callbackParams.get('type') ?? '') ? callbackParams.get('access_token') : null
+const configuredUrl = import.meta.env.VITE_SUPABASE_URL
+const client = url && configuredUrl && cle && !cle.startsWith('replace-') ? createClient(url, cle, {auth:{storageKey:'passage-auth-v2:'+new URL(configuredUrl).origin}}) : null
 
 type Espace =
   | { readonly role: 'MANAGER'; readonly chemin: '/responsable'; readonly ecole: string; readonly nom: string }
   | { readonly role: 'AGENT'; readonly chemin: '/agent'; readonly schoolId: string; readonly nom: string }
   | { readonly role: 'PARENT'; readonly chemin: '/parent'; readonly nom: string }
 
-async function chargerEspace(db: SupabaseClient, id: string): Promise<Espace> {
+async function chargerEspace(db: SupabaseClient, id: string): Promise<Espace | null> {
   const { data: profil, error } = await db.from('profiles').select('role, full_name, school_id')
-    .eq('id', id).eq('active', true).single()
-  if (error || !profil) throw new Error('Profil inaccessible')
+    .eq('id', id).eq('active', true).maybeSingle()
+  if (error) throw new Error('Profil inaccessible')
+  if (!profil) return null
   if (profil.role === 'MANAGER') return { role: 'MANAGER', chemin: '/responsable', ecole: String(profil.school_id), nom: String(profil.full_name) }
   if (profil.role === 'AGENT') return { role: 'AGENT', chemin: '/agent', schoolId: String(profil.school_id), nom: String(profil.full_name) }
   if (profil.role === 'PARENT') return { role: 'PARENT', chemin: '/parent', nom: String(profil.full_name) }
@@ -40,7 +45,7 @@ function EspaceConnecte({ db, id }: { readonly db: SupabaseClient; readonly id: 
     let actif = true
     const charger=async()=>{
       if(!navigator.onLine){const s=agentLocalAutorise();if(actif&&s?.agentId===id){setEspace({role:'AGENT',chemin:'/agent',schoolId:s.schoolId,nom:''});setErreur('')}else if(actif){setEspace(null);setErreur('Une connexion est nécessaire pour ouvrir votre espace.')}return}
-      try{const resultat=await chargerEspace(db,id);if(actif){setEspace(resultat);setErreur('')}}catch{if(actif){setEspace(null);setErreur('Impossible de charger votre espace. Reconnectez-vous si votre session a expiré.')}}
+      try{const resultat=await chargerEspace(db,id);if(actif){setEspace(resultat);setErreur(resultat?'':'Ce compte ne dispose pas encore d’un espace accessible. Terminez votre inscription ou acceptez une invitation.')}}catch{if(actif){setEspace(null);setErreur('Impossible de charger votre espace. Reconnectez-vous si votre session a expiré.')}}
     }
     void charger();const on=()=>void charger();window.addEventListener('online',on);window.addEventListener('offline',on);const t=setInterval(()=>{if(navigator.onLine)void charger()},300000)
     return () => { actif = false;clearInterval(t);window.removeEventListener('online',on);window.removeEventListener('offline',on) }
@@ -68,7 +73,7 @@ export default function App() {
     let alive=true
     const update=()=>{if(sessionFermee()){setId(null);return}const local=agentLocalAutorise();if(local){setId(local.agentId);return}void client.auth.getSession().then(({data})=>{if(!alive)return;if(sessionFermee()){setId(null);return}if(data.session){adopterSession(data.session);setId(data.session.user.id)}else setId(agentLocalAutorise()?.agentId??null)})}
     update()
-    const { data } = client.auth.onAuthStateChange((event, session) => {if(event==='SIGNED_OUT'){invaliderSession();setId(null);return}if(sessionFermee()){setId(null);return}if(session){adopterSession(session);setId(session.user.id)}else setId(agentLocalAutorise()?.agentId??null)})
+    const { data } = client.auth.onAuthStateChange((event, session) => {if(event==='SIGNED_OUT'){invaliderSession();setId(null);return}if(session&&callbackToken&&session.access_token===callbackToken){callbackToken=null;ouvrirSession(session);setId(session.user.id);return}if(sessionFermee()){setId(null);return}if(session){adopterSession(session);setId(session.user.id)}else setId(agentLocalAutorise()?.agentId??null)})
     window.addEventListener(SESSION_EVENT,update);window.addEventListener('storage',update);window.addEventListener('online',update)
     return () => {alive=false;data.subscription.unsubscribe();window.removeEventListener(SESSION_EVENT,update);window.removeEventListener('storage',update);window.removeEventListener('online',update)}
   }, [])
