@@ -1,3 +1,4 @@
+import jsQR from 'jsqr'
 export interface DetectionQr {
   readonly valeur: string
 }
@@ -19,7 +20,7 @@ export function cameraQrDisponible(): boolean {
 }
 
 export function detectionQrDisponible(): boolean {
-  return Boolean(detecteurDisponible())
+  return typeof document !== 'undefined'
 }
 
 export async function ouvrirCamera(video: HTMLVideoElement): Promise<MediaStream> {
@@ -56,19 +57,33 @@ export function creerFiltrePresentation(){
 
 export function demarrerDetectionQr(video: HTMLVideoElement, recevoir: (detection: DetectionQr) => boolean|void): () => void {
   const Constructeur = detecteurDisponible()
-  if (!Constructeur) return () => undefined
-  const detecteur = new Constructeur({ formats: ['qr_code'] })
+  let detecteur:DetecteurCodeBarres|undefined
+  try { if(Constructeur)detecteur=new Constructeur({formats:['qr_code']}) } catch { /* secours logiciel */ }
+  const canvas=document.createElement('canvas')
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  let dernierEssai=-Infinity
+  const lire=async()=>{
+    if(detecteur){try{return (await detecteur.detect(video))[0]?.rawValue}catch{detecteur=undefined}}
+    if(!ctx||!video.videoWidth||!video.videoHeight)return undefined
+    const ratio=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight))
+    canvas.width=Math.max(1,Math.round(video.videoWidth*ratio))
+    canvas.height=Math.max(1,Math.round(video.videoHeight*ratio))
+    ctx.drawImage(video,0,0,canvas.width,canvas.height)
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height)
+    return jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'})?.data
+  }
   const filtrer=creerFiltrePresentation()
   let actif = true
   let enCours = false
   let identifiant: number | undefined
   const boucle = async () => {
     if (!actif) return
-    if (!enCours && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+    if (!enCours && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && performance.now()-dernierEssai>=150) {
       enCours = true
       try {
-        const [code] = await detecteur.detect(video)
-        if(actif)filtrer(code?.rawValue,performance.now(),recevoir)
+        dernierEssai=performance.now()
+        const code = await lire()
+        if(actif)filtrer(code,performance.now(),recevoir)
       } catch {
         // Le flux peut être momentanément indisponible : la boucle reprend.
       } finally {
