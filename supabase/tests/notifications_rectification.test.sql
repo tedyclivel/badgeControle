@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(18);
+select plan(22);
 update public.schools set daily_message_limit=3 where id='00000000-0000-4000-8000-000000000001';
 delete from public.outgoing_messages where student_id='00000000-0000-4000-8000-000000000111';
 insert into public.parent_students(school_id,parent_id,student_id) values('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000111');
@@ -47,4 +47,13 @@ update public.anomalies set status='RESOLVED',resolved_at=now() where id='700000
 select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c02' and status='SUPPRESSED' and claim_token is null),1::bigint,'Alerte réservée annulée');
 select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c02' and kind='RECTIFICATION'),0::bigint,'Pas de rectification sans envoi initial');
 select is((select public.terminer_notification('00000000-0000-4000-8000-000000000001',c.message_id,c.claim_id,true) from obsolete_claims c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c02'),false,'Acquittement obsolète refusé');
+insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
+values('70000000-0000-4000-8000-000000000c03','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111','2026-11-30','OUTSIDE_WINDOW','test-notification-retry');
+create temp table retry_claims as select * from public.reserver_notifications('00000000-0000-4000-8000-000000000001',100);
+select is((select public.terminer_notification('00000000-0000-4000-8000-000000000001',c.message_id,c.claim_id,false) from retry_claims c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c03'),true,'Échec enregistré');
+select ok((select status='FAILED' and attempt_count=1 and next_attempt_at>now() from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c03'),'Réessai différé');
+update public.outgoing_messages set next_attempt_at=now()-interval '1 second' where anomaly_id='70000000-0000-4000-8000-000000000c03';
+create temp table retry_second as select * from public.reserver_notifications('00000000-0000-4000-8000-000000000001',100);
+select is((select attempt_count from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c03'),2,'Deuxième tentative comptabilisée');
+select is((select public.terminer_notification('00000000-0000-4000-8000-000000000001',c.message_id,c.claim_id,true) from retry_second c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c03'),true,'Réessai réussi');
 select * from finish(); rollback;
