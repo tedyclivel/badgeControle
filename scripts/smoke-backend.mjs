@@ -54,6 +54,9 @@ for(const b of badges){
 }
 const before=await edge(agent,'synchroniser_passages',{evenements:[{...events[0],identifiantEvenementLocal:randomUUID(),identiteConfirmee:false}]});
 assert.equal(before.resultats[0].resultat,'IDENTITY_MISMATCH');
+const premature={...events[1],identifiantEvenementLocal:randomUUID(),identiteConfirmee:undefined,versionPhoto:undefined,rejeuLocal:true};
+const prematureResult=await edge(agent,'synchroniser_passages',{evenements:[premature]});
+assert.equal(prematureResult.resultats[0].resultat,'REPLAY_NOT_CONFIRMED');
 const first=await edge(agent,'synchroniser_passages',{evenements:events.slice(0,10)});
 assert(first.resultats.every(x=>x.resultat==='ACCEPTED'),'Premier lot');
 const retry=await edge(agent,'synchroniser_passages',{evenements:events});
@@ -66,6 +69,17 @@ console.log('OK S1/S2/S5 : vingt événements HTTP simulés, reprise et +2 h (pa
 const replay=await edge(agent,'synchroniser_passages',{evenements:[{...events[0],identifiantEvenementLocal:randomUUID()}]});
 assert.equal(replay.resultats[0].resultat,'QR_ALREADY_CONSUMED');
 console.log('OK refus visuel attesté AVANT consommation et rejeu APRÈS ; aucune preuve de comparaison humaine ou photo réelle.');
+const replayLocal={...events[1],identifiantEvenementLocal:randomUUID(),identiteConfirmee:undefined,versionPhoto:undefined,rejeuLocal:true};
+for(let i=0;i<2;i++){
+  const r=await edge(agent,'synchroniser_passages',{evenements:[replayLocal]});
+  assert.equal(r.resultats[0].resultat,'QR_ALREADY_CONSUMED');
+}
+const {data:refus}=await request('/rest/v1/passages?select=id,validation_status&local_event_id=eq.'+replayLocal.identifiantEvenementLocal,{token:manager});
+assert.equal(refus.length,1);assert.equal(refus[0].validation_status,'REJECTED');
+const {data:duplicate}=await request('/rest/v1/anomalies?select=id,type&passage_id=eq.'+refus[0].id+'&type=eq.DUPLICATE_SCAN',{token:manager});
+assert.equal(duplicate.length,1);
+console.log('OK double scan local remonté : une anomalie unique, aucun passage accepté supplémentaire ; rejeu prématuré refusé.');
+
 const other=await request('/rest/v1/students?select=id&id=eq.00000000-0000-4000-8000-000000000113',{token:parent});
 assert.deepEqual(other.data,[]);
 console.log('OK S6 : enfant étranger invisible.');
