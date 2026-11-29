@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(15);
+select plan(18);
 update public.schools set daily_message_limit=3 where id='00000000-0000-4000-8000-000000000001';
 delete from public.outgoing_messages where student_id='00000000-0000-4000-8000-000000000111';
 insert into public.parent_students(school_id,parent_id,student_id) values('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000111');
@@ -37,4 +37,14 @@ create temp table claims as select * from public.reserver_notifications('0000000
 select is((select count(*) from claims c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c01' and c.recipient_id='00000000-0000-4000-8000-000000000022'),0::bigint,'Destinataire révoqué non réservé');
 select ok((select count(*)>0 from claims),'Messages réservés au simulateur');
 select is((select public.terminer_notification('00000000-0000-4000-8000-000000000001',message_id,claim_id,true) from claims limit 1),true,'Acquittement valide');
+insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
+values('70000000-0000-4000-8000-000000000c02','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111','2026-11-30','MISSING','test-notification-obsolete');
+update public.schools set daily_message_limit=100 where id='00000000-0000-4000-8000-000000000001';
+delete from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c02';
+select public.preparer_notification('70000000-0000-4000-8000-000000000c02','ANOMALY');
+create temp table obsolete_claims as select * from public.reserver_notifications('00000000-0000-4000-8000-000000000001',100);
+update public.anomalies set status='RESOLVED',resolved_at=now() where id='70000000-0000-4000-8000-000000000c02';
+select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c02' and status='SUPPRESSED' and claim_token is null),1::bigint,'Alerte réservée annulée');
+select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c02' and kind='RECTIFICATION'),0::bigint,'Pas de rectification sans envoi initial');
+select is((select public.terminer_notification('00000000-0000-4000-8000-000000000001',c.message_id,c.claim_id,true) from obsolete_claims c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c02'),false,'Acquittement obsolète refusé');
 select * from finish(); rollback;
