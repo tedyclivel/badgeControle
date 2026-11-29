@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 const prefix=process.env.PASSAGE_PLAYWRIGHT_DIR;
 assert(prefix,'Renseigner PASSAGE_PLAYWRIGHT_DIR avec le dossier où Playwright est installé');
 const {chromium}=createRequire(resolve(prefix,'package.json'))('playwright');
@@ -72,6 +73,56 @@ try{
       assert.equal(await page.locator('.family-student').count(),0,'Aucune donnée enfant hors sélection');
     }
     await context.close();
+  }
+  if(process.argv.includes('--auth')){
+    assert.equal(process.env.PASSAGE_TEST_WRITE,'1','Inscription navigateur réservée à une base fictive');
+    const {root,login,rpc,request}=await import('./lib/http-local.mjs');
+    const {lienConfirmation}=await import('./lib/mailpit-local.mjs');
+    const ctx=await browser.newContext();const page=await ctx.newPage();
+    const email='navigateur-'+randomUUID()+'@example.com',password='Passage!'+randomUUID(),school='École navigateur '+randomUUID().slice(0,8);
+    let token;
+    try{
+      await page.goto(new URL('/connexion',base).href);
+      await page.locator('input[name=email]').fill('parent.a@demo.passage.test');
+      await page.locator('input[name=password]').fill('Passage2026!');
+      await page.getByRole('button',{name:'Se connecter',exact:true}).click();
+      await page.waitForURL(u=>u.pathname==='/parent');
+      await page.getByRole('button',{name:'Déconnexion'}).click();
+      await page.waitForURL(u=>u.pathname==='/connexion');
+      await page.goto(new URL('/inscription',base).href);
+      await page.locator('input[name=email]').fill(email);
+      await page.locator('input[name=password]').fill(password);
+      await page.locator('input[name=nom]').fill('Responsable fictif');
+      await page.locator('input[name=ecole]').fill(school);
+      await page.getByRole('button',{name:'Continuer',exact:true}).click();
+      await page.getByText(/Confirmez votre adresse e-mail/).waitFor();
+      // Lien opaque : aucune URL de confirmation ne doit apparaître dans les logs.
+      try{
+        await page.goto(await lienConfirmation(email,root));
+        await page.waitForURL(u=>u.pathname==='/inscription'&&!u.hash.includes('access_token'));
+        await page.locator('input[name=email]').waitFor({state:'detached'});
+      }catch{throw Error('Confirmation navigateur ou reprise après déconnexion impossible')}
+      await page.locator('input[name=nom]').fill('Responsable fictif');
+      await page.locator('input[name=ecole]').fill(school);
+      await page.getByRole('button',{name:'Continuer',exact:true}).click();
+      await page.waitForURL(u=>u.pathname==='/responsable');await page.locator('.rd').first().waitFor();
+      console.log('OK navigateur : inscription, Mailpit, reprise après déconnexion et espace responsable.');
+      token=await login(email,password);
+      const cls=await rpc(token,'creer_classe',{p_nom:'Classe navigateur'});
+      const student=await rpc(token,'creer_eleve',{p_reference:'NAV-1',p_nom:'Élève fictif',p_classe:cls});
+      const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
+      const studentContext=await browser.newContext();
+      try{
+        const badge=await studentContext.newPage();await badge.goto(new URL('/badge/activation',base).href);
+        await badge.locator('input[name=token]').fill(activations[0].activation_token);
+        await badge.getByRole('button',{name:'Activer',exact:true}).click();
+        await badge.locator('.badge-qr svg').waitFor();
+        await badge.getByRole('button',{name:'Fermer mon accès'}).click();
+        await badge.getByRole('heading',{name:'Activer mon badge'}).waitFor();
+      }catch{throw Error('Activation, affichage du QR ou fermeture élève dans le navigateur impossible')}
+      finally{await studentContext.close()}
+      console.log('OK navigateur : activation anonyme, QR réellement rendu, fermeture.');
+    }finally{if(token)await request('/auth/v1/logout?scope=local',{token,method:'POST',allowError:true}).catch(()=>{});await ctx.close()}
   }
 }finally{await browser.close()}
 assert.equal(failures.length,0,failures.join('\n'));

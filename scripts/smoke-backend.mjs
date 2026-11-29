@@ -69,6 +69,12 @@ console.log('OK refus visuel attesté AVANT consommation et rejeu APRÈS ; aucun
 const other=await request('/rest/v1/students?select=id&id=eq.00000000-0000-4000-8000-000000000113',{token:parent});
 assert.deepEqual(other.data,[]);
 console.log('OK S6 : enfant étranger invisible.');
+const results=await rpc(agent,'rechercher_eleve_controle',{p_device:device,p_query:'Alpha',p_class:null});
+assert(results.some(r=>r.student_id===demo.studentA));
+const manualArgs={p_local_event_id:randomUUID(),p_device:device,p_checkpoint:point,p_student:demo.studentA,p_identity_confirmed:true,p_reason:'NO_PHONE'};
+assert.equal(await rpc(agent,'enregistrer_passage_manuel',manualArgs),'ACCEPTED');
+assert.equal(await rpc(agent,'enregistrer_passage_manuel',manualArgs),'ALREADY_SYNCED');
+console.log('OK contrôle manuel en ligne : recherche, passage et reprise sans doublon.');
 if(template){
   assert.equal(process.env.PASSAGE_TEST_NO_API_KEY,'1','Confirmer explicitement serveur sans clé OpenAI');
   const summary=await edge(manager,'generer_synthese',{classId:'00000000-0000-4000-8000-000000000101',day:'2026-11-27'});

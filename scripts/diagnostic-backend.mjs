@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {root,request,login,rpc,edge,profil,demo,testJpeg} from './lib/http-local.mjs';
+import {lienConfirmation} from './lib/mailpit-local.mjs';
 const write=process.argv.includes('--write');
 const sessions=[];
 async function connexion(email,password){const token=await login(email,password);sessions.push(token);return token}
@@ -30,32 +31,19 @@ try{
   console.log('OK : accès élève anonyme invalide refusé par la fonction.');
   if(write){
     assert(process.env.PASSAGE_TEST_WRITE==='1','Confirmer explicitement une base fictive : PASSAGE_TEST_WRITE=1');
-    const mail=new URL(process.env.PASSAGE_MAILPIT_URL??'http://127.0.0.1:'+ (Number(new URL(root).port)+3));
-    assert(['127.0.0.1','localhost','[::1]'].includes(mail.hostname)&&['http:','https:'].includes(mail.protocol),'Mailpit local uniquement');
     const email='passage-'+randomUUID()+'@example.com',password='Passage!'+randomUUID();
     const sign=await request('/auth/v1/signup?redirect_to='+encodeURIComponent('http://127.0.0.1:3000/inscription'),{body:{email,password}});
     assert(!sign.data?.access_token,'Inscription sans confirmation interdite');
     const premature=await request('/auth/v1/token?grant_type=password',{body:{email,password},allowError:true});
     assert(!premature.ok,'Connexion avant confirmation interdite');
-    let item;
-    for(let i=0;i<30&&!item;i++){
-      const r=await fetch(new URL('/api/v1/messages',mail),{signal:AbortSignal.timeout(5000)});
-      assert(r.ok,'Mailpit inaccessible');
-      item=(await r.json()).messages?.find(m=>m.To?.some(t=>t.Address?.toLowerCase()===email));
-      if(!item)await new Promise(r=>setTimeout(r,1000));
-    }
-    assert(item?.ID,'Aucun mail de confirmation local');
-    const message=await (await fetch(new URL('/api/v1/message/'+encodeURIComponent(item.ID),mail),{signal:AbortSignal.timeout(5000)})).json();
-    const html=String(message.HTML??'')+' '+String(message.Text??'');
-    const link=html.match(/https?:\/\/[^\s"'<>]+\/auth\/v1\/verify\?[^\s"'<>]+/i)?.[0]?.replaceAll('&amp;','&');
-    assert(link,'Lien de confirmation absent du courriel');
-    const confirm=new URL(link);
-    assert(confirm.searchParams.get('token')&&confirm.searchParams.get('type')==='signup','Lien de confirmation inattendu');
-    // Ne suit jamais une redirection externe et ne journalise aucun lien ni jeton.
-    const verification=await fetch(root+confirm.pathname+confirm.search,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+    const confirm=await lienConfirmation(email,root);
+    // Ne suit jamais une redirection externe et ne journalise ni lien ni jeton.
+    const verification=await fetch(confirm,{redirect:'manual',signal:AbortSignal.timeout(15000)});
     assert(verification.status>=300&&verification.status<400,'Lien de confirmation non accepté');
     const owner=await connexion(email,password);
-    const schoolArgs={p_nom:'École recette '+randomUUID().slice(0,8),p_responsable:'Responsable fictif',p_timezone:'Africa/Douala'};
+    const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Douala',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
+    const zone=hour>=1&&hour<=22?'Africa/Douala':'Pacific/Honolulu';
+    const schoolArgs={p_nom:'École recette '+randomUUID().slice(0,8),p_responsable:'Responsable fictif',p_timezone:zone};
     const school=await rpc(owner,'creer_etablissement',schoolArgs);
     assert.equal(await rpc(owner,'creer_etablissement',schoolArgs),school);
     const {data:ownProfile}=await request('/rest/v1/profiles?select=role,school_id',{token:owner});
@@ -64,7 +52,7 @@ try{
     assert(!forbidden.ok,'Agent autorisé à créer une classe');
     const cls=await rpc(owner,'creer_classe',{p_nom:'Classe recette'});
     const student=await rpc(owner,'creer_eleve',{p_reference:'TEST-1',p_nom:'Élève fictif',p_classe:cls});
-    await rpc(owner,'creer_point_controle',{p_label:'Entrée recette',p_type:'ENTRY'});
+    const point=await rpc(owner,'creer_point_controle',{p_label:'Entrée recette',p_type:'ENTRY'});
     const invitations=await rpc(owner,'inviter_utilisateur',{p_email:'parent.a@demo.passage.test',p_role:'PARENT',p_eleve:student});
     assert.equal(await rpc(parentA,'accepter_invitation',{p_jeton:invitations,p_nom:'Parent fictif'}),school);
     assert.equal((await request('/rest/v1/parent_enfants?select=id&id=eq.'+student,{token:parentA})).data.length,1);
@@ -92,6 +80,21 @@ try{
     assert.equal(summary.facts.enrolledStudents,1);assert.equal(summary.facts.acceptedPassages,0);
     if(process.env.PASSAGE_TEST_NO_API_KEY==='1')assert.equal(summary.source,'TEMPLATE');
     console.log('OK : inscription GoTrue + Mailpit, école, classe, élève, invitation, isolation, activation/révocation QR, notifications et synthèse HTTP.');
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+    const day=parts.year+'-'+parts.month+'-'+parts.day;
+    await rpc(owner,'configurer_itineraire',{p_student:student,p_start:day,p_end:day,p_windows:[{pointId:point,start:'00:00',end:'00:01',weekdays:[1,2,3,4,5,6,7]}]});
+    // Aucun appel à detecter_passages_manquants. Le worker pg_cron doit agir seul.
+    const missing=()=>request('/rest/v1/anomalies?select=id,status&student_id=eq.'+student+'&day=eq.'+day+'&type=eq.MISSING',{token:owner}).then(r=>r.data);
+    let rows=[];
+    for(let i=0;i<26&&!rows.length;i++){await new Promise(r=>setTimeout(r,5000));rows=await missing()}
+    assert.equal(rows.length,1,'Le cron indépendant n’a pas créé exactement une anomalie');
+    assert.equal(rows[0].status,'OPEN');
+    await new Promise(r=>setTimeout(r,65000));
+    assert.equal((await missing()).length,1,'Cron : anomalie dupliquée');
+    const delivered=await edge(owner,'simuler_notifications',{limite:20});assert.equal(delivered.simules,1);
+    const parentMessages=await request('/rest/v1/parent_messages?select=id,status&student_id=eq.'+student,{token:parentA});
+    assert.equal(parentMessages.data.filter(m=>m.status==='SIMULATED').length,1);
+    console.log('OK S4 : pg_cron réel sans navigateur ni RPC de déclenchement, anomalie unique sur deux cycles, notification simulée visible au parent.');
   }
 }finally{
   for(const token of sessions)await request('/auth/v1/logout?scope=local',{token,method:'POST',allowError:true}).catch(()=>{});

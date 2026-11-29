@@ -43,7 +43,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/recette-frontend.mjs
+        run: node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -92,11 +92,15 @@ jobs:
         timeout-minutes: 12
         run: |
           node scripts/preparer-env-local.mjs
+          export PASSAGE_PLAYWRIGHT_DIR="$(mktemp -d)"
+          npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1
+          "$PASSAGE_PLAYWRIGHT_DIR/node_modules/.bin/playwright" install --with-deps chromium
+          export PASSAGE_SCREENSHOTS="$RUNNER_TEMP/passage-screenshots"
           npx supabase status -o json > "$RUNNER_TEMP/passage-status.json"
           npx supabase functions serve --env-file supabase/functions/.env.local > "$RUNNER_TEMP/passage-edge.log" 2>&1 &
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
-          import {spawnSync} from 'node:child_process';
+          import {spawn,spawnSync} from 'node:child_process';
           const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-status.json','utf8'));
           const env={...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_MAILPIT_URL:s.MAILPIT_URL||s.INBUCKET_URL,PASSAGE_TEST_WRITE:'1',PASSAGE_TEST_NO_API_KEY:'1'};
           if(!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY)throw Error('Configuration CLI absente');
@@ -106,10 +110,29 @@ jobs:
             await new Promise(r=>setTimeout(r,2000));
           }
           if(!ready)throw Error('Edge runtime non prêt ou contrôle élève incorrect');
+          const webEnv={...env,VITE_SUPABASE_URL:env.SUPABASE_URL,VITE_SUPABASE_PUBLISHABLE_KEY:env.SUPABASE_PUBLISHABLE_KEY};
+          const vite=spawn('npm',['run','dev','-w','apps/web'],{env:webEnv,stdio:'inherit',detached:true});
+          try{
+            let webReady=false;
+            for(let i=0;i<60;i++){
+              try{const response=await fetch('http://127.0.0.1:3000/auth/v1/health',{signal:AbortSignal.timeout(3000)});if(response.ok){webReady=true;break}}catch{}
+              await new Promise(r=>setTimeout(r,1000));
+            }
+            if(!webReady)throw Error('Vite ou proxy Supabase indisponible');
+            const browser=spawnSync(process.execPath,['scripts/recette-frontend.mjs','--auth'],{env:webEnv,stdio:'inherit'});
+            if(browser.status!==0)throw Error('Recette Chromium en échec');
+          }finally{try{process.kill(-vite.pid,'SIGTERM')}catch{}}
           for(const args of [['scripts/diagnostic-backend.mjs','--write'],['scripts/smoke-backend.mjs','--template']]){
             const r=spawnSync(process.execPath,args,{env,stdio:'inherit'});if(r.status!==0)process.exit(r.status||1);
           }
           NODE
+      - name: Archive browser screenshots (fictitious data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: passage-browser-screenshots
+          path: ${{ runner.temp }}/passage-screenshots
+          if-no-files-found: ignore
       - name: Stop Supabase
         if: always()
         run: npx supabase stop
