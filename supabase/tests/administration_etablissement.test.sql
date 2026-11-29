@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(13);
+select plan(14);
 -- Sessions synthétiques uniquement dans cette transaction de test.
 insert into auth.sessions(id,user_id,created_at,updated_at)
   select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -20,6 +20,8 @@ select is(public.enregistrer_terminal('00000000-0000-4000-8000-000000000012','Te
 select set_config('test.itinerary',public.configurer_itineraire((select id from public.students where school_reference='IMPORT-A'),'2026-11-30',null,
   jsonb_build_array(jsonb_build_object('pointId',current_setting('test.point'),'start','07:00','end','07:45','weekdays',jsonb_build_array(1,2,3,4,5))))::text,true);
 select is((select count(*) from public.time_windows where itinerary_id=current_setting('test.itinerary')::uuid),1::bigint,'Fenêtre ordonnée enregistrée');
+select throws_ok($q$select public.configurer_itineraire((select id from public.students where school_reference='IMPORT-A'),'2026-11-30',null,
+ jsonb_build_array(jsonb_build_object('pointId',current_setting('test.point'),'start','15:00','end','16:00','weekdays',jsonb_build_array(1)),jsonb_build_object('pointId',current_setting('test.point'),'start','07:00','end','08:00','weekdays',jsonb_build_array(1))))$q$,'22023','Ordre chronologique des fenêtres invalide','Fenêtres inversées refusées');
 select is(public.desactiver_itineraire(current_setting('test.itinerary')::uuid),true,'Itinéraire désactivable');
 select lives_ok($q$select public.creer_exception(null,'2026-12-25','HOLIDAY')$q$,'Exception école entière');
 select lives_ok($q$select public.configurer_plafond_notifications(4)$q$,'Plafond configurable');
