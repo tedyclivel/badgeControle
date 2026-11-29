@@ -486,9 +486,11 @@ main:has(.rd) {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-@media (max-width: 740px) {
+/* Les huit rubriques ne tiennent pas avec les outils sur tablette. */
+@media (max-width: 1320px) {
   .rd .rd-mobile {
     display: flex;
+    flex-shrink: 0;
   }
   .rd-links {
     display: none;
@@ -496,10 +498,33 @@ main:has(.rd) {
   .rd-links.ouvert {
     display: grid;
     height: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 62px);
+    overflow-y: auto;
     left: 0;
     right: auto;
     background: var(--nav);
   }
+  .rd-links.ouvert button {
+    height: auto;
+    min-height: 40px;
+    text-align: left;
+  }
+}
+.rd nav .rd-logo {
+  flex-shrink: 0;
+}
+.rd nav .rd-tools,
+.rd nav .rd-tools label {
+  min-width: 0;
+}
+.rd nav .rd-tools input {
+  min-width: 0;
+}
+.rd nav .rd-tools > button {
+  flex-shrink: 0;
+}
+@media (max-width: 740px) {
   .rd-stats {
     grid-template-columns: repeat(2, 1fr);
   }
