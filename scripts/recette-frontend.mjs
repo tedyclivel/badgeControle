@@ -126,7 +126,7 @@ try{
       await page.reload();
       await page.locator('.rd').first().waitFor();
       await page.setViewportSize({width:1440,height:900});
-      await page.getByRole('navigation',{name:'Navigation Responsable'}).getByRole('button',{name:/Classes/}).click();
+      await page.getByRole('navigation',{name:'Navigation Responsable'}).getByRole('button',{name:'Établissement',exact:true}).click();
       const liste=page.locator('article').filter({has:page.getByRole('heading',{name:'Élèves inscrits',exact:true})});
       await liste.getByText(payload,{exact:false}).waitFor();
       assert.equal(await liste.locator('img[src="x"]').count(),0,'La charge doit rester du texte');
