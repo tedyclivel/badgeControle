@@ -46,6 +46,12 @@ export default defineConfig(({ command, mode, isPreview }) => {
       },
     }),
   ],
+  preview: {
+    headers: {
+      'Content-Security-Policy': `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${api}; connect-src 'self' ${api} ${api.replace(/^http/, 'ws')}; worker-src 'self' blob:`,
+      'X-Content-Type-Options': 'nosniff',
+    },
+  },
   server: {
     host: true,
     port: 3000,
