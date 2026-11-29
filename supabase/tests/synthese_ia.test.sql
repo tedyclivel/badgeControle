@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(23);
+select plan(28);
 create temp table facts_test as select public.calculer_faits_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27') as facts;
 select is((select (facts->>'enrolledStudents')::integer from facts_test),15,'Effectif réel de 6e A');
 select is((select (facts->>'presentStudents')::integer from facts_test),14,'Présences distinctes de la classe');
@@ -38,4 +38,12 @@ select is((select reserved_amount from public.ai_budgets where school_id='000000
 select is((select spent_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),0.008::numeric,'Coût potentiel imputé prudemment');
 select is((select source::text from public.daily_summaries where school_id='00000000-0000-4000-8000-000000000001' and request_hash=repeat('e',64)),'TEMPLATE','Repli automatique enregistré');
 select is(public.cloturer_syntheses_expirees(),0,'Clôture idempotente');
+-- Reprise d'un repli budgétaire jamais facturé.
+create temp table retry_test as select id,lease_token from public.ai_summary_requests where school_id='00000000-0000-4000-8000-000000000001' and request_hash=repeat('b',64);
+select is((select public.finaliser_synthese(id,lease_token,null,'BUDGET_LIMIT','00000000-0000-4000-8000-000000000011')->>'source' from retry_test),'TEMPLATE','Repli budgétaire initial');
+update public.ai_budgets set limit_amount=2 where school_id='00000000-0000-4000-8000-000000000001';
+select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('b',64),facts,'test-model',1,null,'00000000-0000-4000-8000-000000000011')->>'status' from facts_test),'OWNER_MODEL','Reprise après restauration du budget');
+select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('b',64),facts,'test-model',1,null,'00000000-0000-4000-8000-000000000011')->>'status' from facts_test),'CACHED','Repli disponible pendant la reprise');
+select is((select reserved_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),1::numeric,'Une seule réservation');
+select is((select count(*) from public.daily_summaries where school_id='00000000-0000-4000-8000-000000000001' and request_hash=repeat('b',64)),1::bigint,'Une seule synthèse persistante');
 select * from finish(); rollback;
