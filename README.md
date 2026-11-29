@@ -143,3 +143,8 @@ Le job Database inclut désormais la recette HTTP et Chromium sur données ficti
 [CI PR 61](https://github.com/tedyclivel/badgeControle/actions/runs/46262513701) et [CI de main](https://github.com/tedyclivel/badgeControle/actions/runs/46262935501) : trois jobs verts, 245 assertions SQL et recette Chromium sur 42 configurations (six parcours, sept tailles/orientations). Auth/Mailpit, QR, cron autonome, contrôle manuel, isolation parent, reprise de vingt événements HTTP simulés, correction +2 h et synthèse sans clé ont été vérifiés sur données fictives. Révision de référence : `33a3e10579285d70280b8af93eacac3369bab540`. Les essais physiques et vidéos restent à produire. Voir [TESTING](docs/TESTING.md) pour la distinction entre preuve automatisée et terrain.
 
 Les choix de conception et arbitrages du candidat, ainsi que l'assistance IA à l'implémentation, sont détaillés dans [DECISIONS](DECISIONS.md) et [JOURNAL-IA](JOURNAL-IA.md).
+
+
+## État du lot de durcissement — PR 66
+
+La [CI du commit d6edb5c](https://github.com/tedyclivel/badgeControle/actions/runs/46272941572) a réussi. Ce lot reste sur la branche de travail tant que la fusion n'est pas attestée. Il ajoute une CSP en mode preview (pas une garantie de configuration en production), la gestion HTTP 429 et un verrou de soumission, la conservation des lots non acquittés et des réponses inconnues, un contrôle de l'ordre des fenêtres SQL et des validations QR supplémentaires. Le décodeur logiciel de secours, la journalisation serveur des échecs Auth et la recette XSS exhaustive ne sont pas terminés. Les tests physiques et les deux vidéos ne sont pas attestés. Voir [préparation de restitution](docs/RESTITUTION.md).
