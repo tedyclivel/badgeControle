@@ -43,7 +43,7 @@ export interface BilanSynchronisation {
 }
 
 const RESULTATS_CONFIRMES = new Set<ResultatServeurPassage>(['ACCEPTED', 'ALREADY_SYNCED'])
-const RESULTATS_TEMPORAIRES = new Set<ResultatServeurPassage>(['ERREUR_SERVEUR'])
+const RESULTATS_DEFINITIFS = new Set<ResultatServeurPassage>(['QR_ALREADY_CONSUMED','REPLAY_NOT_CONFIRMED','QR_EXPIRED','BADGE_INACTIVE','DEVICE_UNAUTHORIZED','CHECKPOINT_INVALID','QR_NOT_FOUND','CODE_INCOHERENT','FORMAT_INVALIDE','SIGNATURE_INVALIDE','EVENT_CONFLICT','CLOCK_UNRELIABLE','IDENTITY_MISMATCH','VISUAL_CONFIRMATION_REQUIRED','PHOTO_UNAVAILABLE_OR_STALE'])
 
 /**
  * Synchronise une seule page de la file locale. Les erreurs réseau restent dans
@@ -73,7 +73,7 @@ export async function synchroniserPassagesEnAttente(
       if(!attendus.has(r.identifiantEvenementLocal)||traites.has(r.identifiantEvenementLocal))continue;
       traites.add(r.identifiantEvenementLocal);
       if(RESULTATS_CONFIRMES.has(r.resultat))confirmes.push(r.identifiantEvenementLocal);
-      else if(!RESULTATS_TEMPORAIRES.has(r.resultat))rejets.set(r.identifiantEvenementLocal,r.resultat);
+      else if(RESULTATS_DEFINITIFS.has(r.resultat))rejets.set(r.identifiantEvenementLocal,r.resultat);
     }
     if(confirmes.length)await file.confirmerPassagesSynchronises(confirmes);
     if(rejets.size)await file.marquerPassagesRejetes(rejets);
