@@ -37,6 +37,7 @@ Deno.serve(async(req)=>{
     const {data:reservation,error:reservationError}=await db.rpc('reserver_synthese',{
       p_school:school,p_class:demande.classId,p_day:demande.day,p_hash:hash,p_facts:facts,
       p_model:configured?model:'template',p_reserve:configured?maxReserve:0,p_fallback:reason,p_actor:actor});
+    if(reservationError?.code==='PT429')return Response.json({erreur:'Trop de demandes de synthèse. Réessayez dans une minute.'},{status:429,headers:{...cors,'retry-after':'60'}});
     if(reservationError||!reservation)return json({erreur:'Réservation de synthèse impossible'},500);
     if(reservation.status==='CACHED')return json({...reservation.summary,cached:true});
     if(reservation.status==='BUSY')return json({etat:'EN_COURS',message:'Une synthèse identique est déjà en cours.'},202);
