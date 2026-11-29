@@ -35,7 +35,11 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
   const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
   const s:Service={id:crypto.randomUUID(),agentId,schoolId,deviceId,point:pt,expiresAt:Math.min(Date.parse(p.clock.valableJusqua),Date.parse(p.sessionExpiresAt)),preparedAt:Date.parse(p.preparedAt),offset:p.clock.decalageHorlogeSecondes,reference:p.clock.identifiantReferenceHorloge,key}
   if(!serviceValide(s))throw Error('expired')
-  const previous=dernierService();if(previous)await effacerPortraits(previous)
+  const previous=dernierService();
+  // Ne conserver un ancien service que pour le même périmètre autorisé.
+  if(previous&&(previous.agentId!==agentId||previous.schoolId!==schoolId||previous.deviceId!==deviceId))await effacerPortraits(previous)
+  // Demande de persistance au navigateur : un refus ne bloque pas le service.
+  try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{/* stockage non garanti */}
   const photos:Portrait[]=[];let after:string|null=null;
   for(let page=0;page<400;page++){
     const res=await db.rpc('lire_photos_controle',{p_device:deviceId,p_after:after,p_limit:25})
@@ -47,6 +51,7 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
     if(rows.length<25)break
     const next=rows.at(-1)?.badge_id;if(!next||next===after||page===399)throw Error('pagination');after=next;
   }
+  if(!serviceValide(s))throw Error('expired')
   const local=new BaseLocaleAgent(scopeAgent(agentId,schoolId,deviceId))
   try{await local.memoriserClePublique(schoolId,p.publicKey as JsonWebKey);await local.remplacerRevocations(p.revocations.map(x=>x.badgeId))}finally{local.close()}
   const store=magasin(s);try{await store.transaction('rw',store.services,store.portraits,async()=>{await store.services.clear();await store.portraits.clear();await store.portraits.bulkPut(photos);await store.services.put(s)})}finally{store.close()}
