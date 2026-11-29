@@ -10,6 +10,7 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
     effective_time: "2026-11-27T23:15:00Z",
     server_received_at: "2026-11-27T23:16:00Z",
     validation_status: "ACCEPTED",
+    clock_status: "TRUSTED",
     sync_status: "PROCESSED",
   };
   const d: Donnees = {

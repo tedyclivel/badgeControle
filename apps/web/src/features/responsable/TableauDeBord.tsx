@@ -477,10 +477,12 @@ export default function ResponsableLayout({
   db,
   ecole,
   nom,
+  deconnecter,
 }: {
   db: SupabaseClient;
   ecole: string;
   nom: string;
+  deconnecter:()=>void;
 }) {
   const { d, erreur, setErreur, reessayer, essai } = useDashboard(db, ecole);
   const [recherche, chercher] = useState(""),
@@ -582,10 +584,7 @@ export default function ResponsableLayout({
             <strong>{nom}</strong>
             <p>{d?.ecole.name}</p>
             <button
-              onClick={async () => {
-                const { error } = await db.auth.signOut({ scope: "local" });
-                if (error) setErreur(true);
-              }}
+              onClick={deconnecter}
             >
               <LogOut size={15} /> Se déconnecter
             </button>

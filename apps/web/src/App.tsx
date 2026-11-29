@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { EcranAgent } from './features/agent/AgentScreen.tsx'
 import BadgeEleve from './features/eleve/BadgeEleve'
 import { Accueil, ParcoursAuth } from './features/auth/ParcoursAuth'
+import {agentLocalAutorise,adopterSession,deconnecterSession,invaliderSession,sessionFermee,SESSION_EVENT} from './features/auth/sessionLocale'
 import './App.css'
 
 const Responsable = lazy(() => import('./features/responsable/TableauDeBord'))
@@ -34,17 +35,20 @@ function EspaceConnecte({ db, id }: { readonly db: SupabaseClient; readonly id: 
   const [espace, setEspace] = useState<Espace | null>(null)
   const [erreur, setErreur] = useState('')
   const [essai, setEssai] = useState(0)
-  const deconnecter = () => { void db.auth.signOut({ scope: 'local' }).then(({error})=>{if(error)setErreur('Déconnexion non confirmée. Réessayez avec une connexion active.')}) }
+  const deconnecter = () => { void deconnecterSession(db) }
   useEffect(() => {
     let actif = true
-    void chargerEspace(db, id).then((resultat) => { if (actif) setEspace(resultat) })
-      .catch(() => { if (actif) setErreur('Impossible de charger votre espace.') })
-    return () => { actif = false }
+    const charger=async()=>{
+      if(!navigator.onLine){const s=agentLocalAutorise();if(actif&&s?.agentId===id){setEspace({role:'AGENT',chemin:'/agent',schoolId:s.schoolId,nom:''});setErreur('')}else if(actif){setEspace(null);setErreur('Une connexion est nécessaire pour ouvrir votre espace.')}return}
+      try{const resultat=await chargerEspace(db,id);if(actif){setEspace(resultat);setErreur('')}}catch{if(actif){setEspace(null);setErreur('Impossible de charger votre espace. Reconnectez-vous si votre session a expiré.')}}
+    }
+    void charger();const on=()=>void charger();window.addEventListener('online',on);window.addEventListener('offline',on);const t=setInterval(()=>{if(navigator.onLine)void charger()},300000)
+    return () => { actif = false;clearInterval(t);window.removeEventListener('online',on);window.removeEventListener('offline',on) }
   }, [db, id, essai])
-  if (erreur) return <section><p role="alert">{erreur}</p><button onClick={() => { setErreur(''); setEssai((valeur) => valeur + 1) }}>Réessayer</button><Link to='/inscription'>Créer un établissement</Link><Link to='/invitation'>Accepter une invitation</Link><button onClick={deconnecter}>Se déconnecter</button></section>
+  if (erreur) return <section className="public-page"><p role="alert">{erreur}</p><button onClick={() => { setErreur(''); setEssai((valeur) => valeur + 1) }}>Réessayer</button><Link to='/inscription'>Créer un établissement</Link><Link to='/invitation'>Accepter une invitation</Link><button onClick={deconnecter}>Se déconnecter</button></section>
   if (!espace) return <p role="status">Chargement du profil…</p>
   if (espace.role === 'MANAGER') return <Routes>
-    <Route path="/responsable" element={<Suspense fallback={<p>Chargement…</p>}><Responsable db={db} ecole={espace.ecole} nom={espace.nom} /></Suspense>} />
+    <Route path="/responsable" element={<Suspense fallback={<p>Chargement…</p>}><Responsable db={db} ecole={espace.ecole} nom={espace.nom} deconnecter={deconnecter} /></Suspense>} />
     <Route path="*" element={<Navigate to="/responsable" replace />} />
   </Routes>
   if (espace.role === 'AGENT') return <Routes>
@@ -61,9 +65,12 @@ export default function App() {
   const [id, setId] = useState<string | null | undefined>(undefined)
   useEffect(() => {
     if (!client) return
-    void client.auth.getSession().then(({ data }) => setId(data.session?.user.id ?? null))
-    const { data } = client.auth.onAuthStateChange((_, session) => setId(session?.user.id ?? null))
-    return () => data.subscription.unsubscribe()
+    let alive=true
+    const update=()=>{if(sessionFermee()){setId(null);return}const local=agentLocalAutorise();if(local){setId(local.agentId);return}void client.auth.getSession().then(({data})=>{if(!alive)return;if(sessionFermee()){setId(null);return}if(data.session){adopterSession(data.session);setId(data.session.user.id)}else setId(agentLocalAutorise()?.agentId??null)})}
+    update()
+    const { data } = client.auth.onAuthStateChange((event, session) => {if(event==='SIGNED_OUT'){invaliderSession();setId(null);return}if(sessionFermee()){setId(null);return}if(session){adopterSession(session);setId(session.user.id)}else setId(agentLocalAutorise()?.agentId??null)})
+    window.addEventListener(SESSION_EVENT,update);window.addEventListener('storage',update);window.addEventListener('online',update)
+    return () => {alive=false;data.subscription.unsubscribe();window.removeEventListener(SESSION_EVENT,update);window.removeEventListener('storage',update);window.removeEventListener('online',update)}
   }, [])
   return <BrowserRouter>{!client ? <div className="public-page"><h1>Service indisponible</h1><p>Contactez votre établissement ou réessayez plus tard.</p></div> : id === undefined ? <p role="status">Ouverture de la session…</p> : <Routes>
     <Route path="/" element={<Accueil/>}/>
