@@ -21,6 +21,9 @@ await request('/auth/v1/logout?scope=local',{token:tokens[1],method:'POST'});
 console.log('OK : sessions concurrentes et révocation locale isolée');
 // Dernier test : épuise volontairement le quota IP de cette instance jetable.
 let limited=false;
-for(let i=0;i<40;i++){const r=await bad(absent);if(r.status===429){limited=true;break}assert.equal(r.status,400);}
-assert(limited,'Aucun HTTP 429 après 40 tentatives');
+// Vérifier aussi un compte existant : un quota par compte ne doit pas être confondu avec le quota IP.
+for(let i=0;i<40;i++){const r=await bad(email);if(r.status===429){limited=true;break}assert.equal(r.status,400);}
+assert(limited,'Aucun HTTP 429 après 40 tentatives sur un compte existant');
+const other=await bad(absent);
+assert.equal(other.status,429,'Le quota IP doit aussi protéger les identifiants inexistants');
 console.log('OK : limitation HTTP effective');
