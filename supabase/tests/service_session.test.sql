@@ -1,0 +1,12 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(2);
+insert into auth.sessions(id,user_id,created_at,updated_at) values('93000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000012',now()-interval '23 hours',now());
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","session_id":"93000000-0000-4000-8000-000000000012"}',true);
+select is((public.preparer_terminal_agent('00000000-0000-4000-8000-000000000501',now())->>'sessionExpiresAt')::timestamptz,now()+interval '1 hour','La preparation ne prolonge pas la session Auth');
+select ok((public.preparer_terminal_agent('00000000-0000-4000-8000-000000000501',now())->>'sessionExpiresAt')::timestamptz<now()+interval '12 hours','Fin de session anterieure a la reference horaire');
+reset role;
+select * from finish();rollback;
