@@ -5,6 +5,7 @@ export const SESSION_EVENT='passage:auth:changed'
 export const sessionFermee=()=>localStorage.getItem(BLOCK)==='1'
 export function ouvrirSession(session:Session){
   localStorage.removeItem(BLOCK)
+  sessionStorage.removeItem('passage:logout:notice')
   adopterSession(session)
   window.dispatchEvent(new Event(SESSION_EVENT))
 }

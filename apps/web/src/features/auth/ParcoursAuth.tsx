@@ -44,6 +44,7 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
   }
   const inscription=mode==='inscription'||mode==='invitation'
   return <div className="public-page"><Link to="/">Retour à l’accueil</Link><h1>{{connexion:'Connexion',inscription:'Créer votre établissement',invitation:'Accepter une invitation',oubli:'Mot de passe oublié',nouveau:'Nouveau mot de passe'}[mode]}</h1>
+    {mode==='connexion'&&sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}
     <form onSubmit={submit}>
       {(mode==='connexion'||mode==='oubli'||inscription&&!connecte)&&<label>Adresse e-mail<input name="email" type="email" autoComplete="email" required /></label>}
       {(mode==='connexion'||mode==='nouveau'||inscription&&!connecte)&&<label>Mot de passe<input name="password" type="password" minLength={mode==='connexion'?undefined:8} autoComplete={mode==='connexion'?'current-password':'new-password'} required /></label>}

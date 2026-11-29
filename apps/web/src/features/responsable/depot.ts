@@ -64,9 +64,10 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         effective_time: s.nullable(),
         server_received_at: s,
         validation_status: s,
+        clock_status: s,
         sync_status: s,
       }),
-      "id,student_id,checkpoint_id,effective_time,server_received_at,validation_status,sync_status",
+      "id,student_id,checkpoint_id,effective_time,server_received_at,validation_status,clock_status,sync_status",
       "server_received_at",
     ),
     lire(
@@ -84,7 +85,7 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
       "student_id,passage_id,time_window_id,type,status,day,detected_at,resolved_at",
       "day",
     ),
-    lire("checkpoints", z.object({ id: s, label: s }), "id,label"),
+    lire("checkpoints", z.object({ id: s, label: s, type: s }), "id,label,type"),
     lire(
       "daily_summaries",
       z.object({

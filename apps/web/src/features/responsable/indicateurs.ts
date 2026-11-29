@@ -41,7 +41,7 @@ export function indicateurs(
       passages
         .filter(
           (p) =>
-            p.validation_status === "ACCEPTED" &&
+            p.validation_status === "ACCEPTED" && p.clock_status !== "UNRELIABLE" &&
             p.effective_time &&
             jour(p.effective_time) === date,
         )
@@ -51,7 +51,8 @@ export function indicateurs(
   const inscrits = eleves.filter((e) => e.active);
   const badges = d.badges.filter((b) => ids.has(b.student_id));
   const horaires = new Map(d.fenetres.map((f) => [f.id, f.ends_at]));
-  const instants = new Map(passages.map((p) => [p.id, p.effective_time]));
+  const entrees = new Set(d.points.filter(p=>p.type==="ENTRY").map(p=>p.id));
+  const instants = new Map(passages.filter(p=>p.validation_status==="ACCEPTED"&&p.clock_status!=="UNRELIABLE"&&entrees.has(p.checkpoint_id)).map((p) => [p.id, p.effective_time]));
   const horloge = new Intl.DateTimeFormat("fr", {
     timeZone: d.ecole.timezone,
     hour: "2-digit",
@@ -59,7 +60,7 @@ export function indicateurs(
     second: "2-digit",
     hourCycle: "h23",
   });
-  const retards = anomalies.filter((a) => {
+  const retards = new Set(anomalies.filter((a) => {
     const instant = instants.get(a.passage_id ?? "");
     const limite = horaires.get(a.time_window_id ?? "");
     return (
@@ -68,7 +69,7 @@ export function indicateurs(
       limite &&
       horloge.format(new Date(instant)) > limite
     );
-  }).length;
+  }).map(a=>a.passage_id)).size;
   const classement = inscrits
     .flatMap((e) => {
       const trajets = d.trajets.filter(

@@ -21,7 +21,7 @@ export function dernierService():ServiceLocal|null{
   try{const v=JSON.parse(localStorage.getItem(LAST)??'null') as ServiceLocal|null;if(!v||!uuid.safeParse(v.agentId).success||!uuid.safeParse(v.schoolId).success||!uuid.safeParse(v.deviceId).success||!uuid.safeParse(v.reference).success||!point.safeParse(v.point).success||!Number.isFinite(v.expiresAt)||!Number.isFinite(v.preparedAt)||!Number.isInteger(v.offset))return null;return v}catch{return null}
 }
 export function serviceValide(s:ServiceLocal,now=Date.now()){return now-s.offset*1000<s.expiresAt&&now-s.offset*1000>=s.preparedAt-30000}
-export async function effacerPortraits(s:ServiceLocal){const db=magasin(s);try{await db.transaction('rw',db.services,db.portraits,async()=>{await db.services.clear();await db.portraits.clear()})}finally{db.close()}const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)}
+export async function effacerPortraits(s:ServiceLocal){const db=magasin(s);try{await db.transaction('rw',db.services,db.portraits,async()=>{if(await db.services.get(s.id)){await db.services.delete(s.id);await db.portraits.clear()}})}finally{db.close()}const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)}
 export async function chargerService(agentId:string,schoolId:string):Promise<Service|null>{
   const last=dernierService();if(!last||last.agentId!==agentId||last.schoolId!==schoolId)return null;
   if(!serviceValide(last)){await effacerPortraits(last);return null}
@@ -55,5 +55,5 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
 }
 export async function lirePortrait(s:Service,badgeId:string){
   if(!serviceValide(s))return null
-  const store=magasin(s);try{const p=await store.portraits.get(badgeId);if(!p)return null;const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:p.iv,additionalData:new TextEncoder().encode(badgeId+':'+p.version)},s.key,p.cipher);return {url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})),version:p.version}}finally{store.close()}
+  const store=magasin(s);try{const p=await store.portraits.get(badgeId);if(!p||!(await store.services.get(s.id)))return null;const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:p.iv,additionalData:new TextEncoder().encode(badgeId+':'+p.version)},s.key,p.cipher);return {url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})),version:p.version}}finally{store.close()}
 }
