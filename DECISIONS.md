@@ -23,6 +23,7 @@ Les choix structurants ont été discutés entre le candidat et ChatGPT. Le cand
 - Raison : limiter l'usurpation et inclure les élèves sans téléphone. Le responsable doit vérifier la qualité de responsable légal ; fiches individuelles imprimables intégrées ; distribution sécurisée et e-mail réel à éprouver.
 
 ## ADR-004 — Badge dynamique : protection incomplète à signaler
+- Origine du choix métier : le candidat a proposé un QR dynamique à usage unique, valable cinq minutes et renouvelé automatiquement (attribution précisée par le candidat). ChatGPT a contribué à la conception technique et à l'implémentation.
 - Retenu pour le MVP actuel : QR ECDSA P-256 signé par le serveur, identifiants opaques, validité cinq minutes, consommation unique, cycle actif/suspendu/perdu/révoqué.
 - Écarté : QR statique nominatif ; prétendre que la rotation suffit à empêcher la copie. Un challenge-response interactif a été envisagé mais la contrainte d'interaction supplémentaire n'a pas été acceptée par le candidat.
 - Raison : base fonctionnelle pour le hors ligne et refus des rejeux après consommation. Une photo avant le premier scan demeure utilisable : S3 n'est pas validé. Le candidat valide une comparaison visuelle humaine avec portrait privé, un scan et une confirmation de l'agent ; voir docs/CONTROLE_VISUEL.md. Le scénario S3 reste à démontrer, et la protection dépend de l'attention de l'agent.
