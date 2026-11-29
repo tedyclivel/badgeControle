@@ -25,8 +25,14 @@ export function detectionQrDisponible(): boolean {
 export async function ouvrirCamera(video: HTMLVideoElement): Promise<MediaStream> {
   const flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
   video.srcObject = flux
-  await video.play()
-  return flux
+  try {
+    await video.play()
+    return flux
+  } catch (erreur) {
+    fermerCamera(flux)
+    video.srcObject = null
+    throw erreur
+  }
 }
 
 export function fermerCamera(flux: MediaStream | null): void {
@@ -69,7 +75,7 @@ export function demarrerDetectionQr(video: HTMLVideoElement, recevoir: (detectio
         enCours = false
       }
     }
-    identifiant = window.requestAnimationFrame(() => void boucle())
+    if (actif) identifiant = window.requestAnimationFrame(() => void boucle())
   }
   void boucle()
   return () => {
