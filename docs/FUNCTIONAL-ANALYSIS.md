@@ -1,6 +1,6 @@
 # Analyse fonctionnelle — Passage
 
-Statut : conception initiale J2. Source : sujet B, sections 3.1 à 3.4.
+Statut : conception J2 actualisée après les PR 50–57 ; recette physique restante. Source : sujet B, sections 3.1 à 3.4.
 
 ## Contexte et objectifs
 
@@ -15,7 +15,7 @@ SchoolLogs doit suivre les passages d’élèves aux points de contrôle d’un 
 | Parent | S’authentifier, sélectionner un enfant rattaché, consulter ses passages et anomalies. |
 | Planificateur | Détecter les fenêtres clôturées sans passage et déclencher le traitement associé sans intervention humaine. |
 | Fournisseur IA | Proposer une formulation contrainte des faits agrégés ; ne prend aucune décision de présence. |
-| Support de badge | Répondre à un challenge cryptographique ; composant technique proposé, non quatrième rôle métier. |
+| Support de badge | L'élève active son accès dédié, affiche un QR signé et préchargé ; aucun compte parent requis. |
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,7 @@ flowchart LR
 | Parcours | Préconditions | Résultat attendu | Cas d’erreur |
 |---|---|---|---|
 | Émettre un badge | Responsable autorisé, élève actif | Badge actif et identifiant opaque ; ancienne émission révoquée si remplacement | Élève inconnu, rôle non autorisé, preuve de provisioning invalide |
-| Scanner | Agent préalablement authentifié, appareil et point autorisés, support de badge disponible | Événement identifié, preuve cryptographique et heure locale conservées | Signature invalide, challenge consommé, stockage indisponible |
+| Scanner | Agent préalablement authentifié, appareil et point autorisés, support de badge disponible | Événement identifié, comparaison visuelle confirmée, preuve cryptographique et heure locale conservées | Signature invalide, QR consommé, portrait absent ou identité refusée, stockage indisponible |
 | Synchroniser | Connexion rétablie, session valide | Enregistrement durable une seule fois ; acquittement par événement | Coupure : conserver les non-acquittés ; conflit d’identifiant : signaler |
 | Détecter un passage manquant | Fenêtre close, aucune exception applicable | Anomalie unique et message sortant ou motif de suppression | Passage tardivement synchronisé : réévaluer |
 | Consulter un enfant | Parent authentifié et lien parent-enfant valide | Passages et anomalies de cet enfant seulement | Identifiant d’un autre enfant : refus serveur |
@@ -71,4 +71,8 @@ Sécurité côté serveur, données de mineurs minimisées, disponibilité du sc
 
 ## Hypothèses à confirmer ou éprouver
 
-Le badge interactif suppose un support capable de signer ; un badge imprimé passif ne satisfait pas ce protocole. Le MVP suppose un rôle et un établissement par compte, des fenêtres ne traversant pas minuit et un fuseau par établissement. La gestion des messages lors d’une synchronisation tardive et le plafonnement lorsqu’il existe plusieurs parents doivent être validés ou assumés dans DECISIONS.md.
+Le défi interactif initial a été écarté ; un QR signé avant premier usage reste copiable et impose la comparaison humaine. Le contrôle manuel en ligne couvre l'absence de téléphone. Les parents peuvent avoir des enfants dans plusieurs écoles, contrairement aux agents/responsables. Fenêtres sans passage de minuit et fuseau par école. La rectification et le plafond par élève/journée sont intégrés ; tests terrain restants.
+
+## Parcours frontend intégrés
+
+L'accueil propose connexion, création d'établissement, acceptation d'invitation et badge élève. Le Responsable crée les référentiels, importe un CSV, imprime les activations, gère portraits/badges/points/itinéraires/exceptions et demande les synthèses. Agent : préparation explicite, contrôle continu, comparaison humaine, refus/confirmation et synchronisation ; contrôle manuel seulement en ligne. Parent : enfant sélectionné, passages, anomalies, rectifications et notifications, y compris multi-écoles. Aucun écran ne doit présenter des données hors rôle ni des informations techniques. Les passages ne prouvent pas une présence scolaire. L'interface est conçue responsive ; validation visuelle encore ouverte.

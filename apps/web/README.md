@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# Interface web Passage
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Application React/TypeScript/Vite, PWA unique. Voir le [README principal](../../README.md) pour la configuration Supabase et les comptes fictifs.
 
-Currently, two official plugins are available:
+## Démarrage
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Depuis la racine : `npm ci`, `npm run dev -w apps/web`. Le proxy Vite local utilise le port Supabase 54321 ; renseigner la clé publique dans `apps/web/.env.local`. Ne jamais mettre de secret serveur dans une variable VITE_.
 
-## React Compiler
+## Routes
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Accueil, connexion, inscription d'école, invitation, récupération de compte, badge élève ; espaces Responsable, Agent et Parent après contrôle serveur du rôle. L'élève dispose d'un accès restreint au badge. Les profils et données métier ne sont pas choisis par le client.
 
-## Expanding the Oxlint configuration
+Les modules métier sont dans `src/features`, les règles pures dans `src/domaine` et la persistance locale dans `src/infrastructure`. La PWA permet la préparation et le contrôle provisoire hors ligne ; une connexion est nécessaire au contrôle manuel. Les portraits chiffrés ne constituent pas un coffre matériel. Aucun secret ni donnée technique ne doit être affiché aux rôles métiers.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Qualité
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm run lint -w apps/web
+npm run test -w apps/web
+npm run build -w apps/web
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Voir [plan frontend v1.1](../../docs/PLAN_FRONTEND_PASSAGE.md), [suivi](../../docs/SUIVI_FRONTEND.md) et [recette](../../docs/TESTING.md). Le test sur appareil et les captures responsive ne sont pas attestés par le build.

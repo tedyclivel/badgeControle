@@ -1,4 +1,4 @@
-# Décisions techniques et métier — état backend
+# Décisions techniques et métier — backend et frontend
 
 Chaque choix distingue l'implémentation de sa validation réelle. Référence : sujet B Afric’Éduc, sections 2.1–2.4, 3.6 et 4.
 
@@ -16,7 +16,7 @@ Chaque choix distingue l'implémentation de sa validation réelle. Référence :
 ## ADR-003 — Invitations et accès des élèves
 - Retenu : invitations parent/agent liées à l'adresse confirmée et au rôle, jeton haché/expirant ; élève reçoit directement un code d'activation individuel, distribué en lot, puis session limitée au badge. Contrôle manuel en ligne sur attestation de l'agent si absence de téléphone.
 - Écarté : auto-association parent-enfant, compte parent obligatoire pour recevoir un badge, QR statique envoyé par messagerie, QR fictif pour passage manuel.
-- Raison : limiter l'usurpation et inclure les élèves sans téléphone. Le responsable doit vérifier la qualité de responsable légal ; remise sécurisée et transport réel à organiser.
+- Raison : limiter l'usurpation et inclure les élèves sans téléphone. Le responsable doit vérifier la qualité de responsable légal ; fiches individuelles imprimables intégrées ; distribution sécurisée et e-mail réel à éprouver.
 
 ## ADR-004 — Badge dynamique : protection incomplète à signaler
 - Retenu pour le MVP actuel : QR ECDSA P-256 signé par le serveur, identifiants opaques, validité cinq minutes, consommation unique, cycle actif/suspendu/perdu/révoqué.
@@ -27,12 +27,12 @@ Chaque choix distingue l'implémentation de sa validation réelle. Référence :
 ## ADR-005 — Idempotence et preuves
 - Retenu : UUID stable par événement, unicité appareil/événement, empreinte canonique, verrou terminal et QR, une acceptation par QR, trace des tentatives distinctes.
 - Écarté : dédupliquer sur la seule heure, effacer avant acquittement, acquitter un événement modifié.
-- Raison : une interruption peut survenir après commit. Tests SQL vingt événements/reprise ; file IndexedDB et vraie coupure restent à adapter/tester.
+- Raison : une interruption peut survenir après commit. Tests SQL vingt événements/reprise ; file IndexedDB isolée, lots de 100 et acquittement individuel intégrés au frontend. Coupure réelle et redémarrage restent à éprouver.
 
 ## ADR-006 — Horloge mesurée et revue
 - Retenu : heure brute, réception serveur, référence d'écart liée au terminal (12 h), correction bornée et revue si douteuse ; réception proche en ligne utilise heure serveur. Une référence n'est pas une attestation matérielle.
 - Écarté : croire tout offset transmis, compter une heure incertaine comme présence, remplacer systématiquement l'heure d'un scan tardif par réception.
-- Raison : ne pas corrompre les fenêtres ni les statistiques ; le décalage de +2 h est testé en SQL. Le client doit transmettre la référence et gérer sa fraîcheur.
+- Raison : ne pas corrompre les fenêtres ni les statistiques ; le décalage de +2 h est testé en SQL. Le client transmet la référence et borne la préparation par la session serveur ; un décalage de deux heures sur appareil reste à démontrer.
 
 ## ADR-007 — Détection automatique
 - Retenu : pg_cron chaque minute, fuseau par école, fenêtres et jours applicables, exceptions, déduplication et historique de résolution d'une absence quand un passage valide tardivement synchronisé la justifie. Cinquième anomalie : UNRELIABLE_CLOCK ; rejeu QR distinct également tracé.
@@ -47,9 +47,13 @@ Chaque choix distingue l'implémentation de sa validation réelle. Référence :
 ## ADR-009 — IA contrainte et budget
 - Retenu : agrégats SQL par classe et jour, sortie JSON choisissant six faits et deux styles autorisés, rendu numérique par code, une nouvelle tentative si non-conforme, gabarit, journal avant appel, réservation, cache sensible aux faits.
 - Écarté : texte libre réutilisé sans contrôle, envoyer des données nominatives, laisser le modèle compter, appels sans plafond.
-- Raison : exactitude et minimisation. Coût estimé, tarifs à renseigner ; aucun appel réel attesté. Tests SQL du texte et Deno du fournisseur simulé.
+- Raison : exactitude et minimisation. Coût estimé, tarifs à renseigner ; aucun appel réel attesté. L'interface Responsable affiche la synthèse assistée ou standard et les états métier, sans codes techniques. Tests SQL du texte et Deno du fournisseur simulé.
 
 ## ADR-010 — Sessions, Git et preuves
 - Retenu : Auth JWT 15 min et session existante/24 h, RLS et RPC, GitHub Flow, commits ciblés, CI et fusion après tests, données fictives, contrôle des motifs de secrets.
 - Écarté : contrôle client seul, accès d'un JWT résiduel après suppression de session, commit unique, fusion d'un lot rouge, production non demandée.
 - Raison : sécurité et traçabilité. Le contrôle de secrets n'est pas exhaustif ; logout HTTP, CSP/XSS, tests sur appareil et vidéos restent à réaliser. Le candidat doit pouvoir expliquer chaque partie du code.
+
+### Précisions UI/UX intégrées aux ADR 001, 002, 003, 004, 005, 009 et 010
+
+Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ; navigation Responsable horizontale ; indicateurs de passages (pas une présence scolaire) ; scan continu avec comparaison humaine ; sélection explicite du point ; contrôle manuel uniquement en ligne ; activation individuelle distribuée par l'école ; QR préchargés pour l'élève ; parent multi-écoles ; proposition PWA Agent/Élève. Écartés : interfaces génériques, cartes décoratives en excès, bordures colorées, exposition d'identifiants, JSON, clés ou erreurs internes. Raison : flux rapides, confidentialité, ergonomie professionnelle et lisibilité sur petits écrans. Les libellés d'invitation/activation nécessaires à la remise des accès et le QR lui-même restent des exceptions métier. Les contrôles responsive (320 à 1440 px, portrait/paysage), focus et absence de bordures colorées sont des critères de recette, pas une preuve acquise.

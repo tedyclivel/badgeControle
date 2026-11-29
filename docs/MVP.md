@@ -1,6 +1,6 @@
 # Périmètre du MVP
 
-Statut : priorisation initiale validée ; la liste décrit une cible, non des fonctionnalités livrées. Source : sujet B, sections 1, 3 et 4.
+Statut : priorisation initiale et état après intégration ; la matrice décrit les critères d'acceptation, pas des preuves acquises. Source : sujet B, sections 1, 3 et 4.
 
 ## Objectif
 
@@ -10,7 +10,7 @@ Livrer un prototype sécurisé et démontrable localement, plutôt qu’une appl
 |---|---|---|
 | P0 | Authentification et rôles | Connexion, session limitée, déconnexion effective, permissions côté serveur. |
 | P0 | Base et isolation | Migrations et seed reproductibles ; parent A ne lit pas les enfants de B. |
-| P0 | Badge anti-copie | Signature/challenge vérifié, photographie refusée, cycle de vie respecté. |
+| P0 | Badge anti-copie | Signature vérifiée, comparaison humaine et photographie présentée par un tiers refusée, cycle de vie respecté. |
 | P0 | Scan hors ligne | Vingt scans valides mis en file persistante sans réseau. |
 | P0 | Synchronisation | Exactement vingt passages après reconnexion et reprise interrompue ; pas de double insertion. |
 | P0 | Horodatage | Décalage de deux heures corrigé avec justification ou signalé sans fausser les statistiques. |
@@ -25,7 +25,7 @@ P1 signifie à réaliser après les risques P0, non que l’exigence est faculta
 
 ## Hors périmètre
 
-Hébergement en production, nom de domaine, montée en charge, application native séparée, envoi SMS réel, entraînement d’un modèle IA, interface graphique avancée et suite exhaustive de tests. Le support numérique interactif est un choix de prototype à éprouver, pas une exigence explicite de smartphone pour tous les élèves.
+Hébergement en production, nom de domaine, montée en charge, application native séparée, envoi SMS réel, entraînement d’un modèle IA, interface graphique avancée non requise par le recruteur et suite exhaustive de tests. Le candidat exige néanmoins une refonte professionnelle et responsive sans bordures colorées. Le défi interactif a été écarté ; l'accès élève est dédié au badge et le contrôle manuel en ligne couvre l'absence de téléphone.
 
 ## Stratégie de réalisation
 
@@ -38,3 +38,7 @@ Une fonctionnalité est déclarée livrée si le code existe, les invariants et 
 ## État J2
 
 Conception fonctionnelle, choix de stack et préparation du dépôt réalisés ; modèle de données proposé mais non validé, CI initiée avec échec Deno observé. Les fonctionnalités ci-dessus ne sont pas déclarées terminées à ce stade.
+
+## État après intégration
+
+PR 50–57 fusionnées avec trois jobs verts par lot. Les parcours P0/P1 sont raccordés dans le code : Auth, gestion Responsable, badge, scan/portrait/file, Parent, synthèses et notifications simulées. Les critères P0 ne sont pas tous démontrés : S1–S7 physiques/runtime, sécurité HTTP, responsive et vidéos. Une preuve de conformité anti-copie ne peut pas être déduite de la signature seule. [Suivi frontend](SUIVI_FRONTEND.md) et [recette](DEMONSTRATION.md).

@@ -15,12 +15,12 @@ Erreurs SQL : 42501 (non authentifié, adresse non confirmée, compte déjà rat
 
 - Démonstration locale et données fictives uniquement. Une adresse confirmée n'établit pas la légitimité du directeur. La procédure de preuve institutionnelle reste à convenir avant utilisation réelle, sans dépendance administrative quotidienne à Afric’Éduc.
 - Les établissements existants restent intacts ; aucun compte ne peut réclamer une école par son nom.
-- Le frontend d'inscription, les invitations et l'import CSV ne font pas partie de ce premier lot.
-- Tests pgTAP proposés : authentification, confirmation, fuseau, idempotence, attribution du rôle, refus d'escalade, isolement et audit. L'intégration Auth via SMTP et la concurrence réelle doivent encore être démontrées.
+- Les lots F0/F1 ont raccordé les parcours d'inscription, d'invitation et d'import CSV ; confirmation et transport SMTP réels à éprouver.
+- Tests pgTAP intégrés : authentification, confirmation, fuseau, idempotence, attribution du rôle, refus d'escalade, isolement et audit. L'intégration Auth via SMTP et la concurrence réelle doivent encore être démontrées.
 
 ## Référentiel scolaire : création unitaire
 
 - `creer_classe(p_nom)` : UUID, nom 1–80 caractères, idempotence sur le nom exact après trim dans l'école.
 - `creer_eleve(p_reference,p_nom,p_classe)` : UUID, référence scolaire 1–80 caractères, nom 2–160 caractères, classe de la même école obligatoire dans le schéma actuel. Référence unique par école et sensible à la casse. Une retransmission identique renvoie l'UUID ; une référence conflictuelle est refusée.
 - Les deux RPC dérivent l'école du compte et n'acceptent aucun rôle ou école fourni par le client. Seul un responsable actif peut les appeler. Créations auditées, aucune donnée réelle dans les fixtures.
-- Les anciens élèves n'ont pas nécessairement de référence scolaire ; il faut les rapprocher par un identifiant vérifié avant import, jamais uniquement par nom. Import CSV, modification, désactivation et classe facultative restent hors de ce sous-lot.
+- Les anciens élèves n'ont pas nécessairement de référence scolaire ; il faut les rapprocher par un identifiant vérifié avant import, jamais uniquement par nom. L'import CSV est ajouté dans le lot administration ; l'édition complète des référentiels et une vraie classe facultative restent hors périmètre.

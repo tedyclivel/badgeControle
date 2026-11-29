@@ -75,3 +75,7 @@ Ne jamais versionner `node_modules/`, `dist/`, `coverage/`, les caches Supabase,
 - Vérifier les autorisations et les erreurs, notamment sur les données des mineurs.
 - Vérifier les résultats GitHub Actions ; ne pas déclarer un test réussi sans exécution.
 - Actualiser les décisions et le journal IA quand une proposition a été corrigée ou écartée.
+
+## Règles frontend et livraison
+
+Le plan [frontend v1.1](docs/PLAN_FRONTEND_PASSAGE.md) fixe les dix décisions et les exigences visuelles : bordures neutres, informations strictement utiles au rôle, responsive et refonte Agent/Parent. Vérifier les écrans, les droits serveur et les états d'erreur, pas seulement la compilation. Les événements non acquittés doivent survivre aux interruptions. Ne pas fusionner avant les trois jobs verts ; mettre à jour les documents concernés et distinguer test réellement exécuté, test prévu et preuve vidéo. Les PR 50–57 ont suivi ce circuit. La recette réelle et les vidéos ne sont pas attestées.

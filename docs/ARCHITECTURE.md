@@ -1,6 +1,6 @@
 # Architecture logicielle
 
-Statut : architecture validée dans la stack ; implémentation à poursuivre. Source : sujet B, sections 2.1, 2.2 et 3.
+Statut : socle backend et parcours frontend intégrés ; recette runtime et appareil à valider. Source : sujet B, sections 2.1, 2.2 et 3.
 
 ## Vue d’ensemble
 
@@ -126,3 +126,7 @@ Les types sont à définir dans le code métier. Le contrat `saveOnce` doit docu
 ## Contrôles d’architecture
 
 TypeScript strict, lint, tests unitaires des règles sans infrastructure, tests d’intégration des adaptateurs et RLS ; à terme, règles d’import ESLint pour interdire les dépendances domaine → infrastructure. Les contrôles spécifiques de frontières restent à implémenter. Voir [SECURITY.md](SECURITY.md) et [TESTING.md](TESTING.md).
+
+## Architecture frontend actuelle (PR 50–57)
+
+`apps/web/src/App.tsx` route l'accueil public, Auth, badge et espaces autorisés. `features/responsable`, `features/agent`, `features/parent`, `features/eleve` et `features/auth` organisent les parcours ; `domaine/scan` porte la vérification pure, `infrastructure/persistance` la transaction Dexie. Le scan vérifié ne consomme pas le QR avant confirmation humaine. Les portraits chiffrés et la file sont bornés et cloisonnés par service/identité ; les vues minimales parent complètent RLS. Le frontend utilise les fonctions/RPC existantes, sans service_role ni décision de permission cliente. Le schéma cible et les exemples ci-dessus restent explicatifs : les migrations et le code sont la source exécutable. Le protocole de défi interactif initial a été remplacé par QR signé et comparaison humaine. Voir [plan frontend](PLAN_FRONTEND_PASSAGE.md), [contrôle visuel](CONTROLE_VISUEL.md) et [suivi](SUIVI_FRONTEND.md).

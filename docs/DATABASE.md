@@ -1,6 +1,6 @@
 # Passage — Conception de la base de données
 
-Statut : noyau relationnel implémenté dans la migration `20261127120000_create_core_schema.sql`, parcours initiaux dans `20261127123000_create_routes_schema.sql`, invariants du socle dans `20261127124000_renforcer_integrite_noyau.sql` et structures métier dans `20261127125000_create_business_schema.sql`. Les RPC, déclencheurs métier et politiques RLS détaillées restent dans leurs branches dédiées. Source : Test technique Afric’Éduc, sujet B, sections 2.2, 2.4, 3.2 à 3.6.
+Statut : noyau relationnel implémenté dans la migration `20261127120000_create_core_schema.sql`, parcours initiaux dans `20261127123000_create_routes_schema.sql`, invariants du socle dans `20261127124000_renforcer_integrite_noyau.sql` et structures métier dans `20261127125000_create_business_schema.sql`. Les RPC, déclencheurs métier et politiques RLS ont ensuite été intégrés dans main ; les migrations successives priment sur le dictionnaire initial. Source : Test technique Afric’Éduc, sujet B, sections 2.2, 2.4, 3.2 à 3.6.
 
 ## 1. Choix de conception
 
@@ -133,3 +133,7 @@ Tests prioritaires :
 ## 7. Points à valider après J2
 
 Ce document est un modèle initial, pas une migration exécutable. Les types SQL précis, les triggers, les fonctions RPC, les politiques RLS, les tests et les scripts de peuplement restent à implémenter. La faisabilité du badge numérique, de Supabase local hors Internet et du déclenchement automatique sera vérifiée sur la machine de démonstration. Les compromis (compte mono-établissement, badge interactif, fenêtres sans passage à minuit) doivent figurer dans DECISIONS.md.
+
+## 8. Évolutions de raccordement frontend
+
+PR 54 ajoute les projections parent minimales `parent_enfants` et `parent_passages_detail` : identités métier nécessaires, filtre des liens actifs et de la session, sans exposition des tables internes. PR 56 ajoute `sessionExpiresAt` à la préparation agent afin de borner le cache hors réseau. Les migrations de cycle des badges, inscriptions, invitations, appartenances multi-écoles, références d'horloge, portraits versionnés, outbox et synthèses/budgets complètent le schéma initial. Les migrations SQL et assertions pgTAP sont la référence effective, pas les diagrammes historiques. L'agent ne reçoit pas les données parentales et le rôle est vérifié côté serveur. Les preuves HTTP et sur appareil restent distinctes de pgTAP.

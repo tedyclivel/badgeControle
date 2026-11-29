@@ -8,7 +8,7 @@ Ce journal est tenu au fil du travail. Il décrit les usages réels et distingue
 |---|---|
 | ChatGPT | Analyse du sujet, comparaison des technologies, conception fonctionnelle et architecturale, proposition de modèle de données, stratégie Git, préparation de configurations CI et de tests initiaux, assistance au diagnostic d’erreurs, rédaction de la documentation. |
 
-L’API OpenAI est retenue pour les synthèses du produit, mais son intégration n’est pas encore déclarée opérationnelle. Les outils IA de production vidéo ne sont pas encore utilisés ; ils seront renseignés avec leur usage réel après la réalisation de la capsule.
+À J2, l’API OpenAI était retenue pour les synthèses sans intégration attestée. Le code fournisseur et le repli déterministe ont depuis été intégrés ; aucun appel réel au fournisseur n’est attesté. Les outils IA de production vidéo ne sont pas encore utilisés ; ils seront renseignés avec leur usage réel après la réalisation de la capsule.
 
 ## Entrées de journal — 25 novembre 2026 (J2)
 
@@ -84,3 +84,21 @@ Corrections réelles supplémentaires : la génération QR extraite avait perdu 
 L'assistant ne revendique ni appel OpenAI réel, ni lecture caméra, ni coupure réelle, ni vidéo, ni protection anti-photographie avant premier usage. La recette HTTP locale et l'audit heuristique Git sont ajoutés dans le lot final et doivent être exécutés/observés. Ne pas présenter un test SQL comme une démonstration caméra.
 
 - Le candidat a rejeté la saisie d'un défi au portail en raison du débit nécessaire, puis validé la comparaison humaine avec un portrait (un scan et une confirmation). ChatGPT a proposé et codé le backend PR 49 ; les essais sur appareil restent à réaliser. Aucune photo réelle ni reconnaissance faciale automatisée.
+
+## Réalisation frontend — 28–29 novembre 2026
+
+Outil utilisé : ChatGPT, avec accès aux fichiers de référence et au dépôt GitHub. Le candidat a demandé le développement du frontend sur la base du plan Word/Markdown v1.1, puis la mise à jour de tous les Markdown. L'assistant a écrit les modifications et tests, créé les branches et PR et consulté les résultats CI. Le candidat a précédemment autorisé les fusions après CI verte. La revue et l'explication du code par le candidat restent nécessaires.
+
+| Lot | Contribution de l'IA | Contrôle réel |
+|---|---|---|
+| F0 — PR 50 | Routes publiques, Auth, inscription et invitation | Run 46202981725 : trois jobs verts, fusion effectuée |
+| F1 — PR 51 | Gestion scolaire, CSV, activation, portraits et synthèses | Run 46203162246 : trois jobs verts, fusion effectuée |
+| F2 — PR 52 | Badge élève, cache de fenêtres signées, expiration | Run 46203298046 : trois jobs verts, fusion effectuée |
+| F3 — PR 53 | Scanner, file isolée, portrait chiffré, contrôle manuel, lots de 100 | Run 46203612202 : trois jobs verts, fusion effectuée |
+| F4 — PR 54 et 55 | Vues minimales parent et historique responsive | Runs 46203695045 et 46203790104 : trois jobs verts chacun, fusions effectuées |
+| F6 — PR 56 | Limite de session dans la préparation serveur | Run 46204031065 : trois jobs verts, fusion effectuée |
+| F6 — PR 57 | Session locale, reprise, chargement du portrait, historique sélectionné et indicateurs | Run 46204623304 : trois jobs verts, fusion effectuée ; aucune validation sur appareil revendiquée |
+
+Corrections et refus réellement exprimés : le candidat a validé les dix décisions frontend puis a demandé explicitement que les écrans ne montrent que des informations utiles au rôle, qu'Agent et Parent soient réellement améliorés et qu'aucune bordure colorée ne soit utilisée. Cette exigence a conduit à réécrire les interfaces plutôt qu'à conserver les écrans de démonstration. Le choix antérieur de saisie d'un défi au portail a été écarté pour préserver la fluidité ; la distribution du badge par le parent a aussi été rejetée en faveur de l'école. En relecture, l'assistant a séparé la vérification du QR de sa consommation avant confirmation visuelle, ajouté la borne d'expiration Auth et protégé l'historique parent contre un résultat correspondant à une sélection antérieure. Ces corrections ne constituent pas une observation de tests physiques.
+
+Le clonage depuis l'environnement de l'assistant n'a pas été possible (résolution DNS GitHub) ; les résultats observés proviennent de GitHub Actions et de la lecture du code. Aucun test caméra réel, coupure réseau physique, exécution complète de la recette navigateur, appel OpenAI payant ou vidéo produite n'est revendiqué. Les scripts de recette ajoutés sont à exécuter. Renseigner dans ce journal les outils réellement employés pour la capsule, les liens et les corrections humaines après réalisation.
