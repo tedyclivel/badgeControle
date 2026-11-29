@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(27);
+select plan(30);
 -- Sessions synthétiques uniquement dans cette transaction de test.
 insert into auth.sessions(id,user_id,created_at,updated_at)
   select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -33,6 +33,12 @@ select is((select count(*) from public.time_windows where itinerary_id=current_s
 select is(public.desactiver_itineraire(current_setting('test.itinerary')::uuid),true,'Itinéraire désactivable');
 select throws_ok($q$select public.configurer_itineraire((select id from public.students where school_reference='IMPORT-A'),'2026-11-30',null,
  jsonb_build_array(jsonb_build_object('pointId',current_setting('test.point'),'start','15:00','end','16:00','weekdays',jsonb_build_array(1)),jsonb_build_object('pointId',current_setting('test.point'),'start','07:00','end','08:00','weekdays',jsonb_build_array(1))))$q$,'22023','Ordre chronologique des fenêtres invalide','Fenêtres inversées refusées');
+select set_config('test.exit',public.creer_point_controle('Sortie test','EXIT')::text,true);
+select throws_ok($q$select public.configurer_itineraire((select id from public.students where school_reference='IMPORT-A'),'2026-11-30',null,
+ jsonb_build_array(jsonb_build_object('pointId',current_setting('test.point'),'start','07:00','end','08:00','weekdays',jsonb_build_array(1)),jsonb_build_object('pointId',current_setting('test.exit'),'start','07:30','end','08:30','weekdays',jsonb_build_array(1))))$q$,'22023','Chevauchement des fenêtres de contrôle','Chevauchement entre points différents refusé');
+select lives_ok($q$select public.configurer_itineraire((select id from public.students where school_reference='IMPORT-A'),'2026-11-30',null,
+ jsonb_build_array(jsonb_build_object('pointId',current_setting('test.point'),'start','07:00','end','08:00','weekdays',jsonb_build_array(1)),jsonb_build_object('pointId',current_setting('test.exit'),'start','08:00','end','09:00','weekdays',jsonb_build_array(1))))$q$,'Fenêtres consécutives autorisées');
+select is((select count(*) from public.historique_affectations((select id from public.students where school_reference='IMPORT-A'),0)),1::bigint,'Historique du changement de classe conservé');
 select lives_ok($q$select public.creer_exception(null,'2026-12-25','HOLIDAY')$q$,'Exception école entière');
 select lives_ok($q$select public.configurer_plafond_notifications(4)$q$,'Plafond configurable');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
