@@ -125,7 +125,13 @@ try{
       await rpc(token,'creer_eleve',{p_reference:'NAV-XSS',p_nom:payload,p_classe:cls});
       await page.reload();
       await page.locator('.rd').first().waitFor();
+      await page.setViewportSize({width:1440,height:900});
+      await page.getByRole('navigation',{name:'Navigation Responsable'}).getByRole('button',{name:/Classes/}).click();
+      const liste=page.locator('article').filter({has:page.getByRole('heading',{name:'Élèves inscrits',exact:true})});
+      await liste.getByText(payload,{exact:false}).waitFor();
+      assert.equal(await liste.locator('img[src="x"]').count(),0,'La charge doit rester du texte');
       assert.equal(await page.evaluate(()=>window.__passageXss),undefined,'Aucun script injecté exécuté');
+      console.log('OK XSS : charge réellement affichée comme texte dans la liste des élèves');
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
       const studentContext=await browser.newContext();
       try{
