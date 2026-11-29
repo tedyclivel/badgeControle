@@ -45,8 +45,8 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
     }catch(cause){
       const code=typeof cause==='object'&&cause!==null&&'code' in cause?String(cause.code):''
       if(phase==='metier')setErreur(mode==='inscription'?'Création de l’établissement non terminée. Connectez-vous si nécessaire puis reprenez le formulaire. Si le compte est déjà rattaché, utilisez son espace.':'Invitation non utilisable. Vérifiez le code et le compte connecté.')
+      else if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit'||(typeof cause==='object'&&cause!==null&&'status' in cause&&cause.status===429))setErreur('Trop de tentatives. Attendez avant de réessayer.')
       else if(mode==='connexion')setErreur('Connexion impossible. Vérifiez vos identifiants, confirmez votre adresse si nécessaire ou réessayez plus tard.')
-      else if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit')setErreur('Trop de tentatives. Attendez avant de réessayer.')
       else if(inscriptionMode(mode))setErreur('Inscription non terminée. Si vous avez déjà un compte, connectez-vous puis revenez à ce formulaire. Vérifiez aussi votre boîte de réception.')
       else setErreur('Impossible de terminer cette opération. Vérifiez votre connexion ou demandez un nouveau lien.')
     }
