@@ -128,8 +128,7 @@ jobs:
           NODE
       - name: Auth HTTP security tests (isolated quota, last)
         run: |
-          docker inspect supabase_auth_badgeControle --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^GOTRUE_RATE_LIMIT_(SIGN_IN_SIGN_UP|TOKEN_REFRESH|VERIFY)=[0-9]+
-          node --input-type=module <<'NODE'
+          docker inspect supabase_auth_badgeControle --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^GOTRUE_RATE_LIMIT_(SIGN_IN_SIGN_UP|TOKEN_REFRESH|VERIFY)=[0-9]+          node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
           import {spawnSync} from 'node:child_process';
           const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-auth-status.json','utf8'));
@@ -145,8 +144,7 @@ jobs:
           if-no-files-found: ignore
       - name: Stop Supabase
         if: always()
-        run: npx supabase stop
- || true
+        run: npx supabase stop || true
           npx supabase status -o json > "$RUNNER_TEMP/passage-auth-status.json"
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
