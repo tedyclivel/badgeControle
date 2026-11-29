@@ -7,3 +7,8 @@ Le premier contrôle accepté consomme le QR en transaction. Une tentative ident
 **Limite critique S3 : une photographie prise avant le premier contrôle peut être présentée en premier. La rotation, la signature serveur et l'usage unique ne constituent pas une preuve de possession de l'appareil.** Deux terminaux isolés peuvent accepter provisoirement le même QR. Ne pas présenter le refus du rejeu après consommation comme une protection anti-photographie complète. La comparaison humaine indépendante a été retenue ; elle est intégrée dans l'interface mais reste à démontrer. Voir DECISIONS.md et CYCLE_BADGES.md.
 
 Décision validée : [contrôle visuel humain à scan unique](CONTROLE_VISUEL.md). Confirmation obligatoire après activation de l'école ; aucun traitement biométrique. PR 51/53 : portrait importé et contrôle visuel en un scan, consommation locale après confirmation ; PR 57 : confirmation bloquée si portrait non chargé. Démonstration S3 encore nécessaire.
+
+
+## Fermeture et nouvelle activation
+
+L'écriture et la lecture du lot signé sont désormais atomiques sous verrou du badge. L'accès élève est revérifié dans la même transaction. La fermeture révoque son jeton et annule les QR encore préparés ; un ancien jeton ne peut pas fermer une nouvelle session. Un code annulé reste dans l'historique mais ne bloque plus un nouveau code pour le même créneau ; un code consommé reste unique par badge et créneau. Les appareils isolés peuvent encore afficher des confirmations provisoires avant d'apprendre une révocation : le serveur arbitre à la reprise. Aucun contrôle humain réel n'est attesté par les fixtures.

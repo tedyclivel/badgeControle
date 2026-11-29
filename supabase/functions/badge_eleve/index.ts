@@ -27,6 +27,6 @@ Deno.serve(async(req)=>{
     if(error||!badge)return json({erreur:'Accès badge indisponible'},403);
     const signingKey=Deno.env.get('CLE_PRIVEE_QR_JWK');
     if(!signingKey)return json({erreur:'Badge temporairement indisponible'},503);
-    return json(await genererCodesQr(db,badge,count,JSON.parse(signingKey) as JsonWebKey));
-  }catch{return json({erreur:'Badge temporairement indisponible'},500);}
+    return json(await genererCodesQr(db,badge,count,JSON.parse(signingKey) as JsonWebKey,v.token));
+  }catch(cause){if(cause&&typeof cause==='object'&&'code' in cause&&cause.code==='42501')return json({erreur:'Accès badge indisponible'},403);return json({erreur:'Badge temporairement indisponible'},500);}
 });

@@ -2,7 +2,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { extraireClePublique,importerClePrivee,signerDonneesCodeQr,type DonneesCodeQr } from './cryptographie_qr.ts';
 const dureeCodeQrMillisecondes=5*60*1000;
 const etatsQr=new Map([['PREPARED','PREPARE'],['CONSUMED','CONSOMME'],['CANCELLED','ANNULE']]);
-export async function genererCodesQr(clientServeur:SupabaseClient,badge:{id:string;school_id:string},quantite:number,clePriveeJwk:JsonWebKey){
+export async function genererCodesQr(clientServeur:SupabaseClient,badge:{id:string;school_id:string},quantite:number,clePriveeJwk:JsonWebKey,tokenEleve?:string){
     const clePrivee = await importerClePrivee(clePriveeJwk);
     const debutPremierCode = Math.floor(Date.now() / dureeCodeQrMillisecondes) * dureeCodeQrMillisecondes;
     const codes = await Promise.all(Array.from({ length: quantite }, async (_, index) => {
@@ -30,19 +30,13 @@ export async function genererCodesQr(clientServeur:SupabaseClient,badge:{id:stri
       };
     }));
 
-    const { error: erreurInsertion } = await clientServeur
-      .from('qr_codes')
-      .upsert(codes, { onConflict: 'badge_id,sequence_number', ignoreDuplicates: true });
-    if (erreurInsertion) throw erreurInsertion;
-
-    const numerosSequences = codes.map((code) => code.sequence_number);
-    const { data: codesEnregistres, error: erreurLecture } = await clientServeur
-      .from('qr_codes')
-      .select('id, donnees_signees:signed_payload, signature_base64, valable_depuis:valid_from, valable_jusqu_a:valid_until, status')
-      .eq('badge_id', badge.id)
-      .in('sequence_number', numerosSequences)
-      .order('sequence_number');
-    if (erreurLecture) throw erreurLecture;
+    // Réévaluer l'accès élève sous verrou lors de l'insertion ET lecture du lot.
+    const {data,error}=await clientServeur.rpc('enregistrer_lot_qr',{
+      p_badge:badge.id,p_school:badge.school_id,p_codes:codes,p_token:tokenEleve??null
+    });
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==quantite)throw Error('Lot QR incomplet');
+    const codesEnregistres=data as Array<{id:string;donnees_signees:DonneesCodeQr;signature_base64:string;valable_depuis:string;valable_jusqu_a:string;status:string}>;
 
     return {
       algorithme: 'ECDSA P-256 SHA-256',
