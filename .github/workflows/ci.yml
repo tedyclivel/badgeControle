@@ -43,7 +43,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
+        run: node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -128,7 +128,7 @@ jobs:
           NODE
       - name: Auth HTTP security tests (isolated quota, last)
         run: |
-          docker inspect supabase_auth_badgeControle --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^GOTRUE_RATE_LIMIT_(SIGN_IN_SIGN_UP|TOKEN_REFRESH|VERIFY)=[0-9]+$' || true
+          docker inspect supabase_auth_badgeControle --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^GOTRUE_RATE_LIMIT_[A-Z_]+=[0-9]+$' || true
           npx supabase status -o json > "$RUNNER_TEMP/passage-auth-status.json"
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
