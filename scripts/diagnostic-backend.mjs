@@ -22,8 +22,8 @@ try{
   const own=await request('/rest/v1/parent_enfants?select=id&id=eq.'+demo.studentA,{token:parentA});
   const other=await request('/rest/v1/parent_enfants?select=id&id=eq.'+demo.studentB,{token:parentA});
   assert.equal(own.data.length,1);assert.deepEqual(other.data,[]);
-  const forbidden=await request('/rest/v1/rpc/creer_classe',{token:agent,body:{p_nom:'Interdit'},allowError:true});
-  assert(!forbidden.ok,'Agent autorisé à créer une classe');
+  const agentAnomalies=await request('/rest/v1/anomalies?select=id&limit=1',{token:agent,allowError:true});
+  assert(!agentAnomalies.ok||Array.isArray(agentAnomalies.data)&&agentAnomalies.data.length===0,'Agent autorisé à lire les anomalies');
   console.log('OK : isolation parent et rôles.');
   const invalid=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',token:'0'.repeat(64)},allowError:true});
   assert.equal(invalid.status,403,'Le badge élève doit atteindre son contrôle de jeton opaque');
@@ -60,6 +60,8 @@ try{
     assert.equal(await rpc(owner,'creer_etablissement',schoolArgs),school);
     const {data:ownProfile}=await request('/rest/v1/profiles?select=role,school_id',{token:owner});
     assert.equal(ownProfile.filter(p=>p.role==='MANAGER'&&p.school_id===school).length,1);
+    const forbidden=await request('/rest/v1/rpc/creer_classe',{token:agent,body:{p_nom:'Interdit'},allowError:true});
+    assert(!forbidden.ok,'Agent autorisé à créer une classe');
     const cls=await rpc(owner,'creer_classe',{p_nom:'Classe recette'});
     const student=await rpc(owner,'creer_eleve',{p_reference:'TEST-1',p_nom:'Élève fictif',p_classe:cls});
     await rpc(owner,'creer_point_controle',{p_label:'Entrée recette',p_type:'ENTRY'});
@@ -76,6 +78,15 @@ try{
     assert.equal((await edge(null,'badge_eleve',{action:'FERMER',token:activation.sessionToken})).ferme,true);
     const revoked=await request('/functions/v1/badge_eleve',{body:{action:'BADGE',token:activation.sessionToken},allowError:true});
     assert.equal(revoked.status,403);
+    const afterClose=await request('/rest/v1/qr_codes?select=id,status&id=in.('+badge.codes.map(c=>c.id).join(',')+')',{token:owner});
+    assert.equal(afterClose.data.length,2);assert(afterClose.data.every(c=>c.status==='CANCELLED'));
+    const second=await rpc(owner,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
+    const activatedAgain=await edge(null,'badge_eleve',{action:'ACTIVER',token:second[0].activation_token});
+    const fresh=await edge(null,'badge_eleve',{action:'BADGE',token:activatedAgain.sessionToken,quantite:2});
+    assert(fresh.codes.every(c=>c.etat==='PREPARE'&&!badge.codes.some(old=>old.id===c.id)));
+    await edge(null,'badge_eleve',{action:'FERMER',token:activation.sessionToken});
+    assert.equal((await edge(null,'badge_eleve',{action:'BADGE',token:activatedAgain.sessionToken,quantite:2})).codes.length,2);
+    await edge(null,'badge_eleve',{action:'FERMER',token:activatedAgain.sessionToken});
     const notifications=await edge(owner,'simuler_notifications',{limite:20});assert.equal(notifications.traites,0);
     const summary=await edge(owner,'generer_synthese',{classId:cls,day:'2026-11-27'});
     assert.equal(summary.facts.enrolledStudents,1);assert.equal(summary.facts.acceptedPassages,0);
