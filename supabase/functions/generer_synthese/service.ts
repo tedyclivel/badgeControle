@@ -14,9 +14,11 @@ export async function choisirFormulations(faits:FaitsSynthese,fournisseur:Fourni
       try{await journal.terminer(id,{...maximum,status:'PROVIDER_ERROR_USAGE_ESTIMATED'});}catch{/* STARTED reste conservé */}
       return {choices:null,reason:'PROVIDER_ERROR'};
     }
-    const choix=lireChoix(r.sortie);
-    try{await journal.terminer(id,{input:r.input,output:r.output,cost:cout(r.input,r.output,tarifs),status:(choix?'VALID':'INVALID_OUTPUT')+(r.usageEstime?'_USAGE_ESTIMATED':'')});}
+    const horsBudget=!Number.isSafeInteger(r.input)||!Number.isSafeInteger(r.output)||r.input<0||r.output<0||r.input>MAX_INPUT_ESTIMATE||r.output>MAX_OUTPUT;
+    const choix=horsBudget?null:lireChoix(r.sortie);
+    try{await journal.terminer(id,{input:r.input,output:r.output,cost:cout(r.input,r.output,tarifs),status:(horsBudget?'USAGE_LIMIT_EXCEEDED':choix?'VALID':'INVALID_OUTPUT')+(r.usageEstime?'_USAGE_ESTIMATED':'')});}
     catch{return {choices:null,reason:'JOURNAL_UNAVAILABLE'};}
+    if(horsBudget)return {choices:null,reason:'USAGE_LIMIT_EXCEEDED'};
     if(choix)return {choices:choix,reason:null};
   }
   return {choices:null,reason:'INVALID_OUTPUT_AFTER_RETRY'};
