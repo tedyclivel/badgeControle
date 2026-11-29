@@ -1,7 +1,7 @@
 import { useState,useRef,type FormEvent } from 'react'
 import { Link,useNavigate } from 'react-router-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import {ouvrirSession} from './sessionLocale'
+import {ouvrirSession,reprendreDeconnexion} from './sessionLocale'
 
 export function Accueil(){
   return <div className="public-page">{sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}<h1>Bienvenue sur Passage</h1><p>Le suivi des passages scolaires, pour chaque établissement et chaque famille.</p><nav className="public-links" aria-label="Accès à Passage">
@@ -22,6 +22,7 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
     let phase:'auth'|'metier'='auth'
     try{
       if(mode==='connexion'){
+        await reprendreDeconnexion(db)
         const {data,error}=await db.auth.signInWithPassword({email,password});if(error||!data.session)throw error??Error('session');ouvrirSession(data.session);navigate('/espace',{replace:true});return
       }
       if(mode==='oubli'){
@@ -33,6 +34,7 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
         const {error}=await db.auth.updateUser({password});if(error)throw error;navigate('/espace',{replace:true});return
       }
       if(!connecte){
+        await reprendreDeconnexion(db)
         const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/'+mode}});if(error)throw error
         if(!data.session){setMessage('Confirmez votre adresse e-mail, puis revenez ici pour terminer votre inscription. Si vous avez déjà un compte, connectez-vous.');return}
         ouvrirSession(data.session)
