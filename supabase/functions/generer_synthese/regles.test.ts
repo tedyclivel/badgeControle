@@ -36,3 +36,17 @@ Deno.test('aucun appel sans journal préalable',async()=>{
     {commencer:()=>Promise.reject(new Error('panne journal')),terminer:()=>Promise.resolve()},{input:1,output:2});
   assertEquals(calls,0);assertEquals(r.reason,'JOURNAL_UNAVAILABLE');
 });
+
+Deno.test('dépassement de consommation : journal réel et aucun réessai',async()=>{
+  let calls=0;const states:string[]=[];const costs:number[]=[];
+  const r=await choisirFormulations(facts,{appeler:()=>{calls++;return Promise.resolve({sortie,input:8193,output:10,usageEstime:false});}},
+    {commencer:a=>Promise.resolve(String(a)),terminer:(_id,r)=>{states.push(r.status);costs.push(r.cost);return Promise.resolve();}},{input:1,output:2});
+  assertEquals(calls,1);assertEquals(r,{choices:null,reason:'USAGE_LIMIT_EXCEEDED'});
+  assertEquals(states,['USAGE_LIMIT_EXCEEDED']);assertEquals(costs,[0.008213]);
+});
+Deno.test('journal de résultat indisponible : aucun réessai payant',async()=>{
+  let calls=0;
+  const r=await choisirFormulations(facts,{appeler:()=>{calls++;return Promise.resolve({sortie:null,input:10,output:10,usageEstime:false});}},
+    {commencer:a=>Promise.resolve(String(a)),terminer:()=>Promise.reject(new Error('journal indisponible'))},{input:1,output:2});
+  assertEquals(calls,1);assertEquals(r.reason,'JOURNAL_UNAVAILABLE');
+});
