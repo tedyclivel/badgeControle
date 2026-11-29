@@ -1,4 +1,4 @@
-import { useState,type FormEvent } from 'react'
+import { useState,useRef,type FormEvent } from 'react'
 import { Link,useNavigate } from 'react-router-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {ouvrirSession} from './sessionLocale'
@@ -15,8 +15,9 @@ const inscriptionMode=(mode:string)=>mode==='inscription'||mode==='invitation'
 export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexion'|'inscription'|'invitation'|'oubli'|'nouveau';connecte:boolean}){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[erreur,setErreur]=useState('')
   const navigate=useNavigate()
+  const soumissionEnCours=useRef(false)
   async function submit(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();setBusy(true);setErreur('');setMessage('')
+    e.preventDefault();if(soumissionEnCours.current)return;soumissionEnCours.current=true;setBusy(true);setErreur('');setMessage('')
     const f=new FormData(e.currentTarget),email=String(f.get('email')??'').trim(),password=String(f.get('password')??'')
     let phase:'auth'|'metier'='auth'
     try{
@@ -50,7 +51,7 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
       else if(inscriptionMode(mode))setErreur('Inscription non terminée. Si vous avez déjà un compte, connectez-vous puis revenez à ce formulaire. Vérifiez aussi votre boîte de réception.')
       else setErreur('Impossible de terminer cette opération. Vérifiez votre connexion ou demandez un nouveau lien.')
     }
-    finally{setBusy(false)}
+    finally{soumissionEnCours.current=false;setBusy(false)}
   }
   const inscription=mode==='inscription'||mode==='invitation'
   return <div className="public-page"><Link to="/">Retour à l’accueil</Link><h1>{{connexion:'Connexion',inscription:'Créer votre établissement',invitation:'Accepter une invitation',oubli:'Mot de passe oublié',nouveau:'Nouveau mot de passe'}[mode]}</h1>
