@@ -2,6 +2,10 @@
 
 Chaque choix distingue l'implémentation de sa validation réelle. Référence : sujet B Afric’Éduc, sections 2.1–2.4, 3.6 et 4.
 
+## Origine et arbitrage des décisions
+
+Les choix structurants ont été discutés entre le candidat et ChatGPT. Le candidat a imposé Clean Architecture/SOLID, proposé Supabase comme alternative au backend initial, écarté l'administration centrale obligatoire et la distribution du badge par le parent, refusé le défi interactif au portail, validé le contrôle visuel humain et les dix décisions frontend. ChatGPT a contribué à la comparaison technique, aux propositions de conception et à leur implémentation. Le [journal IA](JOURNAL-IA.md) détaille les contributions et corrections réelles ; ces validations de conception ne constituent pas une preuve d'écriture personnelle de chaque module.
+
 ## ADR-001 — PWA et backend modulaire
 - Retenu : React/TypeScript/Vite, Supabase local/PostgreSQL/Auth/RLS, Edge Functions Deno, ports/adaptateurs ciblés.
 - Écarté : migration Flutter, microservices, backend Express/Prisma développé de zéro.
@@ -37,7 +41,7 @@ Chaque choix distingue l'implémentation de sa validation réelle. Référence :
 ## ADR-007 — Détection automatique
 - Retenu : pg_cron chaque minute, fuseau par école, fenêtres et jours applicables, exceptions, déduplication et historique de résolution d'une absence quand un passage valide tardivement synchronisé la justifie. Cinquième anomalie : UNRELIABLE_CLOCK ; rejeu QR distinct également tracé.
 - Écarté : déclenchement à l'ouverture de l'écran, absence considérée résolue par un passage hors fenêtre.
-- Raison : une absence d'événement doit être détectée sans utilisateur. Tâche enregistrée et fonctions testées en SQL ; exécution autonome réelle à démontrer.
+- Raison : une absence d'événement doit être détectée sans utilisateur. Tâche et fonctions testées en SQL ; exécution autonome sur deux cycles validée en CI avec Supabase local, sans RPC de déclenchement. Démonstration filmée restante.
 
 ## ADR-008 — Notifications découplées
 - Retenu : outbox, port fournisseur simulé, réservation atomique du plafond par élève et journée locale d'émission, messages et rectifications distincts, destinataires actifs et liés.
@@ -52,8 +56,8 @@ Chaque choix distingue l'implémentation de sa validation réelle. Référence :
 ## ADR-010 — Sessions, Git et preuves
 - Retenu : Auth JWT 15 min et session existante/24 h, RLS et RPC, GitHub Flow, commits ciblés, CI et fusion après tests, données fictives, contrôle des motifs de secrets.
 - Écarté : contrôle client seul, accès d'un JWT résiduel après suppression de session, commit unique, fusion d'un lot rouge, production non demandée.
-- Raison : sécurité et traçabilité. Le contrôle de secrets n'est pas exhaustif ; logout HTTP, CSP/XSS, tests sur appareil et vidéos restent à réaliser. Le candidat doit pouvoir expliquer chaque partie du code.
+- Raison : sécurité et traçabilité. Le contrôle de secrets n'est pas exhaustif ; logout HTTP vérifié en CI ; CSP/XSS, tests sur appareil et vidéos restent à réaliser. Le candidat doit pouvoir expliquer chaque partie du code.
 
 ### Précisions UI/UX intégrées aux ADR 001, 002, 003, 004, 005, 009 et 010
 
-Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ; navigation Responsable horizontale ; indicateurs de passages (pas une présence scolaire) ; scan continu avec comparaison humaine ; sélection explicite du point ; contrôle manuel uniquement en ligne ; activation individuelle distribuée par l'école ; QR préchargés pour l'élève ; parent multi-écoles ; proposition PWA Agent/Élève. Écartés : interfaces génériques, cartes décoratives en excès, bordures colorées, exposition d'identifiants, JSON, clés ou erreurs internes. Raison : flux rapides, confidentialité, ergonomie professionnelle et lisibilité sur petits écrans. Les libellés d'invitation/activation nécessaires à la remise des accès et le QR lui-même restent des exceptions métier. Les contrôles responsive (320 à 1440 px, portrait/paysage), focus et absence de bordures colorées sont des critères de recette, pas une preuve acquise.
+Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ; navigation Responsable horizontale ; indicateurs de passages (pas une présence scolaire) ; scan continu avec comparaison humaine ; sélection explicite du point ; contrôle manuel uniquement en ligne ; activation individuelle distribuée par l'école ; QR préchargés pour l'élève ; parent multi-écoles ; proposition PWA Agent/Élève. Écartés : interfaces génériques, cartes décoratives en excès, bordures colorées, exposition d'identifiants, JSON, clés ou erreurs internes. Raison : flux rapides, confidentialité, ergonomie professionnelle et lisibilité sur petits écrans. Les libellés d'invitation/activation nécessaires à la remise des accès et le QR lui-même restent des exceptions métier. Les contrôles responsive (320 à 1440 px, portrait/paysage), focus et absence de bordures colorées ont été contrôlés automatiquement pour le débordement et les bordures fortement chromatiques sur sept tailles/orientations ; focus et appréciation visuelle restent à examiner.

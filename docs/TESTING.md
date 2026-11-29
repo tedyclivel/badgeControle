@@ -96,9 +96,9 @@ Relever les résultats réels de chaque suite et les éventuels scénarios non c
 | 56 | 46204031065 | 3 jobs verts |
 | 57 | 46204623304 | 3 jobs verts |
 
-Toutes ces PR sont fusionnées. Vitest couvre notamment CSV, badge et 205 événements en lots ; pgTAP couvre les projections parent et la borne de session. Deno vérifie les règles IA et les entrées Edge ; le script d'audit de secrets est heuristique. Les logs des jobs sont consultables dans [Actions](https://github.com/tedyclivel/badgeControle/actions). Aucun test navigateur réel n'a été exécuté par l'assistant. Les sept scénarios et contrôles responsive sont décrits dans DEMONSTRATION.md et SUIVI_FRONTEND.md. Ne pas présenter les résultats historiques comme le total actuel.
+Toutes ces PR sont fusionnées. Vitest couvre notamment CSV, badge et 205 événements en lots ; pgTAP couvre les projections parent et la borne de session. Deno vérifie les règles IA et les entrées Edge ; le script d'audit de secrets est heuristique. Les logs des jobs sont consultables dans [Actions](https://github.com/tedyclivel/badgeControle/actions). À ce stade historique, aucun test navigateur n'avait été exécuté ; voir la validation PR 61 ci-dessous. Les sept scénarios et contrôles responsive sont décrits dans DEMONSTRATION.md et SUIVI_FRONTEND.md. Ne pas présenter les résultats historiques comme le total actuel.
 
-## Recette navigateur reproductible (non exécutée par l'assistant)
+## Recette navigateur reproductible (exécutée ensuite en CI)
 
 Sur un poste avec Supabase local et Vite démarrés, seed fictif uniquement :
 
@@ -109,7 +109,7 @@ npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1
 node scripts/recette-frontend.mjs
 ```
 
-Le script teste les routes, les comptes fictifs, les listes parent, un identifiant inexistant, le débordement horizontal et les bordures fortement chromatiques sur sept tailles/orientations. Il enregistre des captures dans /tmp/passage-recette (modifiable via PASSAGE_SCREENSHOTS). Les captures doivent être relues ; les bordures faiblement teintées, le focus et les états interactifs demandent encore une vérification manuelle. Ne pas confondre ce test de navigation avec la recette caméra, le test IDOR d'un vrai enfant étranger, la vérification des API directes ou la preuve S1–S7. Ne pas versionner les captures. Aucun résultat de ce script n'est revendiqué.
+Le script teste les routes, les comptes fictifs, les listes parent, un identifiant inexistant, le débordement horizontal et les bordures fortement chromatiques sur sept tailles/orientations. Il enregistre des captures dans /tmp/passage-recette (modifiable via PASSAGE_SCREENSHOTS). Les captures doivent être relues ; les bordures faiblement teintées, le focus et les états interactifs demandent encore une vérification manuelle. Ne pas confondre ce test de navigation avec la recette caméra, le test IDOR d'un vrai enfant étranger, la vérification des API directes ou la preuve S1–S7. Ne pas versionner les captures. Les résultats automatisés du script sont consignés ci-dessous ; aucune exécution sur le poste du candidat n'est déduite de la CI.
 
 
 ## Correctif d’intégration locale
@@ -122,9 +122,13 @@ Diagnostic local, sans modification des données métier (création/fermeture de
 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs
 ```
 
-Recettes d’écriture uniquement sur base fictive jetable : `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs --write`, puis `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/smoke-backend.mjs --template`. La recette HTTP utilise GoTrue, Mailpit et les fonctions réelles ; les JPEG artificiels testent uniquement transport/stockage et attestations simulées, jamais la comparaison humaine. La CI contient ces contrôles, leurs résultats doivent être consultés. Caméra, coupure réseau physique, cron réel, appel OpenAI et recette navigateur complète restent à éprouver.
+Recettes d’écriture uniquement sur base fictive jetable : `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs --write`, puis `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/smoke-backend.mjs --template`. La recette HTTP utilise GoTrue, Mailpit et les fonctions réelles ; les JPEG artificiels testent uniquement transport/stockage et attestations simulées, jamais la comparaison humaine. Ces contrôles sont passés en CI PR 61. Caméra, coupure physique, appel OpenAI réel et revue manuelle des captures restent à éprouver.
 
 
 ## Recette navigateur et planificateur réel
 
 Le job Database inclut désormais la recette HTTP et Chromium sur données fictives (sept tailles/orientations, comptes, isolation parent, inscription via Mailpit après déconnexion, affichage du QR et fermeture). Il archive les captures à relire ; la recette HTTP attend aussi deux cycles réels de pg_cron et vérifie l'anomalie unique et le message simulé, sans RPC de déclenchement. `--write` modifie une base fictive et peut durer plusieurs minutes. `--auth` du script navigateur requiert `PASSAGE_TEST_WRITE=1`, l'URL API et la clé publique locales. Ne jamais exécuter sur une base réelle. Caméra physique, comparaison du visage, coupure réseau physique, tests sur téléphone et appel IA réel restent distincts. Consulter les résultats du commit livré.
+
+## Preuves finales automatisées — PR 61
+
+[CI PR 61](https://github.com/tedyclivel/badgeControle/actions/runs/46262513701) et [CI de main](https://github.com/tedyclivel/badgeControle/actions/runs/46262935501), commit de référence `33a3e10579285d70280b8af93eacac3369bab540` : trois jobs verts. 245 assertions pgTAP (26 fichiers), 42 configurations Chromium, dont les trois résolutions Responsable initialement en échec après correction du menu. L'intégration Auth et Mailpit, la création d'école, l'accès QR et sa fermeture, l'isolation parent et le logout HTTP ont réussi. S1/S2/S5 : vingt événements HTTP simulés, reprise et décalage +2 h ; S4 : deux cycles autonomes de pg_cron, une anomalie et notification simulée ; S6 : accès HTTP à un enfant étranger refusé ; S7 : gabarit sans clé. Contrôle manuel en ligne avec rejeu idempotent également réussi. S3 : refus attesté simulé et rejeu testés, mais pas de photo réelle ni comparaison humaine. Les captures sont des données fictives et restent à relire. Ces résultats ne remplacent pas la démonstration sur les appareils du candidat.

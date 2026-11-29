@@ -20,4 +20,4 @@ npm run test -w apps/web
 npm run build -w apps/web
 ```
 
-Voir [plan frontend v1.1](../../docs/PLAN_FRONTEND_PASSAGE.md), [suivi](../../docs/SUIVI_FRONTEND.md) et [recette](../../docs/TESTING.md). Le test sur appareil et les captures responsive ne sont pas attestés par le build.
+Voir [plan frontend v1.1](../../docs/PLAN_FRONTEND_PASSAGE.md), [suivi](../../docs/SUIVI_FRONTEND.md) et [recette](../../docs/TESTING.md). Le build seul n'atteste pas les essais sur appareil ; les 42 configurations Chromium de la PR 61 sont passées en CI, les captures restent à relire et les tests physiques à réaliser.

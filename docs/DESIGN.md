@@ -152,7 +152,7 @@ Le contrôle des rôles relève du serveur, l’isolation parent-enfant est gara
 | Reproductibilité et tests (2.1, 2.6) | README, TESTING | Clone vierge, seed et CI |
 | Restitution et vidéos (2.5, 4) | ROADMAP | Deux vidéos, démonstration et modification en direct |
 
-La conception est amendable. Les lots backend et frontend ont été fusionnés avec CI verte ; les priorités de recette sont le badge sur appareil, les coupures, le runtime HTTP, le contrôle visuel et l'exécution chronométrée du planificateur. Le planning est disponible dans [ROADMAP.md](ROADMAP.md).
+La conception est amendable. Les lots backend et frontend ont été fusionnés avec CI verte ; les parcours HTTP ciblés et deux cycles autonomes du planificateur ont été validés en CI PR 61. Les priorités restantes sont le badge sur appareil, les coupures physiques et le contrôle visuel réel. Le planning est disponible dans [ROADMAP.md](ROADMAP.md).
 
 ## 9. Exigences d'interface validées
 

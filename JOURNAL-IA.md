@@ -2,6 +2,22 @@
 
 Ce journal est tenu au fil du travail. Il décrit les usages réels et distingue une proposition de l’IA d’un résultat vérifié. Il ne constitue pas une preuve de réalisation des fonctionnalités envisagées.
 
+## Répartition des responsabilités et contributions constatées
+
+Ce projet est développé avec une assistance IA explicite, obligatoire dans le sujet. La contribution ne se réduit pas aux lignes de code : distinguer arbitrage, écriture, diagnostic, exécution des tests et validation. Aucun pourcentage de travail n'a été mesuré.
+
+| Domaine | Contribution du candidat | Assistance de ChatGPT |
+|---|---|---|
+| Architecture | Exigence Clean Architecture/SOLID ; proposition de Supabase comme alternative au backend initial ; validation de la stack | Comparaison des solutions, propositions de structure et de contrats |
+| Organisation | Création et préparation du dépôt, démarches Git/SSH, priorisation du backend avant le frontend, validation des lots et des fusions sous condition de CI verte | Commandes, configuration CI, rédaction des modifications, branches et PR selon les lots |
+| Autonomie des écoles | Refus de l'administrateur central obligatoire ; accès autonome et exigences de cloisonnement | Conception détaillée, écriture des RPC et tests RLS |
+| Badge et contrôle | Refus de la distribution obligatoire par le parent et du défi supplémentaire au portail ; accès élève dédié, recherche nominative sans téléphone, validation du contrôle visuel humain à un scan | Proposition et implémentation des mécanismes d'activation, de signature, de synchronisation et de contrôle |
+| Interface | Validation des dix décisions frontend, exigence d'informations utiles à chaque rôle, amélioration des espaces Agent/Parent et absence de bordures colorées | Implémentation des interfaces et de leurs tests, ajustements responsive |
+| Diagnostic | Signalement de problèmes de connexion/création d'école sur son environnement ; contestation d'une déclaration J2 inexacte | Analyse des journaux et du proxy, corrections Auth et QR, recettes automatisées |
+| Validation | Arbitrages et autorisations de fusion ; essais locaux historiques rapportés ci-dessous | Écriture et observation des tests automatisés ; leurs succès ne sont pas des validations humaines sur appareil |
+
+Les sections chronologiques ci-dessous conservent l'attribution de l'implémentation et les limites de chaque étape. La relecture personnelle du code, les modifications individuelles non documentées et les essais sur appareil ne sont pas présumés.
+
 ## Outils utilisés à ce stade
 
 | Outil | Usage réel à J2 |
@@ -58,9 +74,9 @@ Ce journal est tenu au fil du travail. Il décrit les usages réels et distingue
 
 Renseigner l’outil réellement utilisé, les étapes assistées (script, voix off, sous-titres, montage), les corrections humaines et les liens des deux vidéos. Ne pas inscrire d’usage fictif de CapCut, Descript ou d’un autre service.
 
-## Entrée de livraison — 28 novembre 2026
+## Entrée de livraison — 28 novembre 2026 (historique)
 
-| Sujet | Contribution de l’assistant | Vérification humaine effectuée |
+| Sujet | Contribution de l’assistant | Vérification rapportée (locale ou automatisée selon le cas) |
 |---|---|---|
 | Frontend | Structuration des espaces Responsable, Agent et Parent, puis correction des résidus de fusion du routeur | Lint, Vitest et build Vite/PWA exécutés avec succès. |
 | Hors ligne | Proposition de la file Dexie, de l’acquittement sélectif et de l’adaptateur Edge Function | Tests Vitest de synchronisation exécutés ; pgTAP d’idempotence validé. |
@@ -111,3 +127,9 @@ Le candidat a constaté l’impossibilité de se connecter et de créer une éco
 Une seconde relecture du cycle de badge a relevé que fermer la session élève ne révoquait pas les QR préchargés et qu'une nouvelle activation pouvait rester bloquée par l'unicité d'un créneau annulé. L'assistant a proposé et codé la transaction de génération sous verrou et une unicité partielle préservant les codes consommés, avec tests SQL et HTTP. La revue et les tests physiques restent nécessaires.
 
 Le candidat a demandé de diagnostiquer puis corriger l'ensemble. L'assistant a ajouté la recette Chromium automatisée (dont inscription après déconnexion et QR réellement affiché), et une attente des cycles réels du cron sans appel direct de la fonction de détection. Les captures sont des données fictives. Les preuves physiques restent à produire ; les résultats des nouveaux jobs doivent être consultés.
+
+## Validation d'intégration — 29 novembre, PR 61
+
+Le candidat a demandé la poursuite du diagnostic et des corrections. La recette Chromium a détecté un débordement de la navigation Responsable à 768, 812 et 1024 px. ChatGPT a corrigé le breakpoint et les contraintes de largeur, puis ajouté la vérification de l'ouverture/fermeture du menu (commit `a336ce9`). Les deux CI de branche ont réussi ; la PR a été fusionnée à la demande du candidat après validation. [CI PR 61](https://github.com/tedyclivel/badgeControle/actions/runs/46262513701) et [CI de main](https://github.com/tedyclivel/badgeControle/actions/runs/46262935501) : trois jobs verts ; révision de référence `33a3e10579285d70280b8af93eacac3369bab540`.
+
+Preuves automatisées observées : 245 assertions SQL, 42 configurations navigateur, Auth/Mailpit, activation et fermeture QR, isolation parent, cron autonome sur deux cycles sans doublon, vingt événements HTTP simulés avec reprise et +2 h, contrôle manuel idempotent, repli sans clé, ancien jeton sans accès après logout. Les captures restent à relire. Aucun test caméra, comparaison humaine réelle, coupure physique, appel OpenAI réel ou vidéo n'est attesté. La présente harmonisation documentaire a été rédigée avec ChatGPT à la demande du candidat ; elle ne change pas l'attribution du code.

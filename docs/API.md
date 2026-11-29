@@ -31,4 +31,4 @@ Appelée uniquement par l’Edge Function avec le rôle serveur. Elle vérifie l
 - Parent : projections minimales `parent_enfants`, `parent_passages_detail` et vues autorisées d'anomalies/messages. Le lien et la session sont vérifiés côté serveur, indépendamment du filtre URL.
 - Synthèse : POST `generer_synthese` par classId/day, schoolId facultatif contrôlé. Réponse modèle ou gabarit, demande concurrente 202 ; l'interface ne doit jamais montrer la réponse brute. Voir [SYNTHESE_IA_BACKEND](SYNTHESE_IA_BACKEND.md).
 
-Les identifiants et codes de cette page documentent les contrats, non des données à afficher. Les parcours HTTP complets restent à éprouver.
+Les identifiants et codes de cette page documentent les contrats, non des données à afficher. Les parcours HTTP ciblés de la PR 61 ont réussi ; voir TESTING.md pour le périmètre et les cas non couverts.

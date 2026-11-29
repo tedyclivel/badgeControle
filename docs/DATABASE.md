@@ -132,7 +132,7 @@ Tests prioritaires :
 
 ## 7. Points à valider après J2
 
-Ce document est un modèle initial, pas une migration exécutable. Les types SQL précis, les triggers, les fonctions RPC, les politiques RLS, les tests et les scripts de peuplement restent à implémenter. La faisabilité du badge numérique, de Supabase local hors Internet et du déclenchement automatique sera vérifiée sur la machine de démonstration. Les compromis (compte mono-établissement, badge interactif, fenêtres sans passage à minuit) doivent figurer dans DECISIONS.md.
+Ce document conserve le modèle de conception initial ; le schéma exécutable et ses évolutions sont définis par les migrations SQL, les RPC, les politiques RLS et le seed versionnés. La CI PR 61 a validé 245 assertions SQL et le déclenchement autonome de pg_cron. Les choix ultérieurs (dont parent multi-écoles et contrôle visuel à scan unique) figurent dans DECISIONS.md et priment sur les hypothèses historiques. Le fonctionnement sur la machine de démonstration reste à éprouver.
 
 ## 8. Évolutions de raccordement frontend
 

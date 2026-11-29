@@ -214,4 +214,4 @@ Source principale : Afric’Éduc, *Test technique pratique — Sujet B « Passa
 
 ## Note de raccordement frontend (29 novembre 2026)
 
-Le plan directeur backend historique est conservé comme référence. Les PR 50–57 ont ensuite raccordé les interfaces conformément au [plan frontend v1.1](PLAN_FRONTEND_PASSAGE.md). Le [suivi backend](SUIVI_BACKEND.md) et le [suivi frontend](SUIVI_FRONTEND.md) font foi pour l'état des preuves : CI verte observée, recette runtime/physique, vidéos et remise non attestées.
+Le plan directeur backend historique est conservé comme référence. Les PR 50–57 ont ensuite raccordé les interfaces conformément au [plan frontend v1.1](PLAN_FRONTEND_PASSAGE.md). Le [suivi backend](SUIVI_BACKEND.md) et le [suivi frontend](SUIVI_FRONTEND.md) font foi pour l'état des preuves : CI verte observée ; recette HTTP et cron autonome validés en CI PR 61, preuves sur appareils, vidéos et remise non attestées.
