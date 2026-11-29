@@ -120,6 +120,12 @@ try{
       token=await login(email,password);
       const cls=await rpc(token,'creer_classe',{p_nom:'Classe navigateur'});
       const student=await rpc(token,'creer_eleve',{p_reference:'NAV-1',p_nom:'Élève fictif',p_classe:cls});
+      // Vérifier que le rendu React ne transforme pas une valeur métier en HTML.
+      const payload='<img src=x onerror="window.__passageXss=1">';
+      await rpc(token,'creer_eleve',{p_reference:'NAV-XSS',p_nom:payload,p_classe:cls});
+      await page.reload();
+      await page.locator('.rd').first().waitFor();
+      assert.equal(await page.evaluate(()=>window.__passageXss),undefined,'Aucun script injecté exécuté');
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
       const studentContext=await browser.newContext();
       try{
