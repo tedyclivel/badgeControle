@@ -10,9 +10,9 @@
 | F3 | PR 53 fusionnée, run 46203612202 | caméra, 20 scans, coupure/reprise, +2 h, copie avant premier scan |
 | F4 | PR 54–55 fusionnées, runs 46203695045 et 46203790104 | historique par enfant, multisélection, refus d'accès HTTP, responsive |
 | F5 | synthèse et notifications raccordées via PR 51 | gabarit sans clé en HTTP et comparaison des chiffres |
-| F6 | PR 56 fusionnée, run 46204031065 ; PR 57 correction de reprise et sécurité | recette complète, focus/clavier, tailles et orientations, fermeture et reprise réelles |
+| F6 | PR 56 fusionnée, run 46204031065 ; PR 57 fusionnée, run 46204623304 : reprise et sécurité | recette complète, focus/clavier, tailles et orientations, fermeture et reprise réelles |
 
-Les runs cités ont chacun trois jobs verts. [PR 57](https://github.com/tedyclivel/badgeControle/pull/57) et [Actions](https://github.com/tedyclivel/badgeControle/actions) donnent l'état du correctif final. Un test SQL ou Vitest ne constitue pas un scan réel.
+Les runs cités ont chacun trois jobs verts. [PR 57](https://github.com/tedyclivel/badgeControle/pull/57) a également été fusionnée après trois jobs verts ; [Actions](https://github.com/tedyclivel/badgeControle/actions) donne l'état de la dernière révision. Un test SQL ou Vitest ne constitue pas un scan réel.
 
 ## Dix décisions et règles visuelles
 

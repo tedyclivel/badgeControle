@@ -45,3 +45,7 @@ Le sujet exige un dépôt créé, les premiers commits visibles, un lien et une 
 - README avec lancement, comptes de test, sécurité, mode dégradé et limites ; DECISIONS.md et JOURNAL-IA.md renseignés.
 - Démonstration technique de six minutes maximum et capsule de communication de 60–90 secondes, liens accessibles sans autorisation.
 - Envoi des sept livrables dans un seul courriel ; préparation d’une restitution de 30 minutes (démonstration, questions, modification en direct).
+
+## Bilan après J5 — 29 novembre 2026
+
+Les lots backend ont été suivis des PR frontend 50–57, chacune fusionnée après observation des trois jobs verts. Le référentiel frontend v1.1 et son suivi sont intégrés à la documentation. Le calendrier original ci-dessus est historique : aucune prolongation ni remise à temps n'est attestée. Les étapes restantes avant une déclaration complète de conformité sont la recette HTTP locale, les sept scénarios réels, les contrôles d'écran/permissions, la revue humaine, la capsule de 60–90 secondes et la démo de six minutes maximum. Ne pas inventer de lien vidéo ni de confirmation du recruteur.

@@ -1,92 +1,47 @@
 # Stratégie hors ligne et synchronisation
 
-Statut : validation locale des QR signés, persistance IndexedDB et synchronisation serveur idempotente implémentées ; l’écran Agent reste à implémenter et le parcours complet à éprouver. Source : sujet B, sections 3.3, 3.4 et 3.6.
+Statut : backend et écran Agent intégrés, PR 53/56/57 fusionnées après CI verte. Les scénarios sur appareil ne sont pas attestés.
 
-## État implémenté
+## Préparation en ligne
 
-Le cas d’utilisation Agent vérifie hors ligne la signature ECDSA, l’établissement, la période de validité et les révocations connues. `BaseLocaleAgent`, fondée sur IndexedDB via Dexie, conserve les clés publiques, les révocations, les QR consommés, les passages en attente, les tentatives et les anomalies locales.
+Après authentification, l'agent choisit explicitement le terminal et le point de contrôle. `preparer_terminal` renvoie la clé publique, la référence d'horloge (écart, identifiant, validité), les points autorisés, la liste de révocations et son indicateur de complétude, ainsi que l'expiration de la session. Le service local expire au plus tôt entre référence (12 h) et session. Une préparation incomplète n'autorise pas de scan. Les portraits minimaux sont paginés par 25 ; le cache AES-GCM est isolé par agent/école/terminal. La clé non extractible conservée dans IndexedDB ne constitue pas un coffre matériel. Aucune réponse privée générique ne doit être mise en cache par le Service Worker.
 
-La consommation réussie est atomique : le QR consommé, le passage en attente et la tentative sont écrits dans une seule transaction Dexie. Une réutilisation est refusée et crée une tentative ainsi qu’une anomalie locale ; aucun événement en attente n’est supprimé.
-
-## 1. Périmètre
-
-L’espace Agent doit fonctionner sans connexion après une préparation en ligne : authentification, autorisation de l’appareil et du point, cache de l’écran de scan et des ressources cryptographiques nécessaires. Les espaces Responsable et Parent ne requièrent pas un mode hors ligne complet. Le mode hors Internet de la restitution (serveur local accessible) est distinct du mode sans accès au serveur du portail.
-
-## 2. Stockage et cycle de vie
-
-Service Worker pour les ressources statiques de la PWA ; IndexedDB via Dexie pour la file persistante. Aucune réponse privée générique n’est mise en cache. Une file est partitionnée par appareil et identité autorisée ; elle n’est pas accessible dans l’espace d’un autre utilisateur.
-
-| Champ local proposé | Rôle |
-|---|---|
-| `localEventId` | UUID généré une seule fois au moment du scan |
-| `deviceId`, `checkpointId` | Contexte du terminal et du point |
-| `badgeId`, `challengeId`, `proof` | Identifiants opaques et preuve signée |
-| `localTime` | Heure brute de l’appareil |
-| `clockReference`, `elapsedMs` | Référence temporelle et durée monotone si valides |
-| `state`, `attemptCount`, `lastError` | État local et diagnostic minimal |
-
-États envisagés : `PENDING`, `SENDING`, `REVIEW` ou `REJECTED` ; un événement acquitté positivement est retiré de la file active. Un rejet définitif doit rester visible, sans être compté comme passage validé. Au redémarrage, un état `SENDING` interrompu redevient éligible à une tentative. Les écritures dans IndexedDB et la consommation du challenge local doivent être atomiques. Si le stockage échoue, l’agent ne doit pas voir un succès trompeur.
-
-## 3. Protocole du badge proposé
+## Scan continu
 
 ```mermaid
 sequenceDiagram
-    participant A as Terminal agent
-    participant B as Support du badge
-    participant Q as IndexedDB
-    A->>B: Challenge aléatoire lié au terminal et au point
-    B->>B: Signer le contexte avec la clé privée
-    B->>A: Réponse QR, badge opaque et signature
-    A->>A: Vérifier challenge et clé publique
-    A->>Q: Consommer challenge et enregistrer événement atomiquement
-    Q-->>A: Confirmation locale provisoire
+  participant E as Badge élève
+  participant A as Agent
+  participant Q as IndexedDB
+  participant S as Serveur
+  E->>A: QR opaque signé (fenêtre de 5 min)
+  A->>A: Vérifier signature, école, validité, révocation connue
+  A->>A: Afficher portrait, comparer et confirmer/refuser
+  alt Identité confirmée
+    A->>Q: Transaction consommation locale et événement
+    Q-->>A: Confirmation provisoire
+  else Refus
+    A->>Q: Tentative distincte sans consommation
+  end
+  A->>S: Lot jusqu'à 100 événements quand réseau disponible
+  S-->>A: Résultat durable par événement
+  A->>Q: Retirer les seuls acquittements positifs
 ```
 
-Le challenge et la réponse utilisent un format canonique et versionné pour éviter les ambiguïtés de signature. Le challenge est généré par l’agent, non par le badge photographiable. Le terminal vérifie qu’il correspond à un challenge encore actif qu’il a réellement créé ; une réponse destinée à un autre appareil ou un challenge consommé est refusé. Le serveur doit vérifier à son tour la signature, l’appareil autorisé, le contexte et le statut du badge. L’événement est provisoire tant qu’il n’a pas été accepté côté serveur.
+Le candidat a écarté le défi interactif pour préserver le débit. La photographie reste valide avant première utilisation : seule une comparaison attentive peut empêcher l'usurpation dans ce cas. Pas de reconnaissance faciale. Portrait absent/illisible : pas de confirmation. Un QR consommé n'est pas régénéré dans le même créneau. Le badge élève précharge jusqu'à 12 fenêtres de 5 minutes ; ce n'est pas une promesse d'autonomie journalière. Contrôle manuel réservé à l'absence de téléphone, en ligne uniquement.
 
-Une session de scan hors ligne doit avoir une durée d’autorisation bornée, indépendante de l’accès aux autres espaces. Après expiration, suspendre les nouveaux scans et conserver la file jusqu’à réauthentification autorisée. Les détails de provisioning et de durée de validité seront arrêtés après le prototype.
+## File et reprise
 
-## 4. Synchronisation idempotente
+La base Dexie est isolée par agent/école/terminal. L'événement conserve son UUID local, identifiants opaques, heure brute, référence d'horloge, preuve signée, confirmation/version du portrait. La consommation et l'ajout à la file sont atomiques ; un échec de stockage n'est pas un succès. La file contient les états EN_ATTENTE et REJETE. Les refus sont conservés distinctement ; une réponse ACCEPTED ou ALREADY_SYNCED permet de retirer l'événement. Après interruption, envoyer exactement les mêmes événements, en lots de 100. Le serveur vérifie droits, empreinte canonique et unicités transactionnelles. Un même UUID modifié est un conflit. Le frontend déclenche la synchronisation à la reprise, périodiquement lorsqu'il est ouvert et à la demande ; Web Locks quand disponible. Pas de garantie navigateur fermé. Les anciennes files ne sont pas migrées automatiquement. Ne pas effacer IndexedDB avant transmission.
 
-Déclenchement au retour de connexion, à la réouverture de l’écran ou sur action manuelle ; `navigator.onLine` est seulement un indice. Le navigateur n’est pas supposé garantir la synchronisation lorsque l’application est fermée. Un verrou local empêche plusieurs processus de vider simultanément la même file.
+## Temps, sessions et révocations
 
-```mermaid
-sequenceDiagram
-    participant Q as File IndexedDB
-    participant A as Cas d’utilisation sync
-    participant S as Edge Function
-    participant D as PostgreSQL
-    A->>Q: Lire événements non acquittés
-    A->>S: Lot avec UUID stables et preuves
-    S->>D: Validation et insertion transactionnelle
-    D-->>S: Résultat durable par événement
-    alt Réponse reçue
-        S-->>A: Accepté, déjà accepté ou rejet motivé
-        A->>Q: Retirer uniquement les succès acquittés
-    else Réseau interrompu
-        A->>Q: Conserver les événements non acquittés
-        A->>S: Nouvelle tentative avec les mêmes UUID
-        S->>D: Retrouver résultat existant ou insérer
-        D-->>S: Aucun doublon
-        S-->>A: Acquittements
-        A->>Q: Retirer les succès confirmés
-    end
-```
+Le serveur estime l'écart d'une horloge déclarée par un échange en ligne ; le client utilise l'heure corrigée et transmet l'identifiant de référence. L'heure brute, la réception et l'heure effective sont distinctes. Ce n'est pas une preuve matérielle ni une mesure monotone inviolable. Sans référence fiable, le serveur met en revue et n'utilise pas cette heure pour affirmer une présence. La PR 57 raccorde la reprise locale limitée au dernier agent, la fermeture locale et l'actualisation à la reconnexion. Hors réseau, une révocation distante ne peut être connue instantanément. Deux terminaux isolés peuvent confirmer provisoirement le même QR ; la transaction serveur arbitre. En fin de service, retirer les portraits et conserver les passages non acquittés. Un terminal compromis ou un changement d'horloge volontaire demeure une limite.
 
-Le serveur vérifie d’abord identité et autorisation d’appareil. Pour un événement déjà traité de façon identique, il renvoie son résultat durable sans créer une nouvelle anomalie ou réévaluer la preuve comme un nouveau scan. Même clé et contenu différent : conflit explicite. Nouveau scan : vérification cryptographique et métier, puis transaction avec contrainte unique `(device_id, local_event_id)` et contrainte de consommation du challenge. La comparaison d’empreinte utilise une représentation canonique des données immuables.
+## Anomalies tardives
 
-Les acquittements concernent chaque événement, pas seulement le lot. Les erreurs transitoires entraînent une nouvelle tentative bornée avec temporisation croissante ; les rejets permanents sont signalés séparément. Les écritures concurrentes doivent être testées, pas seulement simulées côté client.
+Le planificateur indépendant détecte les absences de passage ; un scan fiable arrivé tardivement dans sa fenêtre peut résoudre l'anomalie. Le système conserve alerte et rectification, applique exceptions et plafond. Voir DETECTION_ANOMALIES.md et NOTIFICATIONS_BACKEND.md.
 
-## 5. Horloge de l’appareil
+## Recette obligatoire
 
-Lors d’un échange en ligne, conserver une référence temporelle serveur et la lecture du compteur monotone du navigateur ; estimer ensuite l’heure effective par l’écart monotone tant que la référence reste fiable. Conserver dans tous les cas l’heure locale brute et la réception serveur. Détecter les écarts manifestes, notamment deux heures, et ne pas utiliser la réception comme heure réelle pour les scans retardés.
-
-Après redémarrage, suspension prolongée ou référence trop ancienne, ne pas reconstruire artificiellement une heure. Marquer le passage pour revue et créer l’anomalie `UNRELIABLE_CLOCK` si aucune exception ne suspend la détection. La durée de validité et les tolérances sont à définir et tester. Un terminal compromis peut falsifier son contexte : le modèle de menace n’offre pas une preuve absolue du temps hors réseau.
-
-## 6. Anomalies et synchronisation tardive
-
-Le planificateur détecte une absence de passage à la clôture même si aucun client n’est connecté. Comme la coupure peut masquer un scan effectué à l’heure, l’anomalie est réévaluable : un passage fiable reçu ultérieurement dans sa fenêtre doit résoudre le passage manquant. Conserver la trace et l’état du message déjà simulé ; la politique de message rectificatif reste à préciser, sans envoi réel. Les exceptions suspendent la détection du jour concerné.
-
-## 7. Critères de validation
-
-Vingt scans hors ligne doivent survivre à une interruption et produire vingt passages, pas dix-neuf ni vingt et un. Tester une coupure après insertion serveur, le rechargement de l’écran, les réponses partielles, le rejeu d’une photographie sur un autre appareil, le décalage d’horloge et le changement d’utilisateur. Tester la PWA construite dans un contexte HTTPS ou localhost ; un téléphone connecté à une adresse IP locale non sécurisée peut ne pas disposer de la caméra ou du Service Worker.
+Vingt scans hors ligne, exactement vingt passages après interruption/reprise, photo présentée par un tiers, +2 h, rechargement PWA et changement de compte. Vérifier refus, affichage métier, cache/effacement, absence de données hors rôle, portrait et paysage. Contexte HTTPS ou localhost pour caméra et Service Worker. BarcodeDetector natif non universel, lecteur externe prévu. Les suites CI n'établissent pas ces preuves physiques. Voir [suivi](SUIVI_FRONTEND.md) et [démonstration](DEMONSTRATION.md).

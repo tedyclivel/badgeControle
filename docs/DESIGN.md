@@ -4,8 +4,8 @@
 |---|---|
 | Projet | Passage — suivi des passages d’élèves |
 | Cadre | Test technique Afric’Éduc, sujet B |
-| Version | Conception initiale J2 — 25 novembre 2026 |
-| Statut | Choix architecturaux validés ; modèle de données et protocoles à éprouver |
+| Version | Conception initiale J2 ; actualisée le 29 novembre 2026 |
+| Statut | Backend et frontend intégrés ; recette terrain restante |
 
 ## 1. Objet du document
 
@@ -23,13 +23,13 @@ Une PWA React/TypeScript, une infrastructure locale Supabase/PostgreSQL et des m
 
 ```mermaid
 flowchart LR
-    Web[PWA : trois espaces] --> Edge[Edge Functions]
+    Web[PWA : quatre parcours] --> Edge[Edge Functions]
     Web --> Auth[Supabase Auth]
     Web --> Queue[(IndexedDB)]
     Edge --> UC[Cas d’utilisation / ports]
     UC --> D[Domaine pur]
     Edge --> SQL[(PostgreSQL / RLS)]
-    Cron[pg_cron] --> Edge
+    Cron[pg_cron] --> SQL
     Edge --> Provider[Modèle IA ou gabarit]
 ```
 
@@ -95,16 +95,16 @@ classDiagram
     SummaryProvider ..> SummaryFacts
 ```
 
-Le MCD, le MLD, les contraintes, les propositions d’index et la stratégie RLS sont détaillés dans [DATABASE.md](DATABASE.md). Le MPD exécutable sera matérialisé par les migrations SQL, non encore validées.
+Le MCD, le MLD, les contraintes, les propositions d’index et la stratégie RLS sont détaillés dans [DATABASE.md](DATABASE.md). Le MPD exécutable est matérialisé par les migrations SQL et vérifié en CI pgTAP. Le diagramme demeure illustratif.
 
 ## 5. Principaux scénarios de conception
 
-- **Badge et scan :** challenge unique créé par l’agent, réponse signée par un support numérique, vérification locale, puis preuve réexaminée par le serveur. Le support interactif reste une hypothèse à valider.
+- **Badge et scan :** QR opaque signé serveur, vérification locale, comparaison du portrait par l'agent et confirmation avant consommation ; preuve réexaminée côté serveur. Le défi interactif a été écarté pour la fluidité.
 - **Synchronisation :** stockage persistant, UUID immuables, acquittement individuel et reprise ; l’idempotence est garantie à la frontière transactionnelle.
 - **Fenêtre clôturée :** détection automatique d’un événement absent, anomalie dédupliquée, message enregistré ou suppression motivée, réconciliation en cas de réception tardive.
 - **Parent :** session valide, contrôle de rôle et de rattachement, consultation limitée aux enfants autorisés.
 
-Les diagrammes de séquence et la politique d’horodatage sont disponibles dans [OFFLINE-STRATEGY.md](OFFLINE-STRATEGY.md). Les routes HTTP et contrats DTO seront finalisés lors de la conception de l’API ; ils ne sont pas annoncés comme existants.
+Les diagrammes de séquence et la politique d’horodatage sont disponibles dans [OFFLINE-STRATEGY.md](OFFLINE-STRATEGY.md). Les routes et contrats réalisés sont décrits dans API.md et les documents spécialisés.
 
 ## 6. Synthèse IA : conception du flux
 
@@ -152,4 +152,8 @@ Le contrôle des rôles relève du serveur, l’isolation parent-enfant est gara
 | Reproductibilité et tests (2.1, 2.6) | README, TESTING | Clone vierge, seed et CI |
 | Restitution et vidéos (2.5, 4) | ROADMAP | Deux vidéos, démonstration et modification en direct |
 
-La conception est amendable. Les points prioritaires à vérifier sont le support du badge, la compatibilité du protocole hors ligne, les sessions et RLS, le démarrage local de Supabase, la planification automatique et l’exécution CI. Le planning est disponible dans [ROADMAP.md](ROADMAP.md).
+La conception est amendable. Les lots backend et frontend ont été fusionnés avec CI verte ; les priorités de recette sont le badge sur appareil, les coupures, le runtime HTTP, le contrôle visuel et l'exécution chronométrée du planificateur. Le planning est disponible dans [ROADMAP.md](ROADMAP.md).
+
+## 9. Exigences d'interface validées
+
+Accueil unique, navigation horizontale Responsable, scan continu Agent avec point explicite, activation élève et QR préchargés, parent multi-écoles et PWA proposée à Agent/Élève. Le design Agent/Parent est remanié pour le téléphone, sans bordures colorées ni affichage technique. Tests requis aux cinq largeurs et en portrait/paysage, focus et lisibilité. Une inspection sur navigateur réel est encore nécessaire : [plan v1.1](PLAN_FRONTEND_PASSAGE.md).

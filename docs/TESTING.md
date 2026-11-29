@@ -1,6 +1,6 @@
 # Stratégie de tests et intégration continue
 
-Statut au 28 novembre 2026 : suites locales et CI validées. Source : sujet B, sections 2.1, 2.2, 2.4 et 3.4.
+Statut au 29 novembre 2026 : CI des lots intégrés vérifiée ; les résultats locaux historiques ne sont pas ceux de la recette finale. Source : sujet B, sections 2.1, 2.2, 2.4 et 3.4.
 
 ## Niveaux de tests
 
@@ -17,7 +17,7 @@ Statut au 28 novembre 2026 : suites locales et CI validées. Source : sujet B, s
 Workflow `.github/workflows/ci.yml`, déclenchement `push`, `pull_request` et manuel. Trois jobs indépendants :
 
 - Frontend : Node 24, `npm ci`, lint, Vitest, build TypeScript/Vite.
-- Backend : Deno 2, `deno test supabase/functions/_shared`.
+- Backend : Deno 2, `deno test supabase/functions`.
 - Database : `npm ci`, `npx supabase start`, `npx supabase db reset`, `npx supabase test db`, arrêt même en cas d’échec.
 
 Les images Docker de CI sont téléchargées par le runner GitHub. Les tests ne dépendent d’aucune clé IA réelle ni de données de production.
@@ -34,7 +34,7 @@ npx supabase test db
 
 Les tests SQL nécessitent Supabase démarré. Un test en échec doit faire échouer le job ; ne pas désactiver le contrôle de types ou ignorer une suite pour afficher artificiellement un statut vert.
 
-## Résultats observés
+## Résultats locaux historiques (28 novembre)
 
 | Suite | Résultat local observé |
 |---|---|
@@ -43,7 +43,7 @@ Les tests SQL nécessitent Supabase démarré. Un test en échec doit faire éch
 | pgTAP | 41 assertions réussies dans 8 fichiers |
 | GitHub Actions | Frontend, Backend Deno et Database pgTAP verts sur le correctif final |
 
-## Couverture fournie
+## Couverture initiale historique
 
 | Fichier | Couverture prévue | État |
 |---|---|---|
@@ -55,9 +55,9 @@ Les tests de file ne prouvent pas encore la persistance IndexedDB ni l’idempot
 
 ## Incident Deno observé
 
-`deno test supabase/functions/_shared` a échoué sur `npm:@types/node` absent de `node_modules`. Le remplacement de `node:assert/strict` par `jsr:@std/assert@1` a été proposé. Vérifier le nouveau run ; si l’erreur persiste, examiner le mode `nodeModulesDir` et les dépendances Deno/npm sans supprimer le typage.
+`deno test supabase/functions/_shared` a échoué sur `npm:@types/node` absent de `node_modules`. Le remplacement de `node:assert/strict` par `jsr:@std/assert@1` a été proposé. La CI finale intègre un contrôle isolé des entrées Edge ; si l’erreur réapparaît, examiner le mode `nodeModulesDir` et les dépendances Deno/npm sans supprimer le typage.
 
-## Matrice des tests critiques à implémenter
+## Matrice des tests critiques et recette restante
 
 | ID | Scénario | Résultat attendu |
 |---|---|---|
@@ -67,8 +67,8 @@ Les tests de file ne prouvent pas encore la persistance IndexedDB ni l’idempot
 | T04 | Jeton expiré ou session déconnectée | Accès protégé refusé. |
 | T05 | Vingt scans valides hors réseau puis synchronisation | Vingt événements persistés, exactement vingt passages acceptés. |
 | T06 | Coupure après commit serveur, avant réponse ; reprise du même lot | Pas de perte ni de doublon, acquittements cohérents. |
-| T07 | Même UUID et autre contenu ; rejeu de challenge | Conflit ou rejet, aucun nouveau passage accepté. |
-| T08 | Photographie présentée ailleurs ; badge révoqué ou remplacé | Refus de preuve ou refus serveur à la synchronisation. |
+| T07 | Même UUID et autre contenu ; rejeu du QR | Conflit ou rejet, aucun nouveau passage accepté. |
+| T08 | Photographie présentée ailleurs ; badge révoqué ou remplacé | Comparaison humaine avant consommation ; refus serveur du rejeu/révocation. |
 | T09 | Horloge +2 h ; référence devenue inutilisable | Correction fiable ou revue ; aucune fausse heure de présence. |
 | T10 | Fenêtre close sans scan, aucun client connecté | Anomalie automatique unique ; pas d’alerte en présence d’exception. |
 | T11 | Scan tardif fiable dans la fenêtre | Réconciliation du passage manquant ; état visible. |
@@ -82,3 +82,18 @@ Les tests de file ne prouvent pas encore la persistance IndexedDB ni l’idempot
 ## Vérification finale
 
 Relever les résultats réels de chaque suite et les éventuels scénarios non couverts. Vérifier les logs dans GitHub Actions et le statut du commit livré. Les sept scénarios de la section 3.4 doivent être montrés explicitement dans la vidéo technique, ou une limitation doit être annoncée si non réalisée.
+
+## Résultats de CI frontend observés le 29 novembre
+
+| PR | Run GitHub Actions | Résultat |
+|---|---|---|
+| 50 | 46202981725 | 3 jobs verts |
+| 51 | 46203162246 | 3 jobs verts |
+| 52 | 46203298046 | 3 jobs verts |
+| 53 | 46203612202 | 3 jobs verts |
+| 54 | 46203695045 | 3 jobs verts |
+| 55 | 46203790104 | 3 jobs verts |
+| 56 | 46204031065 | 3 jobs verts |
+| 57 | 46204623304 | 3 jobs verts |
+
+Toutes ces PR sont fusionnées. Vitest couvre notamment CSV, badge et 205 événements en lots ; pgTAP couvre les projections parent et la borne de session. Deno vérifie les règles IA et les entrées Edge ; le script d'audit de secrets est heuristique. Les logs des jobs sont consultables dans [Actions](https://github.com/tedyclivel/badgeControle/actions). Aucun test navigateur réel n'a été exécuté par l'assistant. Les sept scénarios et contrôles responsive sont décrits dans DEMONSTRATION.md et SUIVI_FRONTEND.md. Ne pas présenter les résultats historiques comme le total actuel.

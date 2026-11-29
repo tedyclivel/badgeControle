@@ -97,7 +97,7 @@ Outil utilisé : ChatGPT, avec accès aux fichiers de référence et au dépôt 
 | F3 — PR 53 | Scanner, file isolée, portrait chiffré, contrôle manuel, lots de 100 | Run 46203612202 : trois jobs verts, fusion effectuée |
 | F4 — PR 54 et 55 | Vues minimales parent et historique responsive | Runs 46203695045 et 46203790104 : trois jobs verts chacun, fusions effectuées |
 | F6 — PR 56 | Limite de session dans la préparation serveur | Run 46204031065 : trois jobs verts, fusion effectuée |
-| F6 — PR 57 | Session locale, reprise, chargement du portrait, historique sélectionné et indicateurs | CI à consulter sur la PR ; ne pas présumer une fusion ou une validation sur appareil |
+| F6 — PR 57 | Session locale, reprise, chargement du portrait, historique sélectionné et indicateurs | Run 46204623304 : trois jobs verts, fusion effectuée ; aucune validation sur appareil revendiquée |
 
 Corrections et refus réellement exprimés : le candidat a validé les dix décisions frontend puis a demandé explicitement que les écrans ne montrent que des informations utiles au rôle, qu'Agent et Parent soient réellement améliorés et qu'aucune bordure colorée ne soit utilisée. Cette exigence a conduit à réécrire les interfaces plutôt qu'à conserver les écrans de démonstration. Le choix antérieur de saisie d'un défi au portail a été écarté pour préserver la fluidité ; la distribution du badge par le parent a aussi été rejetée en faveur de l'école. En relecture, l'assistant a séparé la vérification du QR de sa consommation avant confirmation visuelle, ajouté la borne d'expiration Auth et protégé l'historique parent contre un résultat correspondant à une sélection antérieure. Ces corrections ne constituent pas une observation de tests physiques.
 

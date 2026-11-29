@@ -1,39 +1,35 @@
-# Scénarios de démonstration
+# Recette et scénarios de démonstration
 
-## Préparation (2 minutes)
+**État :** code intégré et CI verte PR 50–57. Les sept scénarios physiques/runtime et les deux vidéos ne sont pas attestés. Ce document est un conducteur, non un rapport de tests exécutés.
 
-```bash
-npm ci
-npx supabase start
-npx supabase db reset
-# renseigner apps/web/.env.local avec `npx supabase status`
-npx supabase functions serve synchroniser_passages
-npm run dev -w apps/web
-```
+## Préparation
 
-Comptes : `responsable@demo.passage.test`, `agent@demo.passage.test`, `parent.a@demo.passage.test` et `parent.b@demo.passage.test`. Mot de passe local : `Passage2026!`.
+Suivre [README](../README.md) : démarrer Supabase, reset local, renseigner la clé publique, générer la clé privée de démonstration hors Git, servir toutes les Edge Functions et démarrer Vite. Les données sont fictives. Utiliser des portraits synthétiques/adultes volontaires, jamais de vrais mineurs. Préparer au moins 20 badges distincts, activations individuelles et portraits ; vérifier les fenêtres de QR et horaires du jour. Sur téléphone, contexte HTTPS pour caméra/PWA. Le seed historique couvre notamment le 27 novembre 2026 ; créer des fenêtres pour la date réelle de recette. Ne pas modifier une base réelle.
 
-## Parcours vidéo technique (moins de six minutes)
+Comptes locaux : responsable@demo.passage.test, agent@demo.passage.test, parent.a@demo.passage.test et parent.b@demo.passage.test ; mot de passe de démonstration Passage2026!.
 
-1. Ouvrir l’espace Responsable : montrer les indicateurs, passages/anomalies récents, filtres et l’étiquette de source de synthèse.
-2. Ouvrir l’espace Parent A : montrer uniquement Alpha et Bravo, puis les passages/anomalies projetés par RLS.
-3. Ouvrir l’espace Parent B : montrer uniquement Charlie, Delta et Echo. Préciser que pgTAP vérifie aussi les lectures directes interdites.
-4. Ouvrir l’espace Agent : sélectionner terminal et point, préparer une clé publique, contrôler un QR signé et constater le compteur local.
-5. Couper le réseau dans les outils du navigateur, effectuer un contrôle, puis le rétablir : le compteur décroît après synchronisation. Rejouer le même QR : il est refusé localement.
-6. Montrer `npx supabase test db`, puis les trois contrôles GitHub Actions verts.
+## Sept scénarios du recruteur
 
-## Capsule de communication (60 à 90 secondes)
-
-« Passage aide un établissement à suivre les passages d’élèves même lorsque le réseau est dégradé. L’agent contrôle un badge signé, la PWA conserve le scan localement et le synchronise sans doublon. Le Responsable suit les anomalies ; chaque parent ne voit que ses propres enfants grâce au cloisonnement RLS. Une synthèse journalière reste disponible en mode dégradé, sans inventer de chiffres. »
-
-Après `npx supabase db reset`, les données sont exclusivement fictives et couvrent le 27 novembre 2026.
-
-| Élève | Scénario |
+| Scénario | Action et preuve attendue |
 |---|---|
-| Élève Alpha | Entrée valide, puis sortie attendue manquante. |
-| Élève Bravo | Passage hors de la fenêtre autorisée. |
-| Élève Charlie | Passage sur un point de contrôle inattendu. |
-| Élève Delta | Deux passages distincts à moins de soixante secondes. |
-| Élève Echo | Horloge non fiable et passage à revoir. |
+| S1 | Préparer Agent, couper réseau, scanner et confirmer 20 badges distincts ; constater 20 événements persistants puis exactement 20 passages acceptés après reconnexion. |
+| S2 | Interrompre une synchronisation après insertion mais avant acquittement ; relancer le même lot et vérifier exactement 20 passages, aucun doublon, événements acquittés retirés. |
+| S3 | Présenter à un autre agent/appareil une photographie du QR encore valide **avant le premier scan légitime** avec un autre visage ; comparer au portrait et refuser sans consommation. Montrer également le rejet du rejeu après consommation. Ne pas prétendre qu'une photo est cryptographiquement invalide. |
+| S4 | Programmer une fenêtre courte, fermer les interfaces, attendre la clôture et observer l'anomalie unique créée par pg_cron sans action utilisateur ; montrer notification simulée. |
+| S5 | Décaler l'horloge du terminal de deux heures, préparer/contrôler et transmettre ; comparer heure brute et heure effective/état de revue en données de test, sans exposer le diagnostic dans l'écran Agent. |
+| S6 | Parent A consulte ses enfants puis tente une URL/lecture HTTP directe d'un enfant de B ; aucune donnée étrangère retournée. Montrer aussi B et l'isolation des établissements. |
+| S7 | Servir l'Edge sans OPENAI_API_KEY ; demander une synthèse de classe/jour et montrer la source standard et l'égalité des chiffres avec les faits SQL ; aucun appel payant. |
 
-Chaque anomalie dispose d’un message sortant simulé et neutre. Une exception d’absence justifiée est aussi fournie pour Élève Echo le 28 novembre 2026.
+S1/S2/S5/S6/S7 possèdent des preuves automatisées partielles ; S3 demande une vraie comparaison humaine et S4 une exécution chronométrée. Voir TESTING.md. Tester également 320/375/768/1024/1440 px, portrait/paysage, focus, formulaires, erreurs, PWA, absence de bordures colorées et données hors rôle.
+
+## Conducteur vidéo technique — six minutes maximum
+
+Préparer les comptes, fenêtres, appareils et coupures avant enregistrement. 0:00–0:25 : contexte et rôles ; 0:25–1:55 : S1/S2 ; 1:55–2:35 : S3 ; 2:35–3:10 : S4 (fenêtre préparée avant) ; 3:10–3:55 : S5 ; 3:55–4:35 : S6 ; 4:35–5:30 : S7 ; 5:30–6:00 : CI et limites. Utiliser des accélérations/coupes explicites si nécessaire, ne jamais fabriquer une preuve. Vérifier durée et accès du lien.
+
+## Capsule de communication — 60 à 90 secondes
+
+Titre « Passage — suivre les passages, même sans réseau ». Voix off : « Passage aide les établissements à suivre les passages d'élèves. Après préparation, l'agent scanne un badge et compare le portrait. L'événement reste dans la file si la connexion est coupée, puis est transmis sans doublon. Le responsable consulte les anomalies et une synthèse dont les chiffres viennent de la base ; chaque parent ne voit que ses enfants. » Ajouter des captures réelles, sous-titres incrustés, une transition et un écran final. Le candidat doit indiquer dans JOURNAL-IA les outils effectivement utilisés, pas des outils simplement envisagés.
+
+## Liens de remise
+
+Vidéo technique : non fournie. Capsule : non fournie. Vérifier les deux liens accessibles au recruteur avant soumission. Aucun envoi ou délai supplémentaire confirmé.

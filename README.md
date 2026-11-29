@@ -113,7 +113,7 @@ Les deux vidéos, les liens accessibles, le test complet sur téléphone et la r
 
 ## Limites et livrables de restitution
 
-- Les PR 50 à 56 ont chacune eu trois jobs CI verts et ont été fusionnées. Le lot de sécurisation F6 est la PR 57 ; consulter son état et celui du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette navigateur est à exécuter ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
+- Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette navigateur est à exécuter ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
 - Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage à moins de cinq minutes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
 - La base est fictive et locale ; aucune exploitation de données de mineurs n'est autorisée sur la base de cette seule recette.
 - Vidéo technique (maximum six minutes) : lien non fourni. Capsule de communication (60–90 secondes) : lien non fourni. Vérifier l'accessibilité des liens avant remise ; aucune soumission au recruteur ni extension de délai n'est attestée.
