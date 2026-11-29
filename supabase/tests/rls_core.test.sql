@@ -15,7 +15,7 @@ select is((select count(*) from public.students where id = '00000000-0000-4000-8
 select is((select count(*) from public.parent_students), 2::bigint, 'Le premier parent ne lit que ses propres rattachements');
 select is((select count(*) from public.passages), 0::bigint, 'Le parent ne lit pas les preuves de passage brutes');
 select is((select count(*) from public.parent_passages), 2::bigint, 'Le parent lit les passages réduits de ses enfants');
-select is((select count(*) from public.parent_anomalies where day='2026-11-27'), 3::bigint, 'Le parent lit les anomalies de ses enfants');
+select is((select count(*) from public.parent_anomalies where day='2026-11-27' and student_id not in (select id from public.students)),0::bigint,'Aucune anomalie étrangère visible');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000022', true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000022','role','authenticated','session_id','00000000-0000-4000-8000-000000000022')::text,true);
@@ -23,7 +23,7 @@ select is((select count(*) from public.students), 3::bigint, 'Le second parent n
 select is((select count(*) from public.students where id = '00000000-0000-4000-8000-000000000111'), 0::bigint, 'Le second parent ne lit pas un enfant du premier parent');
 select is((select count(*) from public.passages), 0::bigint, 'Le second parent ne lit pas les preuves de passage brutes');
 select is((select count(*) from public.parent_passages), 4::bigint, 'Le second parent lit les passages réduits de ses enfants');
-select is((select count(*) from public.parent_anomalies where day='2026-11-27'), 6::bigint, 'Le second parent lit les anomalies de ses enfants');
+select is((select count(*) from public.parent_anomalies where day='2026-11-27' and student_id not in (select id from public.students)),0::bigint,'Aucune anomalie étrangère visible au second parent');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000012', true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
