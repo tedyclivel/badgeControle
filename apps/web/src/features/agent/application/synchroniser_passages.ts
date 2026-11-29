@@ -67,13 +67,18 @@ export async function synchroniserPassagesEnAttente(
       // Aucun acquittement reçu : conserver ce lot et les suivants pour le rejeu.
       break;
     }
-    const attendus=new Set(lot.map(e=>e.identifiantEvenementLocal)),traites=new Set<string>();
+    const attendus=new Set(lot.map(e=>e.identifiantEvenementLocal)),reponses=new Map<string,ResultatServeurPassage>(),contradictions=new Set<string>();
     const confirmes:string[]=[],rejets=new Map<string,string>();
     for(const r of resultats){
-      if(!attendus.has(r.identifiantEvenementLocal)||traites.has(r.identifiantEvenementLocal))continue;
-      traites.add(r.identifiantEvenementLocal);
-      if(RESULTATS_CONFIRMES.has(r.resultat))confirmes.push(r.identifiantEvenementLocal);
-      else if(RESULTATS_DEFINITIFS.has(r.resultat))rejets.set(r.identifiantEvenementLocal,r.resultat);
+      if(!attendus.has(r.identifiantEvenementLocal))continue;
+      const precedent=reponses.get(r.identifiantEvenementLocal);
+      if(precedent!==undefined&&precedent!==r.resultat)contradictions.add(r.identifiantEvenementLocal);
+      reponses.set(r.identifiantEvenementLocal,r.resultat);
+    }
+    for(const [id,resultat] of reponses){
+      if(contradictions.has(id))continue;
+      if(RESULTATS_CONFIRMES.has(resultat))confirmes.push(id);
+      else if(RESULTATS_DEFINITIFS.has(resultat))rejets.set(id,resultat);
     }
     if(confirmes.length)await file.confirmerPassagesSynchronises(confirmes);
     if(rejets.size)await file.marquerPassagesRejetes(rejets);
