@@ -110,3 +110,16 @@ node scripts/recette-frontend.mjs
 ```
 
 Le script teste les routes, les comptes fictifs, les listes parent, un identifiant inexistant, le débordement horizontal et les bordures fortement chromatiques sur sept tailles/orientations. Il enregistre des captures dans /tmp/passage-recette (modifiable via PASSAGE_SCREENSHOTS). Les captures doivent être relues ; les bordures faiblement teintées, le focus et les états interactifs demandent encore une vérification manuelle. Ne pas confondre ce test de navigation avec la recette caméra, le test IDOR d'un vrai enfant étranger, la vérification des API directes ou la preuve S1–S7. Ne pas versionner les captures. Aucun résultat de ce script n'est revendiqué.
+
+
+## Correctif d’intégration locale
+
+Plusieurs projets Supabase peuvent cohabiter. Vérifier `docker ps` et les ports réellement publiés ; adapter `supabase/config.jsonc` localement et `VITE_SUPABASE_URL` dans `apps/web/.env.local`. Le proxy Vite lit désormais cette URL ; il ne faut jamais pointer vers le projet voisin. Utiliser le port frontend 3000, autorisé par Auth, et l’URL Mailpit du projet Passage. Après une modification de la configuration Auth, redémarrer Passage (sans `db reset`) pour appliquer la confirmation e-mail. Ne jamais publier les clés secrètes.
+
+Diagnostic local, sans modification des données métier (création/fermeture de sessions de test), après démarrage des Edge Functions :
+
+```bash
+node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs
+```
+
+Recettes d’écriture uniquement sur base fictive jetable : `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs --write`, puis `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/smoke-backend.mjs --template`. La recette HTTP utilise GoTrue, Mailpit et les fonctions réelles ; les JPEG artificiels testent uniquement transport/stockage et attestations simulées, jamais la comparaison humaine. La CI contient ces contrôles, leurs résultats doivent être consultés. Caméra, coupure réseau physique, cron réel, appel OpenAI et recette navigateur complète restent à éprouver.
