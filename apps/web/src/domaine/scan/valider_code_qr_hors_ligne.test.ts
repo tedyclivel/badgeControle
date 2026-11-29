@@ -167,3 +167,9 @@ describe('validerCodeQrHorsLigne', () => {
     expect(resultat).toEqual({ accepte: false, motif: 'ECOLE_INCORRECTE' })
   })
 })
+
+it('refuse une séquence fractionnaire avant toute consommation', async () => {
+ const depot = new DepotMemoire()
+ const resultat = await validerCodeQrHorsLigne({donnees:{...donnees,numeroSequence:1.5},signatureBase64:'invalide'},passage,depot)
+ expect(resultat).toEqual({accepte:false,motif:'FORMAT_INVALIDE'})
+})
