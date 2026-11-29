@@ -14,6 +14,6 @@ begin
   return new;
 end;
 $fn$;
-create trigger verifier_ordre_fenetres before insert or update on public.time_windows
+create trigger verifier_ordre_fenetres after insert or update on public.time_windows
 for each row execute function public.verifier_ordre_fenetres();
 revoke execute on function public.verifier_ordre_fenetres() from public,anon,authenticated;
