@@ -11,12 +11,14 @@ export function Accueil(){
     <Link to="/badge/activation">Mon badge <small>Accès élève</small></Link>
   </nav></div>
 }
+const inscriptionMode=(mode:string)=>mode==='inscription'||mode==='invitation'
 export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexion'|'inscription'|'invitation'|'oubli'|'nouveau';connecte:boolean}){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[erreur,setErreur]=useState('')
   const navigate=useNavigate()
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setErreur('');setMessage('')
     const f=new FormData(e.currentTarget),email=String(f.get('email')??'').trim(),password=String(f.get('password')??'')
+    let phase:'auth'|'metier'='auth'
     try{
       if(mode==='connexion'){
         const {data,error}=await db.auth.signInWithPassword({email,password});if(error||!data.session)throw error??Error('session');ouvrirSession(data.session);navigate('/espace',{replace:true});return
@@ -34,12 +36,20 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
         if(!data.session){setMessage('Confirmez votre adresse e-mail, puis revenez ici pour terminer votre inscription. Si vous avez déjà un compte, connectez-vous.');return}
         ouvrirSession(data.session)
       }
+      phase='metier'
       const {error}=mode==='inscription'
         ?await db.rpc('creer_etablissement',{p_nom:String(f.get('ecole')).trim(),p_responsable:String(f.get('nom')).trim(),p_timezone:'Africa/Douala'})
         :await db.rpc('accepter_invitation',{p_jeton:String(f.get('invitation')).trim(),p_nom:String(f.get('nom')).trim()})
       if(error)throw error
       navigate('/espace',{replace:true})
-    }catch{setErreur('Impossible de terminer cette opération. Vérifiez les informations saisies et votre connexion.')}
+    }catch(cause){
+      const code=typeof cause==='object'&&cause!==null&&'code' in cause?String(cause.code):''
+      if(phase==='metier')setErreur(mode==='inscription'?'Création de l’établissement non terminée. Connectez-vous si nécessaire puis reprenez le formulaire. Si le compte est déjà rattaché, utilisez son espace.':'Invitation non utilisable. Vérifiez le code et le compte connecté.')
+      else if(mode==='connexion')setErreur('Connexion impossible. Vérifiez vos identifiants, confirmez votre adresse si nécessaire ou réessayez plus tard.')
+      else if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit')setErreur('Trop de tentatives. Attendez avant de réessayer.')
+      else if(inscriptionMode(mode))setErreur('Inscription non terminée. Si vous avez déjà un compte, connectez-vous puis revenez à ce formulaire. Vérifiez aussi votre boîte de réception.')
+      else setErreur('Impossible de terminer cette opération. Vérifiez votre connexion ou demandez un nouveau lien.')
+    }
     finally{setBusy(false)}
   }
   const inscription=mode==='inscription'||mode==='invitation'
@@ -55,6 +65,6 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
       <button disabled={busy}>{busy?'Veuillez patienter…':mode==='connexion'?'Se connecter':mode==='oubli'?'Envoyer les instructions':'Continuer'}</button>
     </form>
     {mode==='connexion'&&<Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>}
-    {inscription&&!connecte&&<p>Déjà un compte ? <Link to="/connexion">Se connecter</Link>, puis reprendre ce parcours.</p>}
+    {inscription&&!connecte&&<p>Déjà un compte ? <Link to="/connexion">Se connecter</Link>, puis reprendre ce parcours. Si vous venez de confirmer votre adresse, rechargez cette page.</p>}
   </div>
 }
