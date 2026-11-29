@@ -63,3 +63,14 @@ it('conserve les lots non acquittés après une coupure brutale', async () => {
  expect(file.rejetes.size).toBe(0)
  expect(bilan).toEqual({aEnvoyer:205,confirmes:100,rejetes:0,aReessayer:105})
 })
+
+it('conserve les réponses contradictoires et ignore les identifiants étrangers',async()=>{
+ const file=new FileMemoire([evenement('a'),evenement('b')]);
+ const bilan=await synchroniserPassagesEnAttente(file,{envoyer:async()=>[
+ {identifiantEvenementLocal:'a',resultat:'ACCEPTED'},
+ {identifiantEvenementLocal:'a',resultat:'BADGE_INACTIVE'},
+ {identifiantEvenementLocal:'b',resultat:'ALREADY_SYNCED'},
+ {identifiantEvenementLocal:'b',resultat:'ALREADY_SYNCED'},
+ {identifiantEvenementLocal:'etranger',resultat:'ACCEPTED'}]});
+ expect(file.confirmes).toEqual(['b']);expect(file.rejetes.size).toBe(0);expect(bilan.aReessayer).toBe(1);
+})
