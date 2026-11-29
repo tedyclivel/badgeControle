@@ -1,0 +1,78 @@
+// Recette navigateur locale, uniquement avec le seed fictif de Passage.
+// Installation de Playwright dans un dossier temporaire, voir docs/TESTING.md.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+const prefix=process.env.PASSAGE_PLAYWRIGHT_DIR;
+assert(prefix,'Renseigner PASSAGE_PLAYWRIGHT_DIR avec le dossier où Playwright est installé');
+const {chromium}=createRequire(resolve(prefix,'package.json'))('playwright');
+const base=new URL(process.env.PASSAGE_WEB_URL||'http://127.0.0.1:3000');
+assert(['127.0.0.1','localhost','[::1]'].includes(base.hostname),'Recette réservée à un environnement local fictif');
+const folder=resolve(process.env.PASSAGE_SCREENSHOTS||'/tmp/passage-recette');
+await mkdir(folder,{recursive:true});
+const browser=await chromium.launch({headless:true});
+const failures=[];
+async function verifier(page,label){
+  for(const [width,height] of [[320,640],[375,812],[768,1024],[1024,768],[1440,900],[640,320],[812,375]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>document.fonts.ready);
+    const result=await page.evaluate(()=>{
+      const overflows=document.documentElement.scrollWidth>innerWidth+1;
+      const colored=[];
+      for(const el of document.querySelectorAll('body *')){
+        if(!(el instanceof HTMLElement)||!el.getClientRects().length)continue;
+        const s=getComputedStyle(el);
+        for(const side of ['Top','Right','Bottom','Left']){
+          if(parseFloat(s['border'+side+'Width'])<=0||['none','hidden'].includes(s['border'+side+'Style']))continue;
+          const c=s['border'+side+'Color'];
+          const n=c.match(/[\d.]+/g)?.map(Number);
+          if(n&&n.length>=3&&(n[3]??1)>0&&Math.max(...n.slice(0,3))-Math.min(...n.slice(0,3))>14)colored.push(el.tagName+':'+side);
+        }
+      }
+      return {overflows,colored:[...new Set(colored)]};
+    });
+    const title=label+'-'+width+'x'+height;
+    await page.screenshot({path:resolve(folder,title+'.png'),fullPage:true});
+    if(result.overflows||result.colored.length)failures.push(title+': '+JSON.stringify(result));
+    console.log(title,result.overflows||result.colored.length?'À corriger':'OK');
+  }
+}
+try{
+  const publicContext=await browser.newContext();
+  const p=await publicContext.newPage();
+  await p.goto(new URL('/',base).href);await p.getByRole('heading',{name:'Bienvenue sur Passage'}).waitFor();
+  await verifier(p,'accueil');
+  await p.goto(new URL('/badge/activation',base).href);await p.getByRole('heading',{name:'Activer mon badge'}).waitFor();
+  await verifier(p,'activation');
+  await publicContext.close();
+  for(const [label,email,route,locator] of [
+    ['responsable','responsable@demo.passage.test','/responsable','.rd'],
+    ['agent','agent@demo.passage.test','/agent','.control-app'],
+    ['parent-a','parent.a@demo.passage.test','/parent','.family-app'],
+    ['parent-b','parent.b@demo.passage.test','/parent','.family-app']
+  ]){
+    const context=await browser.newContext();
+    const page=await context.newPage();
+    await page.goto(new URL('/connexion',base).href);
+    await page.locator('input[name=email]').fill(email);
+    await page.locator('input[name=password]').fill('Passage2026!');
+    await page.getByRole('button',{name:'Se connecter',exact:true}).click();
+    await page.waitForURL(url=>url.pathname===route);
+    if(label==='responsable')await page.locator(locator).first().waitFor();
+    if(label==='agent')await page.getByRole('heading',{name:'Contrôle des passages'}).waitFor();
+    if(label.startsWith('parent')){
+      await page.getByRole('heading',{name:'Mes enfants'}).waitFor();
+      assert.equal(await page.getByRole('navigation',{name:'Choisir un enfant'}).getByRole('button').count(),label==='parent-a'?2:3,'Nombre d’enfants autorisés');
+    }
+    await verifier(page,label);
+    if(label.startsWith('parent')){
+      await page.goto(new URL('/parent?enfant=ffffffff-ffff-4fff-8fff-ffffffffffff',base).href);
+      await page.getByRole('heading',{name:'Enfant indisponible'}).waitFor();
+      assert.equal(await page.locator('.family-student').count(),0,'Aucune donnée enfant hors sélection');
+    }
+    await context.close();
+  }
+}finally{await browser.close()}
+assert.equal(failures.length,0,failures.join('\n'));
+console.log('Contrôles navigateur terminés. Les captures doivent encore être relues. Aucun scan caméra ni scénario physique n’est prouvé.');

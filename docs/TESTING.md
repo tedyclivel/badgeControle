@@ -97,3 +97,16 @@ Relever les résultats réels de chaque suite et les éventuels scénarios non c
 | 57 | 46204623304 | 3 jobs verts |
 
 Toutes ces PR sont fusionnées. Vitest couvre notamment CSV, badge et 205 événements en lots ; pgTAP couvre les projections parent et la borne de session. Deno vérifie les règles IA et les entrées Edge ; le script d'audit de secrets est heuristique. Les logs des jobs sont consultables dans [Actions](https://github.com/tedyclivel/badgeControle/actions). Aucun test navigateur réel n'a été exécuté par l'assistant. Les sept scénarios et contrôles responsive sont décrits dans DEMONSTRATION.md et SUIVI_FRONTEND.md. Ne pas présenter les résultats historiques comme le total actuel.
+
+## Recette navigateur reproductible (non exécutée par l'assistant)
+
+Sur un poste avec Supabase local et Vite démarrés, seed fictif uniquement :
+
+```bash
+export PASSAGE_PLAYWRIGHT_DIR="$(mktemp -d)"
+npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1
+"$PASSAGE_PLAYWRIGHT_DIR/node_modules/.bin/playwright" install chromium
+node scripts/recette-frontend.mjs
+```
+
+Le script teste les routes, les comptes fictifs, les listes parent, un identifiant inexistant, le débordement horizontal et les bordures fortement chromatiques sur sept tailles/orientations. Il enregistre des captures dans /tmp/passage-recette (modifiable via PASSAGE_SCREENSHOTS). Les captures doivent être relues ; les bordures faiblement teintées, le focus et les états interactifs demandent encore une vérification manuelle. Ne pas confondre ce test de navigation avec la recette caméra, le test IDOR d'un vrai enfant étranger, la vérification des API directes ou la preuve S1–S7. Ne pas versionner les captures. Aucun résultat de ce script n'est revendiqué.
