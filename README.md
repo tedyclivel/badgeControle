@@ -48,7 +48,7 @@ npx supabase functions serve --env-file supabase/functions/.env.local
 npm run dev -w apps/web
 ```
 
-Pour la synthèse sans clé, laisser OPENAI_API_KEY absente. Pour un appel réel (facultatif et payant), configurer la clé, OPENAI_MODEL, les deux tarifs réels USD par million de tokens et un budget par école/mois selon [SYNTHESE_IA_BACKEND.md](docs/SYNTHESE_IA_BACKEND.md). Sans prix/budget, le serveur n'appelle pas le modèle. L'exécution HTTP complète après ces modifications n'a pas encore été vérifiée par l'assistant.
+Pour la synthèse sans clé, laisser OPENAI_API_KEY absente. Pour un appel réel (facultatif et payant), configurer la clé, OPENAI_MODEL, les deux tarifs réels USD par million de tokens et un budget par école/mois selon [SYNTHESE_IA_BACKEND.md](docs/SYNTHESE_IA_BACKEND.md). Sans prix/budget, le serveur n'appelle pas le modèle. Le parcours HTTP sans clé a été validé en CI ; aucun appel réel OpenAI n'est attesté.
 
 ## Comptes de test
 
@@ -113,7 +113,7 @@ Les deux vidéos, les liens accessibles, le test complet sur téléphone et la r
 
 ## Limites et livrables de restitution
 
-- Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette navigateur est à exécuter ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
+- Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette Chromium automatisée a depuis réussi (PR 61) ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
 - Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage à moins de cinq minutes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
 - La base est fictive et locale ; aucune exploitation de données de mineurs n'est autorisée sur la base de cette seule recette.
 - Vidéo technique (maximum six minutes) : lien non fourni. Capsule de communication (60–90 secondes) : lien non fourni. Vérifier l'accessibilité des liens avant remise ; aucune soumission au recruteur ni extension de délai n'est attestée.
@@ -131,9 +131,15 @@ Diagnostic local, sans modification des données métier (création/fermeture de
 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs
 ```
 
-Recettes d’écriture uniquement sur base fictive jetable : `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs --write`, puis `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/smoke-backend.mjs --template`. La recette HTTP utilise GoTrue, Mailpit et les fonctions réelles ; les JPEG artificiels testent uniquement transport/stockage et attestations simulées, jamais la comparaison humaine. La CI contient ces contrôles, leurs résultats doivent être consultés. Caméra, coupure réseau physique, cron réel, appel OpenAI et recette navigateur complète restent à éprouver.
+Recettes d’écriture uniquement sur base fictive jetable : `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/diagnostic-backend.mjs --write`, puis `PASSAGE_TEST_WRITE=1 PASSAGE_TEST_NO_API_KEY=1 node --env-file=apps/web/.env.local scripts/smoke-backend.mjs --template`. La recette HTTP utilise GoTrue, Mailpit et les fonctions réelles ; les JPEG artificiels testent uniquement transport/stockage et attestations simulées, jamais la comparaison humaine. Ces contrôles sont passés dans la CI de la PR 61. Caméra, coupure réseau physique, appel OpenAI réel et revue des captures restent à éprouver.
 
 
 ## Recette navigateur et planificateur réel
 
 Le job Database inclut désormais la recette HTTP et Chromium sur données fictives (sept tailles/orientations, comptes, isolation parent, inscription via Mailpit après déconnexion, affichage du QR et fermeture). Il archive les captures à relire ; la recette HTTP attend aussi deux cycles réels de pg_cron et vérifie l'anomalie unique et le message simulé, sans RPC de déclenchement. `--write` modifie une base fictive et peut durer plusieurs minutes. `--auth` du script navigateur requiert `PASSAGE_TEST_WRITE=1`, l'URL API et la clé publique locales. Ne jamais exécuter sur une base réelle. Caméra physique, comparaison du visage, coupure réseau physique, tests sur téléphone et appel IA réel restent distincts. Consulter les résultats du commit livré.
+
+## État vérifié au 29 novembre 2026
+
+[CI PR 61](https://github.com/tedyclivel/badgeControle/actions/runs/46262513701) et [CI de main](https://github.com/tedyclivel/badgeControle/actions/runs/46262935501) : trois jobs verts, 245 assertions SQL et recette Chromium sur 42 configurations (six parcours, sept tailles/orientations). Auth/Mailpit, QR, cron autonome, contrôle manuel, isolation parent, reprise de vingt événements HTTP simulés, correction +2 h et synthèse sans clé ont été vérifiés sur données fictives. Révision de référence : `33a3e10579285d70280b8af93eacac3369bab540`. Les essais physiques et vidéos restent à produire. Voir [TESTING](docs/TESTING.md) pour la distinction entre preuve automatisée et terrain.
+
+Les choix de conception et arbitrages du candidat, ainsi que l'assistance IA à l'implémentation, sont détaillés dans [DECISIONS](DECISIONS.md) et [JOURNAL-IA](JOURNAL-IA.md).

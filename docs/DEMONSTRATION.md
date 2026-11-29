@@ -1,6 +1,6 @@
 # Recette et scénarios de démonstration
 
-**État :** code intégré et CI verte PR 50–57. Les sept scénarios physiques/runtime et les deux vidéos ne sont pas attestés. Ce document est un conducteur, non un rapport de tests exécutés.
+**État :** code intégré et CI verte jusqu'à la PR 61. Les preuves automatisées SQL/HTTP/Chromium sont détaillées dans TESTING.md ; elles incluent le cron autonome, l'isolation parent et le repli sans clé. Les scénarios physiques et les deux vidéos ne sont pas attestés. Ce document reste un conducteur de démonstration.
 
 ## Préparation
 

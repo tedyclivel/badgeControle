@@ -37,7 +37,7 @@ Une fonctionnalité est déclarée livrée si le code existe, les invariants et 
 
 ## État J2
 
-Conception fonctionnelle, choix de stack et préparation du dépôt réalisés ; modèle de données proposé mais non validé, CI initiée avec échec Deno observé. Les fonctionnalités ci-dessus ne sont pas déclarées terminées à ce stade.
+Point historique J2 : conception fonctionnelle, choix de stack et préparation du dépôt réalisés ; modèle proposé et CI initiée. Au 29 novembre, les lots ont été intégrés et les tests automatisés de la PR 61 ont réussi ; consulter SUIVI_BACKEND.md, SUIVI_FRONTEND.md et TESTING.md pour les limites et preuves actuelles.
 
 ## État après intégration
 

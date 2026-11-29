@@ -1,6 +1,6 @@
 # Analyse fonctionnelle — Passage
 
-Statut : conception J2 actualisée après les PR 50–57 ; recette physique restante. Source : sujet B, sections 3.1 à 3.4.
+Statut : conception J2 actualisée après les PR 50–61 ; recette HTTP/Chromium et cron autonome validés en CI, recette physique restante. Les arbitrages du candidat sont détaillés dans DECISIONS.md et JOURNAL-IA.md. Source : sujet B, sections 3.1 à 3.4.
 
 ## Contexte et objectifs
 

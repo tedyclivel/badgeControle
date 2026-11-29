@@ -119,7 +119,7 @@ Les types sont à définir dans le code métier. Le contrat `saveOnce` doit docu
 
 - HTTP pour les opérations serveur ; réponses et erreurs typées, validation Zod aux frontières, aucune autorisation issue d’un champ client non vérifié.
 - IndexedDB pour les scans ; Service Worker pour les ressources permettant d’ouvrir l’écran agent hors réseau ; pas de cache générique des réponses privées.
-- pg_cron déclenche la détection sans utilisateur. L’implémentation précise (RPC ou appel local authentifié à une fonction) sera testée avec Supabase local.
+- pg_cron déclenche la détection sans utilisateur. L'implémentation pg_cron a été vérifiée sur deux cycles autonomes avec Supabase local en CI PR 61.
 - La synthèse utilise des faits agrégés et un fournisseur interchangeable. Le repli est déterministe.
 - Les notifications sont enregistrées avec l’anomalie dans une transaction et traitées par un fournisseur simulé.
 
