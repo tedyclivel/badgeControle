@@ -143,3 +143,8 @@ Le candidat précise être à l'origine de la proposition d'un QR code dynamique
 ## Correctifs de conformité — 29 novembre, lot de finalisation
 
 À la demande du candidat, ChatGPT a rédigé les correctifs de remontée des rejeux locaux, de contrôle visuel obligatoire, de messages parentaux et de motifs du mode dégradé IA, ainsi que leurs tests. Le filtre de présentation caméra distingue une présentation continue d'un nouveau scan. La validation CI et les essais physiques ne doivent pas être déclarés réussis avant observation.
+
+
+## Durcissement PR 66 — 29 novembre 2026
+
+Le candidat a demandé cinq chantiers (XSS, Auth, réseau, itinéraires, QR). ChatGPT a écrit les 14 commits du lot, les tests et les corrections. La CI 46272740216 a échoué sur deux assertions SQL : le test d'ordre rencontrait d'abord une exclusion de dates et le nouveau trigger masquait la contrainte de jours uniques. ChatGPT a corrigé le scénario et déplacé le trigger après les contraintes. La CI [46272941572](https://github.com/tedyclivel/badgeControle/actions/runs/46272941572) du commit d6edb5c a réussi. La fusion n'est pas attestée ; la journalisation Auth serveur, le décodeur de secours et la recette XSS complète restent ouverts. Aucun essai physique ni vidéo n'est revendiqué. La présente actualisation documentaire est rédigée par ChatGPT à la demande du candidat.
