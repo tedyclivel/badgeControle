@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(25);
+select plan(26);
 update public.schools set daily_message_limit=3 where id='00000000-0000-4000-8000-000000000001';
 delete from public.outgoing_messages where student_id='00000000-0000-4000-8000-000000000111';
 insert into public.parent_students(school_id,parent_id,student_id) values('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000111');
@@ -32,6 +32,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000022','role','authenticated','session_id','00000000-0000-4000-8000-000000000022')::text,true);
 select is((select count(*) from public.parent_messages where anomaly_id='70000000-0000-4000-8000-000000000c01'),0::bigint,'Lien révoqué : aucun message visible');
+select is(public.marquer_notification_lue('70000000-0000-4000-8000-000000000c01'),false,'Identifiant non autorisé ou inconnu refusé');
 reset role;
 create temp table claims as select * from public.reserver_notifications('00000000-0000-4000-8000-000000000001',100);
 select is((select count(*) from claims c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c01' and c.recipient_id='00000000-0000-4000-8000-000000000022'),0::bigint,'Destinataire révoqué non réservé');
