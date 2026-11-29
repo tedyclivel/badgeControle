@@ -24,6 +24,7 @@ function Bloc({title,children,submit,busy,action='Enregistrer'}:{title:string;ch
 export function Gestion({db,d,ecole,page,recharger}:{db:SupabaseClient;d:Donnees;ecole:string;page:string;recharger:()=>void}){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(false);
   const [agents,setAgents]=useState<Option[]>([]),[parents,setParents]=useState<Option[]>([]),[activations,setActivations]=useState<Activation[]>([]),[invitation,setInvitation]=useState(''),[csv,setCsv]=useState(''),[preview,setPreview]=useState<{valides:number;nouveaux:number;erreurs:{ligne:number;code:string}[]}|null>(null)
+  const [eleveEdition,setEleveEdition]=useState('')
   const [windows,setWindows]=useState([{pointId:'',start:'07:00',end:'07:45',weekdays:[1,2,3,4,5]}])
   const [messages,setMessages]=useState<{id:string;student_id:string;text:string;status:string;kind:string;suppression_reason:string|null}[]>([])
   const [summary,setSummary]=useState<{text:string;source:string;fallback_reason:string|null}|null>(null)
@@ -40,6 +41,10 @@ export function Gestion({db,d,ecole,page,recharger}:{db:SupabaseClient;d:Donnees
     {page==='classes'&&<>
       <Bloc title="Créer une classe" busy={busy} submit={run(async f=>{await rpc('creer_classe',{p_nom:str(f,'name')})})}>{field('name','Nom de la classe')}</Bloc>
       <Bloc title="Inscrire un élève" busy={busy} submit={run(async f=>{await rpc('creer_eleve',{p_reference:str(f,'ref'),p_nom:str(f,'name'),p_classe:str(f,'class')})})}>{field('ref','Référence scolaire')}{field('name','Nom complet')}<Choix name="class" label="Classe" options={classes}/></Bloc>
+      <Bloc title="Modifier un élève" busy={busy} submit={run(async f=>{confirm();await rpc('modifier_eleve',{p_student:eleveEdition,p_nom:str(f,'name'),p_classe:str(f,'class')});setEleveEdition('')})}>
+        <label>Élève à modifier<select required value={eleveEdition} onChange={e=>setEleveEdition(e.target.value)}><option value="">Sélectionner</option>{eleves.map(e=><option key={e.id} value={e.id}>{e.label}</option>)}</select></label>
+        {eleveEdition&&<div key={eleveEdition}><label>Nom complet<input name="name" required minLength={2} maxLength={160} defaultValue={d.eleves.find(e=>e.id===eleveEdition)?.full_name}/></label><label>Classe<select name="class" required defaultValue={d.eleves.find(e=>e.id===eleveEdition)?.class_id??''}><option value="">Sélectionner</option>{classes.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label></div>}
+      </Bloc>
       <Bloc title="Import CSV" busy={busy} action="Vérifier le fichier" submit={run(async()=>{setPreview(await rpc('importer_eleves',{p_rows:lireCsv(csv),p_preview:true}))})}><p>Colonnes : reference, nom, classe. 100 lignes maximum par lot.</p><input aria-label="Fichier CSV" type="file" accept=".csv,text/csv" onChange={async e=>{setPreview(null);const f=e.target.files?.[0];if(f&&f.size<=500000)setCsv(await f.text());else setCsv('')}}/>{preview&&<p>{preview.valides} lignes valides · {preview.nouveaux} nouveaux élèves · {preview.erreurs.length} erreurs {preview.erreurs.map(x=>'Ligne '+x.ligne).join(', ')}</p>}</Bloc>
       {preview&&!preview.erreurs.length&&<button disabled={busy} onClick={()=>void run(async()=>{await rpc('importer_eleves',{p_rows:lireCsv(csv),p_preview:false});setPreview(null)})(new FormData())}>Importer les élèves vérifiés</button>}
       <Bloc title="Inviter un parent" busy={busy} submit={run(async f=>{setInvitation(await rpc('inviter_utilisateur',{p_email:str(f,'email'),p_role:'PARENT',p_eleve:str(f,'student')}))})}>{student}{field('email','Adresse e-mail','email')}<label><input type="checkbox" required/> Autorité légale vérifiée</label></Bloc>
