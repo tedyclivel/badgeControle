@@ -1,13 +1,14 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(11);
+select plan(12);
 update public.schools set daily_message_limit=3 where id='00000000-0000-4000-8000-000000000001';
 delete from public.outgoing_messages where student_id='00000000-0000-4000-8000-000000000111';
 insert into public.parent_students(school_id,parent_id,student_id) values('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000111');
 insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
 values('70000000-0000-4000-8000-000000000c01','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111','2026-11-30','MISSING','test-notification-missing');
 select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c01' and kind='ANOMALY' and status='PENDING'),2::bigint,'Deux parents autorisés notifiés');
+select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c01' and text like 'Un passage attendu%'),2::bigint,'Message neutre et explicite');
 select is(public.preparer_messages_anomalie('70000000-0000-4000-8000-000000000c01'),0,'Nouvelle préparation idempotente');
 update public.anomalies set status='RESOLVED',resolved_at=now() where id='70000000-0000-4000-8000-000000000c01';
 select is((select count(*) from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c01' and kind='RECTIFICATION'),2::bigint,'Rectifications distinctes pour les deux destinataires');

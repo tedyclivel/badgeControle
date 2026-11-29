@@ -13,3 +13,5 @@
 - UI : messages métier uniquement, pas de réponses brutes/UUID/clé ou journal dans les écrans ; code d'activation et invitation exceptionnels et confidentiels. Les accès directs API, l'audit visuel des rôles, le focus et les bordures doivent encore être éprouvés.
 
 Voir [plan](PLAN_BACKEND_PASSAGE.md), [suivi](SUIVI_BACKEND.md) et [sessions](SESSIONS_BACKEND.md). Référence Auth : https://supabase.com/docs/guides/auth/sessions.
+
+Correctif de conformité proposé : contrôle visuel obligatoire pour toutes les écoles et suppression du chemin historique sans confirmation. Une tentative de rejeu local signée peut être synchronisée uniquement comme refus, jamais comme acceptation. Les écoles anciennes doivent préparer leurs portraits pour reprendre le contrôle. Les essais physiques demeurent nécessaires.

@@ -4,7 +4,7 @@ import type { EvenementPassageEnAttente } from '../../../domaine/scan/types.ts'
 import type { PasserelleSynchronisation, ReponseSynchronisation, ResultatServeurPassage } from '../application/synchroniser_passages.ts'
 
 const resultatServeur = z.enum([
-  'ACCEPTED', 'ALREADY_SYNCED', 'QR_ALREADY_CONSUMED', 'QR_EXPIRED',
+  'ACCEPTED', 'ALREADY_SYNCED', 'QR_ALREADY_CONSUMED', 'REPLAY_NOT_CONFIRMED', 'QR_EXPIRED',
   'BADGE_INACTIVE', 'DEVICE_UNAUTHORIZED', 'CHECKPOINT_INVALID', 'QR_NOT_FOUND',
   'CODE_INCOHERENT', 'FORMAT_INVALIDE', 'SIGNATURE_INVALIDE', 'ERREUR_SERVEUR',
   'EVENT_CONFLICT','CLOCK_UNRELIABLE','IDENTITY_MISMATCH','VISUAL_CONFIRMATION_REQUIRED','PHOTO_UNAVAILABLE_OR_STALE',

@@ -33,6 +33,7 @@ import {
 } from "recharts";
 import type { Donnees } from "./depot";
 import { indicateurs } from "./indicateurs";
+import { messageRepli } from "./messageRepli";
 import { Card, CardTitle } from "../../components/ui/card";
 import { Gestion } from "./presentation/Gestion";
 import "@fontsource-variable/inter";
@@ -452,7 +453,7 @@ function Dashboard({ d }: { d: Donnees }) {
             </div>
             <p>{v.syntheses[0].text}</p>
             {v.syntheses[0].fallback_reason && (
-              <small>Synthèse standard : chiffres calculés par Passage.</small>
+              <small>{messageRepli(v.syntheses[0].fallback_reason)}</small>
             )}
           </>
         ) : (

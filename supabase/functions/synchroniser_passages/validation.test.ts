@@ -41,3 +41,10 @@ Deno.test('validation : ordre JSONB indépendant, altération refusée', () => {
   assertEquals(memesDonneesQr({...inverse, numeroSequence: 2}, donnees), false);
   assertEquals(memesDonneesQr({...inverse, autre: true}, donnees), false);
 });
+
+Deno.test('rejeu local explicite sans fausse confirmation visuelle',()=>{
+  assertEquals(evenementEstCoherent({...valide,rejeuLocal:true}),true);
+  assertEquals(evenementEstCoherent({...valide,rejeuLocal:'true'}),false);
+  assertEquals(evenementEstCoherent({...valide,rejeuLocal:true,identiteConfirmee:true}),false);
+  assertEquals(evenementEstCoherent({...valide,rejeuLocal:true,versionPhoto:id}),false);
+});

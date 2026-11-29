@@ -139,3 +139,7 @@ Preuves automatisées observées : 245 assertions SQL, 42 configurations navigat
 ## Précision d'attribution — conception du badge
 
 Le candidat précise être à l'origine de la proposition d'un QR code dynamique, utilisable une seule fois, valable cinq minutes et renouvelé automatiquement. ChatGPT a contribué à sa conception technique et à son implémentation. La rotation et l'usage unique limitent le rejeu, mais ne suffisent pas à empêcher la présentation d'une photographie avant le premier contrôle ; la comparaison visuelle humaine complète le dispositif et reste à éprouver sur appareil.
+
+## Correctifs de conformité — 29 novembre, lot de finalisation
+
+À la demande du candidat, ChatGPT a rédigé les correctifs de remontée des rejeux locaux, de contrôle visuel obligatoire, de messages parentaux et de motifs du mode dégradé IA, ainsi que leurs tests. Le filtre de présentation caméra distingue une présentation continue d'un nouveau scan. La validation CI et les essais physiques ne doivent pas être déclarés réussis avant observation.

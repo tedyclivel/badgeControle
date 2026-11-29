@@ -33,10 +33,26 @@ export function fermerCamera(flux: MediaStream | null): void {
   flux?.getTracks().forEach((piste) => piste.stop())
 }
 
-export function demarrerDetectionQr(video: HTMLVideoElement, recevoir: (detection: DetectionQr) => void): () => void {
+/** Une présentation continue ne doit pas créer une série de doubles scans. */
+export function creerFiltrePresentation(){
+  let dernier:string|undefined,absentDepuis:number|undefined
+  return (valeur:string|undefined,maintenant:number,recevoir:(detection:DetectionQr)=>boolean|void)=>{
+    if(!valeur){
+      absentDepuis??=maintenant
+      if(maintenant-absentDepuis>=500)dernier=undefined
+      return
+    }
+    if(absentDepuis!==undefined&&maintenant-absentDepuis>=500)dernier=undefined
+    absentDepuis=undefined
+    if(valeur!==dernier&&recevoir({valeur})!==false)dernier=valeur
+  }
+}
+
+export function demarrerDetectionQr(video: HTMLVideoElement, recevoir: (detection: DetectionQr) => boolean|void): () => void {
   const Constructeur = detecteurDisponible()
   if (!Constructeur) return () => undefined
   const detecteur = new Constructeur({ formats: ['qr_code'] })
+  const filtrer=creerFiltrePresentation()
   let actif = true
   let enCours = false
   let identifiant: number | undefined
@@ -46,7 +62,7 @@ export function demarrerDetectionQr(video: HTMLVideoElement, recevoir: (detectio
       enCours = true
       try {
         const [code] = await detecteur.detect(video)
-        if (code?.rawValue) recevoir({ valeur: code.rawValue })
+        if(actif)filtrer(code?.rawValue,performance.now(),recevoir)
       } catch {
         // Le flux peut être momentanément indisponible : la boucle reprend.
       } finally {

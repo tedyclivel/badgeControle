@@ -64,6 +64,7 @@ Deno.serve(async (requete) => {
 
     const clePublique = await importerClePublique(extraireClePublique(clePriveeJwk));
     const resultats = [];
+    const aReessayer=new Set<string>();
 
     for (const valeur of evenements) {
       if (!evenementEstCoherent(valeur)) {
@@ -92,7 +93,11 @@ Deno.serve(async (requete) => {
         continue;
       }
 
-      const { data: resultat, error: erreurSynchronisation } = await clientServeur.rpc('synchroniser_passage_visuel', {
+      if(evenement.rejeuLocal&&aReessayer.has(evenement.identifiantCodeQr)){
+        resultats.push({identifiantEvenementLocal:evenement.identifiantEvenementLocal,resultat:'ERREUR_SERVEUR'});
+        continue;
+      }
+      const args = {
         p_local_event_id: evenement.identifiantEvenementLocal,
         p_qr_code_id: evenement.identifiantCodeQr,
         p_device_id: evenement.identifiantAppareil,
@@ -101,9 +106,11 @@ Deno.serve(async (requete) => {
         p_local_time: evenement.heureLocale,
         p_clock_offset_seconds: evenement.decalageHorlogeSecondes ?? null,
         p_reference_id: evenement.identifiantReferenceHorloge ?? null,
-        p_confirmed: evenement.identiteConfirmee ?? null,
-        p_photo_version: evenement.versionPhoto ?? null,
-      });
+      };
+      const { data: resultat, error: erreurSynchronisation } = evenement.rejeuLocal
+        ? await clientServeur.rpc('synchroniser_rejeu_local',args)
+        : await clientServeur.rpc('synchroniser_passage_visuel',{...args,p_confirmed:evenement.identiteConfirmee??null,p_photo_version:evenement.versionPhoto??null});
+      if(erreurSynchronisation||resultat==='ERREUR_SERVEUR')aReessayer.add(evenement.identifiantCodeQr);
       resultats.push({
         identifiantEvenementLocal: evenement.identifiantEvenementLocal,
         resultat: erreurSynchronisation ? 'ERREUR_SERVEUR' : resultat,
