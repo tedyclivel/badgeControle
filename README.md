@@ -4,9 +4,11 @@ Module de suivi des passages d’élèves par badge en réseau dégradé, avec s
 
 ## État de réalisation
 
-Le backend comprend l'inscription autonome d'un établissement, les référentiels et imports, les invitations des parents/agents, les liens multi-écoles par enfant, l'accès élève limité au badge, le contrôle manuel, les QR signés, la synchronisation transactionnelle, la détection planifiée, l'outbox et les synthèses IA. Les trois espaces React existants ont été conservés durant le chantier backend. Les nouvelles RPC et fonctions ne sont pas toutes reliées à ces écrans.
+Passage est une PWA de suivi des **passages** (et non un justificatif de présence scolaire durant toute une journée). Le responsable administre son établissement et consulte les anomalies et synthèses ; l'agent contrôle un badge et confirme visuellement l'identité ; le parent consulte uniquement les enfants rattachés ; l'élève active son badge sans compte parent.
 
-**Limite majeure : le QR tournant et à usage unique ne suffit pas à refuser une photographie présentée avant le premier scan. Le contrôle visuel humain est retenu et son backend est ajouté : portrait privé, comparaison et confirmation par l'agent. Le scénario S3 n'est pas validé sur appareil.** Les protections contre le rejeu, la révocation et l'isolation sont distinctes. Voir [suivi](docs/SUIVI_BACKEND.md) pour les preuves et éléments non terminés.
+Les parcours d'accueil, inscription, invitation, gestion scolaire, badge élève, agent hors ligne et historique parent sont reliés aux opérations serveur. Les espaces Agent et Parent ont été redessinés ; la navigation horizontale Responsable est conservée. Les interfaces utilisent des libellés métier en français et des bordures neutres. La conformité visuelle à toutes les tailles et la recette sur téléphone ne sont pas attestées.
+
+**Limite de sécurité importante :** un QR signé et tournant n'empêche pas, à lui seul, la copie avant premier usage. L'agent compare un portrait privé et confirme/refuse avant consommation locale ; cette protection humaine dépend de la vigilance de l'agent. S3 reste à démontrer sur deux appareils. Voir [suivi frontend](docs/SUIVI_FRONTEND.md) et [suivi backend](docs/SUIVI_BACKEND.md).
 
 ## Technologies et choix
 
@@ -78,7 +80,7 @@ node scripts/smoke-backend.mjs
 PASSAGE_TEST_NO_API_KEY=1 node scripts/smoke-backend.mjs --template
 ```
 
-La recette modifie les fixtures locales : réinitialiser la base ou attendre une nouvelle fenêtre QR avant de la rejouer. Elle ne remplace ni les vrais scans, ni la preuve d'absence automatique sur horloge réelle, ni la vidéo. Voir [SUIVI_BACKEND.md](docs/SUIVI_BACKEND.md).
+La recette modifie les fixtures locales : réinitialiser la base ou attendre une nouvelle fenêtre QR avant de la rejouer. Elle ne remplace ni les vrais scans, ni la preuve d'absence automatique sur horloge réelle, ni la vidéo. Voir [SUIVI_BACKEND.md](docs/SUIVI_BACKEND.md) et [SUIVI_FRONTEND.md](docs/SUIVI_FRONTEND.md).
 
 ## Sécurité
 
@@ -86,12 +88,12 @@ La recette modifie les fixtures locales : réinitialiser la base ou attendre une
 - JWT 15 minutes ; RLS et fonctions protégées vérifient la session Auth existante et sa durée maximale de 24 h. La déconnexion locale hors réseau ne garantit pas la révocation distante.
 - Rôles côté serveur, RLS, clés étrangères composites, associations parent-enfant explicites et RPC à droits minimaux. Le client ne choisit pas son école ou son rôle.
 - Validation d'entrées et requêtes paramétrées, transactions, journalisation sans secrets. React rend normalement les données textuelles comme texte ; le test XSS et la CSP restent à vérifier côté frontend.
-- QR ECDSA opaque, cinq minutes, usage unique serveur, révocation et refus des anciens codes. **Anti-photographie avant premier usage non résolu.**
+- QR ECDSA opaque, cinq minutes, usage unique serveur, révocation et refus des anciens codes. Le contrôle humain de portrait limite l'usurpation avant premier usage ; aucune garantie cryptographique anti-photo ni preuve S3 réelle.
 - Secrets uniquement dans l'environnement. Exemples sans valeurs réelles, contrôle heuristique des motifs dans l'historique Git ; ce n'est pas un audit exhaustif. Ne pas utiliser de données personnelles réelles.
 
 ## Mode dégradé
 
-Préparation en ligne : clé publique, terminal, points, liste de révocations, référence d'horloge. Le backend accepte les événements distincts, rejoue sans doublons, corrige une heure avec référence autorisée et place l'heure douteuse en revue sans la compter comme présence. Une révocation inconnue hors ligne est arbitrée au serveur. La file PWA existante doit encore adopter le nouveau contrat, le découpage par lots et l'isolation par utilisateur/école/appareil. Le contrôle manuel est en ligne uniquement.
+Préparation en ligne : clé publique, terminal, points, liste de révocations, référence d'horloge. Le backend accepte les événements distincts, rejoue sans doublons, corrige une heure avec référence autorisée et place l'heure douteuse en revue sans la compter comme présence. Une révocation inconnue hors ligne est arbitrée au serveur. La file IndexedDB est isolée par agent/école/terminal ; les événements immuables sont envoyés par lots d'au plus 100 et retirés seulement après acquittement. Les refus restent distincts. Les portraits téléchargés sont chiffrés localement avec une clé Web Crypto non extractible conservée dans IndexedDB : cela ne protège pas contre un script exécuté dans la même origine ou un appareil compromis. Le contrôle manuel est en ligne uniquement.
 
 Les chiffres des synthèses viennent de la base, jamais du modèle. La sortie est limitée aux formulations autorisées ; une seule nouvelle tentative si invalide, sinon gabarit exact sans clé, en panne ou hors budget. Réservation, journal et cache. Pas d'envoi réel de SMS.
 
@@ -100,3 +102,20 @@ Les chiffres des synthèses viennent de la base, jamais du modèle. La sortie es
 [Plan directeur validé](docs/PLAN_BACKEND_PASSAGE.md) · [Suivi et recette](docs/SUIVI_BACKEND.md) · [Décisions](DECISIONS.md) · [Journal IA](JOURNAL-IA.md) · [Sécurité](docs/SECURITY.md) · [Badges](docs/SECURITE_QR.md) · [Synchronisation](docs/SYNCHRONISATION_BACKEND.md) · [IA](docs/SYNTHESE_IA_BACKEND.md).
 
 Les deux vidéos, les liens accessibles, le test complet sur téléphone et la restitution restent à réaliser ou à vérifier. Ne pas déclarer des preuves qui n'ont pas été exécutées.
+
+## Parcours de recette
+
+1. Ouvrir http://127.0.0.1:3000. Connecter chaque compte de test. Le responsable dispose des référentiels, des invitations, des badges/portraits, des points et fenêtres, de l'historique et de la synthèse. Pour tester l'inscription et la récupération du compte, utiliser les courriels du service local (URL fournie par `supabase status`).
+2. Dans l'espace Responsable, préparer des élèves de démonstration et des portraits synthétiques ou d'adultes volontaires, jamais de vrais mineurs. Générer les fiches d'activation individuelles. Ouvrir l'accès élève avec le code secret. Le badge précharge jusqu'à douze fenêtres de cinq minutes ; ne pas promettre une journée entière sans connexion.
+3. Connecter l'agent sur un navigateur compatible, choisir le terminal et le point, préparer le service, puis contrôler les QR et confirmer/refuser le portrait. Sur téléphone, un contexte HTTPS est nécessaire pour la caméra et la PWA ; le tunnel de test éventuel n'est pas un déploiement de production.
+4. Parent : sélectionner un enfant, consulter les passages, anomalies, rectifications et notifications ; tester un identifiant d'enfant non rattaché via l'URL et via l'API. Les vues filtrent côté serveur.
+5. Exécuter les sept scénarios imposés, dans [DEMONSTRATION.md](docs/DEMONSTRATION.md). Les tests unitaires/SQL ne remplacent pas ces preuves.
+
+## Limites et livrables de restitution
+
+- Les PR 50 à 56 ont chacune eu trois jobs CI verts et ont été fusionnées. Le lot de sécurisation F6 est la PR 57 ; consulter son état et celui du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette navigateur est à exécuter ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
+- Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage à moins de cinq minutes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
+- La base est fictive et locale ; aucune exploitation de données de mineurs n'est autorisée sur la base de cette seule recette.
+- Vidéo technique (maximum six minutes) : lien non fourni. Capsule de communication (60–90 secondes) : lien non fourni. Vérifier l'accessibilité des liens avant remise ; aucune soumission au recruteur ni extension de délai n'est attestée.
+
+Documents principaux demandés : [README](README.md), [DECISIONS](DECISIONS.md), [JOURNAL-IA](JOURNAL-IA.md). Référentiels : [plan backend](docs/PLAN_BACKEND_PASSAGE.md), [plan frontend v1.1](docs/PLAN_FRONTEND_PASSAGE.md), [suivi frontend](docs/SUIVI_FRONTEND.md), [tests](docs/TESTING.md) et [architecture](docs/ARCHITECTURE.md).
