@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(22);
+select plan(25);
 update public.schools set daily_message_limit=3 where id='00000000-0000-4000-8000-000000000001';
 delete from public.outgoing_messages where student_id='00000000-0000-4000-8000-000000000111';
 insert into public.parent_students(school_id,parent_id,student_id) values('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000111');
@@ -56,4 +56,11 @@ update public.outgoing_messages set next_attempt_at=now()-interval '1 second' wh
 create temp table retry_second as select * from public.reserver_notifications('00000000-0000-4000-8000-000000000001',100);
 select is((select attempt_count from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c03'),2,'Deuxième tentative comptabilisée');
 select is((select public.terminer_notification('00000000-0000-4000-8000-000000000001',c.message_id,c.claim_id,true) from retry_second c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c03'),true,'Réessai réussi');
+insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
+values('70000000-0000-4000-8000-000000000c04','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111','2026-11-30','OUTSIDE_WINDOW','test-notification-exhausted');
+update public.outgoing_messages set attempt_count=3,claimed_at=now()-interval '6 minutes',claim_token=gen_random_uuid() where anomaly_id='70000000-0000-4000-8000-000000000c04';
+create temp table exhausted_claims as select * from public.reserver_notifications('00000000-0000-4000-8000-000000000001',100);
+select is((select count(*) from exhausted_claims c join public.outgoing_messages m on m.id=c.message_id where m.anomaly_id='70000000-0000-4000-8000-000000000c04'),0::bigint,'Aucune quatrième tentative');
+select ok((select status='FAILED' and next_attempt_at is null and claim_token is null from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c04'),'Bail expiré définitivement clôturé');
+select is((select attempt_count from public.outgoing_messages where anomaly_id='70000000-0000-4000-8000-000000000c04'),3,'Plafond de tentatives conservé');
 select * from finish(); rollback;
