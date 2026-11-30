@@ -2,34 +2,48 @@
 
 ## Workflow Git
 
-GitHub Flow est retenu : `main` contient les travaux intégrés ; les branches sont dédiées à une fonctionnalité. Certaines branches ont été préparées à l’avance ; elles doivent être actualisées depuis `main` avant le développement.
+GitHub Flow est retenu : `main` contient la version intégrée de Passage et constitue la référence pour l'installation, la recette et la livraison. Les branches conservées correspondent aux principaux périmètres métier et documentaires. Leur tête peut être antérieure à `main` : elles ne sont pas des versions autonomes à déployer.
+
+Avant de reprendre un chantier existant, récupérer les références distantes et vérifier que le répertoire de travail est propre :
 
 ```bash
+git fetch --prune origin
+git status
 git switch main
 git pull --ff-only origin main
-git switch ci/github-actions
+git switch feat/auth
+git merge --ff-only origin/feat/auth
 git merge --ff-only main
 ```
 
-Si la branche n’existe pas, utiliser `git switch -c <branche>` depuis `main`. Si une fusion fast-forward est impossible, examiner les divergences avant de fusionner ou rebaser. Ne pas forcer un push sur `main`.
+Remplacer `feat/auth` par la branche correspondant au chantier. Si elle n'existe pas localement, utiliser `git switch --track origin/feat/auth` (avec le nom voulu). Si une fusion fast-forward échoue, examiner les divergences avant toute intégration ; ne pas écraser les commits locaux ou distants.
+
+### Branches conservées
+
+Ce tableau définit le rattachement des futurs travaux aux branches conservées, et non la liste exhaustive des contributions historiques de chacune. Les branches peuvent être en retard sur `main`.
 
 | Branche | Périmètre |
 |---|---|
-| `chore/project-setup` | Monorepo, dépendances, PWA initiale |
-| `docs/project-design` | Analyse et conception |
-| `ci/github-actions` | CI et premiers tests |
-| `feat/database` | Migrations, RLS, seed |
-| `feat/auth` | Authentification, autorisations |
-| `feat/role-spaces` | Espaces des trois rôles |
-| `feat/badges` | Cycle de vie et preuves |
-| `feat/offline-scan` | Scan et file locale |
-| `feat/synchronization` | API, idempotence et horodatage |
-| `feat/itineraries` | Fenêtres et exceptions |
-| `feat/anomalies` | Règles et détection planifiée |
-| `feat/notifications` | Outbox et plafonnement |
-| `feat/ai-summary` | Synthèses et garde-fous |
-| `test/critical-scenarios` | Intégration des scénarios critiques |
-| `docs/final-delivery` | Documentation et livraison |
+| `main` | Version intégrée de l'application et référence de livraison |
+| `feat/auth` | Authentification, sessions et gestion des accès par rôle |
+| `feat/badges` | Gestion des badges, QR dynamiques et accès élève |
+| `feat/offline-scan` | Contrôle des passages hors ligne, vérification d'identité, file locale et synchronisation |
+| `feat/responsable-management` | Gestion des établissements, classes, élèves, utilisateurs et affectations |
+| `feat/itineraries` | Itinéraires, points de contrôle, plages horaires, exceptions et anomalies |
+| `feat/parent-history` | Espace parent, historique des passages et notifications |
+| `feat/ai-summary-guardrails` | Synthèses IA, validation des réponses, contrôle des coûts et mode dégradé |
+| `docs/project-design` | Architecture et conception technique |
+| `docs/attribution-premiers-visuels` | Traçabilité des contributions graphiques |
+| `docs/attribution-qr-dynamique` | Traçabilité de la conception du QR dynamique |
+| `docs/contributions-et-recette` | Conventions de développement et validation |
+| `docs/frontend-delivery` | Documentation et recette frontend |
+| `docs/final-delivery` | Documentation finale et restitution |
+
+La synchronisation et les notifications ont historiquement fait l'objet de branches distinctes. Les périmètres ci-dessus indiquent où reprendre ces travaux après synchronisation avec `main`, sans attribuer rétroactivement leurs contributions aux branches conservées.
+
+Les autres branches de développement ont été nettoyées ; leurs contributions intégrées restent dans l'historique de `main` et des Pull Requests fusionnées. La CI reste définie dans `.github/workflows/ci.yml` : elle ne dépend pas de l'existence d'une branche `ci/*`.
+
+Pour un correctif, réutiliser la branche correspondant au périmètre après l'avoir synchronisée avec `main`. Éviter de multiplier les branches et ne pas en créer de nouvelle sans nécessité et accord préalable. Ne jamais commiter directement sur `main`, ni forcer un push sur cette branche.
 
 ## Commits
 
@@ -55,7 +69,7 @@ git commit -m "type(scope): description"
 git push -u origin HEAD
 ```
 
-Créer une Pull Request vers `main`, relire les changements, vérifier les tests et fusionner en conservant un historique lisible. Après fusion, mettre à jour `main`.
+Créer une Pull Request vers `main`, relire les changements, vérifier les tests et fusionner en conservant un historique lisible. Après fusion, mettre à jour `main` et vérifier sa CI. Conserver les branches de référence listées ci-dessus ; ne supprimer une branche qu'après vérification de son intégration et accord sur le nettoyage. Ne pas réécrire l’historique pour masquer les étapes de développement.
 
 ## Qualité du code
 
@@ -78,4 +92,4 @@ Ne jamais versionner `node_modules/`, `dist/`, `coverage/`, les caches Supabase,
 
 ## Règles frontend et livraison
 
-Le plan [frontend v1.1](docs/PLAN_FRONTEND_PASSAGE.md) fixe les dix décisions et les exigences visuelles : bordures neutres, informations strictement utiles au rôle, responsive et refonte Agent/Parent. Vérifier les écrans, les droits serveur et les états d'erreur, pas seulement la compilation. Les événements non acquittés doivent survivre aux interruptions. Ne pas fusionner avant les trois jobs verts ; mettre à jour les documents concernés et distinguer test réellement exécuté, test prévu et preuve vidéo. Les PR 50–61 ont suivi ce circuit ; la CI de la PR 61 valide les parcours HTTP/Chromium ciblés. Les essais physiques et les vidéos ne sont pas attestés.
+Le plan [frontend v1.1](docs/PLAN_FRONTEND_PASSAGE.md) fixe les dix décisions et les exigences visuelles : bordures neutres, informations strictement utiles au rôle, responsive et refonte Agent/Parent. Vérifier les écrans, les droits serveur et les états d'erreur, pas seulement la compilation. Les événements non acquittés doivent survivre aux interruptions. Ne pas fusionner avant les trois jobs verts ; mettre à jour les documents concernés et distinguer test réellement exécuté, test prévu et preuve vidéo. La CI couvre notamment les tests SQL/RLS, frontend et Edge Functions, les recettes HTTP, les parcours Chromium/Firefox/WebKit, le build PWA et l'audit des dépendances. Les résultats s'interprètent à partir du run correspondant au commit évalué. Les essais physiques sur téléphone, l'appel réel au fournisseur IA et les vidéos ne sont pas attestés par ces tests automatisés.
