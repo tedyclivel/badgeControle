@@ -20,22 +20,26 @@ Remplacer `feat/auth` par la branche correspondant au chantier. Si elle n'existe
 
 ### Branches conservées
 
+Ce tableau définit le rattachement des futurs travaux aux branches conservées, et non la liste exhaustive des contributions historiques de chacune. Les branches peuvent être en retard sur `main`.
+
 | Branche | Périmètre |
 |---|---|
-| `main` | Version intégrée et référence de livraison |
-| `feat/auth` | Authentification, sessions et autorisations par rôle |
-| `feat/badges` | Cycle de vie des badges, QR dynamiques et accès élève |
-| `feat/offline-scan` | Contrôle agent, vérification visuelle, file locale et synchronisation |
-| `feat/responsable-management` | Administration des établissements, élèves et affectations |
-| `feat/itineraries` | Points de contrôle, fenêtres, exceptions et anomalies |
-| `feat/parent-history` | Espace parent, historique et notifications |
-| `feat/ai-summary-guardrails` | Synthèses IA, validation, budgets et mode dégradé |
-| `docs/project-design` | Analyse et conception |
-| `docs/attribution-premiers-visuels` | Traçabilité des premiers visuels |
-| `docs/attribution-qr-dynamique` | Traçabilité du QR dynamique |
-| `docs/contributions-et-recette` | Conventions, contributions et recette |
-| `docs/frontend-delivery` | Documentation de livraison frontend |
-| `docs/final-delivery` | Documentation et restitution finale |
+| `main` | Version intégrée de l'application et référence de livraison |
+| `feat/auth` | Authentification, sessions et gestion des accès par rôle |
+| `feat/badges` | Gestion des badges, QR dynamiques et accès élève |
+| `feat/offline-scan` | Contrôle des passages hors ligne, vérification d'identité, file locale et synchronisation |
+| `feat/responsable-management` | Gestion des établissements, classes, élèves, utilisateurs et affectations |
+| `feat/itineraries` | Itinéraires, points de contrôle, plages horaires, exceptions et anomalies |
+| `feat/parent-history` | Espace parent, historique des passages et notifications |
+| `feat/ai-summary-guardrails` | Synthèses IA, validation des réponses, contrôle des coûts et mode dégradé |
+| `docs/project-design` | Architecture et conception technique |
+| `docs/attribution-premiers-visuels` | Traçabilité des contributions graphiques |
+| `docs/attribution-qr-dynamique` | Traçabilité de la conception du QR dynamique |
+| `docs/contributions-et-recette` | Conventions de développement et validation |
+| `docs/frontend-delivery` | Documentation et recette frontend |
+| `docs/final-delivery` | Documentation finale et restitution |
+
+La synchronisation et les notifications ont historiquement fait l'objet de branches distinctes. Les périmètres ci-dessus indiquent où reprendre ces travaux après synchronisation avec `main`, sans attribuer rétroactivement leurs contributions aux branches conservées.
 
 Les autres branches de développement ont été nettoyées ; leurs contributions intégrées restent dans l'historique de `main` et des Pull Requests fusionnées. La CI reste définie dans `.github/workflows/ci.yml` : elle ne dépend pas de l'existence d'une branche `ci/*`.
 
