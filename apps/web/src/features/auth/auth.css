@@ -3,6 +3,7 @@
 .auth-card{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:100dvh;background:#a8bc7d;box-shadow:none}
 .auth-card::after{display:none}
 .auth-art{position:absolute;inset:0;z-index:0;background-size:400% 200%;background-repeat:no-repeat}
+.auth-art-reference{background-size:cover;background-position:center}
 .auth-panel{position:relative;z-index:1;display:flex;flex-direction:column;width:100%;min-height:100dvh;padding:26px clamp(22px,4vw,44px)}
 .auth-header{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:.79rem}
 .auth-logo{display:inline-flex;align-items:center;gap:7px;color:#29483f!important;text-decoration:none!important;font-weight:700}
@@ -28,5 +29,5 @@
 .public-links{margin-top:12px}.public-links a{padding:7px 0;color:#29483f;font-size:.88rem}.public-links small{font-size:.73rem}
 @media(max-width:1024px){.auth-content{width:min(34%,340px);margin-left:clamp(145px,19vw,200px)}}
 @media(max-width:768px){.auth-content{width:38%;margin-left:clamp(105px,15vw,145px)}.auth-content h1{font-size:1.65rem}}
-@media(max-width:680px){.auth-shell{padding:0}.auth-card,.auth-panel{min-height:100dvh;box-shadow:none}.auth-art{background-size:400% 200%;background-position:inherit}.auth-card::after{display:block;position:absolute;z-index:1;inset:0 0 100px;background:#fffffff0;border-radius:0 0 48% 14% / 0 0 12% 8%}.auth-panel{z-index:2;padding:22px}.auth-content{width:min(100%,360px);margin:clamp(60px,10vh,110px) auto 150px}.auth-content h1{font-size:clamp(1.8rem,8vw,2.2rem)}.auth-description{font-size:.88rem}}
+@media(max-width:680px){.auth-shell{padding:0}.auth-card,.auth-panel{min-height:100dvh;box-shadow:none}.auth-art{background-size:400% 200%;background-position:inherit}.auth-art-reference{background-size:cover;background-position:center}.auth-card::after{display:block;position:absolute;z-index:1;inset:0 0 100px;background:#fffffff0;border-radius:0 0 48% 14% / 0 0 12% 8%}.auth-panel{z-index:2;padding:22px}.auth-content{width:min(100%,360px);margin:clamp(60px,10vh,110px) auto 150px}.auth-content h1{font-size:clamp(1.8rem,8vw,2.2rem)}.auth-description{font-size:.88rem}}
 @media(max-width:375px){.auth-panel{padding:18px}.auth-content{margin-top:55px;margin-bottom:150px}.auth-content h1{font-size:1.8rem}.auth-content form{gap:11px}}
