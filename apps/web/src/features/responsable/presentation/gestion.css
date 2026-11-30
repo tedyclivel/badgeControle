@@ -47,7 +47,6 @@
 .gestion-fiche output { display: block; overflow-wrap: anywhere; padding: 10px; background: #f2f6f7; border-radius: 6px; font-weight: 700; }
 .gestion-activation-qr { width: fit-content; margin: 14px 0; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; background: white; line-height: 0; }
 .gestion-fiche .gestion-pin { width: fit-content; min-width: 120px; margin: 10px 0; padding: 8px 16px; font-size: 32px; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
-.gestion-open-student { display: block; width: fit-content; margin: 14px 0; color: #126d3d; font-weight: 700; }
 .gestion-fiche h2, .gestion-bloc h2 { margin: 0 0 10px; font-size: 17px; }
 .gestion-bloc > ul { max-height: 300px; overflow: auto; }
 .gestion-fiche button + button { margin-left: 8px; }
