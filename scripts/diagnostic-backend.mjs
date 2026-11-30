@@ -76,7 +76,11 @@ try{
     assert.equal((await edge(null,'badge_eleve',{action:'BADGE',token:activatedAgain.sessionToken,quantite:2})).codes.length,2);
     await edge(null,'badge_eleve',{action:'FERMER',token:activatedAgain.sessionToken});
     const notifications=await edge(owner,'simuler_notifications',{limite:20});assert.equal(notifications.traites,0);
-    const summary=await edge(owner,'generer_synthese',{classId:cls,day:'2026-11-27'});
+    const dateParts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+    const localDay=dateParts.year+'-'+dateParts.month+'-'+dateParts.day;
+    const previous=await edge(owner,'generer_synthese',{classId:cls,day:'2000-01-01'});
+    assert.equal(previous.facts.enrolledStudents,0,'Aucune inscription future dans une synthèse historique');
+    const summary=await edge(owner,'generer_synthese',{classId:cls,day:localDay});
     assert.equal(summary.facts.enrolledStudents,1);assert.equal(summary.facts.acceptedPassages,0);
     if(process.env.PASSAGE_TEST_NO_API_KEY==='1')assert.equal(summary.source,'TEMPLATE');
     console.log('OK : inscription GoTrue + Mailpit, école, classe, élève, invitation, isolation, activation/révocation QR, notifications et synthèse HTTP.');
