@@ -18,7 +18,16 @@ try{
   assert.match(policy??'',/script-src 'self'/);
   await page.evaluate(()=>{const script=document.createElement('script');script.textContent='window.__passageInlineExecuted=true';document.head.append(script)});
   assert.equal(await page.evaluate(()=>window.__passageInlineExecuted),undefined,'CSP doit bloquer le script inline injecté');
-  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000}).catch(async()=>{await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000})});
+  // waitForFunction utilise eval dans la page ; la CSP l'interdit volontairement.
+  // Interroger directement le contrôleur par CDP, sans modifier la CSP.
+  let controlled=false;
+  for(let i=0;i<60;i++){
+    controlled=await page.evaluate(()=>Boolean(navigator.serviceWorker.controller));
+    if(controlled)break;
+    if(i===10||i===30)await page.reload({waitUntil:'domcontentloaded'});
+    await new Promise(r=>setTimeout(r,500));
+  }
+  assert(controlled,'Le service worker doit contrôler la page avant la coupure réseau');
   await context.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.getByRole('heading',{name:'Bienvenue sur Passage'}).waitFor();
