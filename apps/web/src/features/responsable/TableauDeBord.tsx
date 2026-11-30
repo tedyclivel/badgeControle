@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useDashboard } from "./useDashboard";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  Activity,
   Bell,
   ChevronDown,
   Clock3,
@@ -36,8 +35,11 @@ import { indicateurs } from "./indicateurs";
 import { messageRepli } from "./messageRepli";
 import { Card, CardTitle } from "../../components/ui/card";
 import { Gestion } from "./presentation/Gestion";
+import {NavigationResponsable} from './presentation/NavigationResponsable'
+import {rubriques,type PageResponsable} from './presentation/navigationResponsable'
 import "@fontsource-variable/inter";
 import "./responsable.css";
+import './responsable-shell.css';
 
 function ChartCard({
   titre,
@@ -469,16 +471,6 @@ function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
   );
 }
 
-const sections = [
-  ["Vue d’ensemble", "accueil"],
-  ["Passages", "passages"],
-  ["Établissement", "classes"],
-  ["Contrôles", "controles"],
-  ["Notifications", "rapports"],
-  ["Badges", "badges"],
-  ["Anomalies", "anomalies"],
-  ["Synthèses", "syntheses"],
-];
 export default function ResponsableLayout({
   db,
   ecole,
@@ -492,39 +484,22 @@ export default function ResponsableLayout({
 }) {
   const { d, erreur, setErreur, reessayer, essai } = useDashboard(db, ecole);
   const [recherche, chercher] = useState(""),
-    [actif, activer] = useState("accueil"),
-    [menu, ouvrir] = useState("");
-  function aller(id: string) {
+    [actif, activer] = useState<PageResponsable>("accueil"),
+    [menu, ouvrir] = useState(""),
+    [navigationReduite,reduireNavigation]=useState(false);
+  function aller(id: PageResponsable) {
     activer(id);
     ouvrir("");
     chercher("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   return (
-    <div className="rd" id="accueil">
-      <nav aria-label="Navigation Responsable">
-        <div className="rd-logo">
-          <Activity /> Passage
-        </div>
-        <button
-          className="rd-mobile"
-          aria-label="Navigation"
-          aria-expanded={menu === "nav"}
-          onClick={() => ouvrir(menu === "nav" ? "" : "nav")}
-        >
-          <Menu />
-        </button>
-        <div className={"rd-links " + (menu === "nav" ? "ouvert" : "")}>
-          {sections.map(([titre, id]) => (
-            <button
-              key={id}
-              aria-current={actif === id ? "page" : undefined}
-              onClick={() => aller(id)}
-            >
-              {titre}
-            </button>
-          ))}
-        </div>
+    <div className={`rd rd-shell${navigationReduite?' rd-shell-small':''}`} id="accueil">
+      <NavigationResponsable actif={actif} ouverte={menu==='nav'} reduite={navigationReduite} onPage={aller} onOuvrir={()=>ouvrir(menu==='nav'?'':'nav')} onReduire={()=>reduireNavigation(x=>!x)}/>
+      <div className="rd-workspace">
+      <header className="rd-topbar">
+        <button className="rd-mobile" aria-label="Ouvrir la navigation" aria-expanded={menu==='nav'} onClick={()=>ouvrir(menu==='nav'?'':'nav')}><Menu size={20}/></button>
+        <strong className="rd-topbar-title">{rubriques.find(r=>r.id===actif)?.label}</strong>
         <div className="rd-tools">
           <label>
             <Search size={15} />
@@ -566,18 +541,16 @@ export default function ResponsableLayout({
                 <p>{d?.ecole.name}</p>
               </>
             )}
-            {sections
-              .filter(([t]) =>
-                t.toLocaleLowerCase().includes(recherche.toLocaleLowerCase()),
-              )
-              .map(([t, id]) => (
-                <button key={id} onClick={() => aller(id)}>
-                  {t}
+            {rubriques
+              .filter(r=>r.label.toLocaleLowerCase().includes(recherche.toLocaleLowerCase()))
+              .map(r => (
+                <button key={r.id} onClick={() => aller(r.id)}>
+                  {r.label}
                 </button>
               ))}
             {recherche &&
-              !sections.some(([t]) =>
-                t.toLowerCase().includes(recherche.toLowerCase()),
+              !rubriques.some(r =>
+                r.label.toLowerCase().includes(recherche.toLowerCase()),
               ) &&
               "Aucune rubrique trouvée."}
 
@@ -600,7 +573,7 @@ export default function ResponsableLayout({
             </button>
           </div>
         )}
-      </nav>
+      </header>
       <div className="rd-body">
         <div className="rd-greeting">
           <img className="rd-avatar rd-avatar-photo rd-avatar-greeting" src="/avatars/responsable.png" alt="" />
@@ -629,6 +602,7 @@ export default function ResponsableLayout({
             Chargement du tableau de bord…
           </article>
         )}
+      </div>
       </div>
     </div>
   );
