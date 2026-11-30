@@ -76,3 +76,19 @@ describe('BaseLocaleAgent', () => {
     expect(anomalies[0]?.type).toBe('CODE_QR_REUTILISE')
   })
 })
+
+it('remplace la préparation atomiquement sans perdre les passages en attente',async()=>{
+  const base=new BaseLocaleAgent()
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+  const service={id:'service-a',agentId:'agent',schoolId:'ecole',deviceId:'terminal',point:{id:'p',label:'Entrée',type:'ENTRY'},expiresAt:Date.now()+60000,preparedAt:Date.now(),offset:0,reference:'ref',key}
+  await base.consommerCodeEtEnregistrerPassage(passage)
+  await base.remplacerPreparation(service,{kty:'EC'},['old'],[])
+  await expect(base.remplacerPreparation({...service,id:'service-b'},{kty:'RSA'},['new'],[{badgeId:'x',version:'v',iv:new Uint8Array(12),cipher:(()=>{}) as unknown as ArrayBuffer}])).rejects.toThrow()
+  expect(await base.services.get('service-a')).toBeDefined()
+  expect(await base.services.get('service-b')).toBeUndefined()
+  expect(await base.badgeEstRevoque('old')).toBe(true)
+  expect(await base.badgeEstRevoque('new')).toBe(false)
+  expect((await base.obtenirClePublique('ecole'))?.kty).toBe('EC')
+  expect(await base.listerPassagesEnAttente()).toHaveLength(1)
+  base.close()
+})
