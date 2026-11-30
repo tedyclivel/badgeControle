@@ -55,7 +55,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
       if(!result.accepte){feedback(localMessages[result.motif]??'Badge refusé.',true);lock.current=false;return}
       if(await local.codesQrConsommes.get(qr.donnees.identifiantCodeQr)){await local.enregistrerRejeuLocal(result.passage);feedback('Ce badge a déjà été présenté.',true);lock.current=false;void actualiser(s).catch(()=>{});void synchroniser(s);return}
       const photo=await lirePortrait(s,qr.donnees.identifiantBadge)
-      if(!photo){feedback('Portrait indisponible. Le passage ne peut pas être confirmé.',true);lock.current=false;return}
+      if(!photo){feedback('Portrait absent pour cet élève. Le responsable doit l’ajouter dans « Badges et portraits », puis l’agent doit actualiser son service avant de scanner à nouveau.',true);lock.current=false;return}
       if(serviceRef.current?.id!==s.id){URL.revokeObjectURL(photo.url);lock.current=false;return}
       setPhotoLoaded(false);portraitRef.current=photo.url;setIdentite({passage:{...result.passage,versionPhoto:photo.version},url:photo.url,expiration:Date.parse(qr.donnees.valableJusqua)});feedback('Comparez le visage au portrait de référence.')
     }catch{feedback('Badge illisible ou contrôle indisponible.',true);lock.current=false}finally{local.close()}
