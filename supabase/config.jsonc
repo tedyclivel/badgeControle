@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000", "http://127.0.0.1:3000/inscription", "http://127.0.0.1:3000/invitation", "http://127.0.0.1:3000/nouveau-mot-de-passe", "http://localhost:3000/inscription", "http://localhost:3000/invitation", "http://localhost:3000/nouveau-mot-de-passe"],
+    "additional_redirect_urls": ["https://127.0.0.1:3000", "http://127.0.0.1:3000/inscription", "http://127.0.0.1:3000/invitation", "http://127.0.0.1:3000/nouveau-mot-de-passe", "http://localhost:3000/inscription", "http://localhost:3000/invitation", "http://localhost:3000/nouveau-mot-de-passe", "http://127.0.0.1:3001/inscription", "http://127.0.0.1:3001/invitation", "http://127.0.0.1:3001/nouveau-mot-de-passe", "http://127.0.0.1:3002/inscription", "http://127.0.0.1:3002/invitation", "http://127.0.0.1:3002/nouveau-mot-de-passe", "http://127.0.0.1:3003/inscription", "http://127.0.0.1:3003/invitation", "http://127.0.0.1:3003/nouveau-mot-de-passe", "http://localhost:3001/inscription", "http://localhost:3001/invitation", "http://localhost:3001/nouveau-mot-de-passe", "http://localhost:3002/inscription", "http://localhost:3002/invitation", "http://localhost:3002/nouveau-mot-de-passe", "http://localhost:3003/inscription", "http://localhost:3003/invitation", "http://localhost:3003/nouveau-mot-de-passe"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 900,
     // JWT issuer URL. If not set, defaults to auth.external_url.

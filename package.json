@@ -5,6 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "npm run dev -w apps/web",
+    "dev:responsable": "npm run dev:responsable -w apps/web",
+    "dev:agent": "npm run dev:agent -w apps/web",
+    "dev:parent": "npm run dev:parent -w apps/web",
+    "dev:eleve": "npm run dev:eleve -w apps/web",
     "build": "npm run build -w apps/web",
     "lint": "npm run lint -w apps/web",
     "test": "npm run test -w apps/web",
