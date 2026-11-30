@@ -8,24 +8,36 @@ const prepSchema=z.object({schoolId:uuid,deviceId:uuid,clock:z.object({identifia
 const photosSchema=z.array(z.object({badge_id:uuid,photo_version:uuid,jpeg_base64:z.string().max(174764)})).max(25)
 export type Point=z.infer<typeof point>
 export type Service={id:string;agentId:string;schoolId:string;deviceId:string;point:Point;expiresAt:number;preparedAt:number;offset:number;reference:string;key:CryptoKey}
-type Portrait={badgeId:string;version:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
+export type Portrait={badgeId:string;version:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
 class PortraitStore extends Dexie{
   services!:Table<Service,string>;portraits!:Table<Portrait,string>;
   constructor(scope:string){super('passage-portraits-v2:'+scope);this.version(1).stores({services:'id',portraits:'badgeId'})}
 }
 export const scopeAgent=(agentId:string,schoolId:string,deviceId:string)=>[agentId,schoolId,deviceId].join(':')
-export function magasin(service:Pick<Service,'agentId'|'schoolId'|'deviceId'>){return new PortraitStore(scopeAgent(service.agentId,service.schoolId,service.deviceId))}
+const ancienMagasin=(service:Pick<Service,'agentId'|'schoolId'|'deviceId'>)=>new PortraitStore(scopeAgent(service.agentId,service.schoolId,service.deviceId))
+export function magasin(service:Pick<Service,'agentId'|'schoolId'|'deviceId'>){return new BaseLocaleAgent(scopeAgent(service.agentId,service.schoolId,service.deviceId))}
 const LAST='passage:agent:service:v2'
 export type ServiceLocal=Omit<Service,'key'>
 export function dernierService():ServiceLocal|null{
   try{const v=JSON.parse(localStorage.getItem(LAST)??'null') as ServiceLocal|null;if(!v||!uuid.safeParse(v.agentId).success||!uuid.safeParse(v.schoolId).success||!uuid.safeParse(v.deviceId).success||!uuid.safeParse(v.reference).success||!point.safeParse(v.point).success||!Number.isFinite(v.expiresAt)||!Number.isFinite(v.preparedAt)||!Number.isInteger(v.offset))return null;return v}catch{return null}
 }
 export function serviceValide(s:ServiceLocal,now=Date.now()){return now-s.offset*1000<s.expiresAt&&now-s.offset*1000>=s.preparedAt-30000}
-export async function effacerPortraits(s:ServiceLocal){const db=magasin(s);try{await db.transaction('rw',db.services,db.portraits,async()=>{if(await db.services.get(s.id)){await db.services.delete(s.id);await db.portraits.clear()}})}finally{db.close()}const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)}
+export async function effacerPortraits(s:ServiceLocal){
+  const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)
+  const db=magasin(s);try{await db.transaction('rw',db.services,db.portraits,async()=>{if(await db.services.get(s.id)){await db.services.delete(s.id);await db.portraits.clear()}})}finally{db.close()}
+  const old=ancienMagasin(s);try{if(await Dexie.exists(old.name))await old.delete()}finally{old.close()}
+}
 export async function chargerService(agentId:string,schoolId:string):Promise<Service|null>{
   const last=dernierService();if(!last||last.agentId!==agentId||last.schoolId!==schoolId)return null;
   if(!serviceValide(last)){await effacerPortraits(last);return null}
-  const db=magasin(last);try{const s=await db.services.get(last.id);return s&&s.agentId===agentId&&s.schoolId===schoolId&&s.deviceId===last.deviceId&&serviceValide(s)?s:null}finally{db.close()}
+  const db=magasin(last);try{
+    const s=await db.services.get(last.id)
+    if(s&&s.agentId===agentId&&s.schoolId===schoolId&&s.deviceId===last.deviceId&&serviceValide(s))return s
+    // Le stockage effacé ou issu de l'ancien schéma impose une préparation en ligne.
+    // Ne jamais recréer de passage ni accepter un portrait non lié au service.
+    if(dernierService()?.id===last.id)localStorage.removeItem(LAST)
+    return null
+  }finally{db.close()}
 }
 export async function preparerService(db:SupabaseClient,agentId:string,schoolId:string,deviceId:string,pointId:string):Promise<Service>{
   const raw=await db.functions.invoke('preparer_terminal',{body:{deviceId,clockTime:new Date().toISOString()}})
@@ -52,11 +64,10 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
     const next=rows.at(-1)?.badge_id;if(!next||next===after||page===399)throw Error('pagination');after=next;
   }
   if(!serviceValide(s))throw Error('expired')
-  const local=new BaseLocaleAgent(scopeAgent(agentId,schoolId,deviceId))
-  try{await local.memoriserClePublique(schoolId,p.publicKey as JsonWebKey);await local.remplacerRevocations(p.revocations.map(x=>x.badgeId))}finally{local.close()}
-  const store=magasin(s);try{await store.transaction('rw',store.services,store.portraits,async()=>{await store.services.clear();await store.portraits.clear();await store.portraits.bulkPut(photos);await store.services.put(s)})}finally{store.close()}
+  const store=magasin(s);try{await store.remplacerPreparation(s,p.publicKey as JsonWebKey,p.revocations.map(x=>x.badgeId),photos)}finally{store.close()}
+  const old=ancienMagasin(s);try{if(await Dexie.exists(old.name))await old.delete()}finally{old.close()}
   const metadata={id:s.id,agentId:s.agentId,schoolId:s.schoolId,deviceId:s.deviceId,point:s.point,expiresAt:s.expiresAt,preparedAt:s.preparedAt,offset:s.offset,reference:s.reference}
-  localStorage.setItem(LAST,JSON.stringify(metadata));return s
+  try{localStorage.setItem(LAST,JSON.stringify(metadata))}catch(error){await effacerPortraits(s);throw error}return s
 }
 export async function lirePortrait(s:Service,badgeId:string){
   if(!serviceValide(s))return null

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type {Service,Portrait} from '../../features/agent/application/preparation'
 import type {
   DepotLocalAgent,
   EvenementPassageEnAttente,
@@ -50,6 +51,8 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
   readonly passagesEnAttente!: Table<EvenementPassageEnAttente, string>
   readonly tentatives!: Table<TentativeLocale, string>
   readonly anomalies!: Table<AnomalieLocale, string>
+  readonly services!: Table<Service,string>
+  readonly portraits!: Table<Portrait,string>
 
   constructor(scope?: string) {
     super(scope ? 'passage-agent-v2:'+scope : 'passage-agent')
@@ -60,6 +63,19 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
       passagesEnAttente: 'identifiantEvenementLocal, etatSynchronisation, creeLe',
       tentatives: 'id, identifiantCodeQr, tenteLe',
       anomalies: 'id, type, identifiantCodeQr, etatSynchronisation',
+    })
+    this.version(2).stores({services:'id',portraits:'badgeId'})
+  }
+
+  // Une seule transaction : aucun mélange entre clé, révocations, portraits et service.
+  async remplacerPreparation(service:Service,cle:JsonWebKey,revocations:readonly string[],portraits:readonly Portrait[]):Promise<void>{
+    await this.transaction('rw',this.clesPubliques,this.badgesRevoques,this.services,this.portraits,async()=>{
+      await this.memoriserClePublique(service.schoolId,cle)
+      await this.remplacerRevocations(revocations)
+      await this.services.clear()
+      await this.portraits.clear()
+      await this.portraits.bulkPut([...portraits])
+      await this.services.put(service)
     })
   }
 
