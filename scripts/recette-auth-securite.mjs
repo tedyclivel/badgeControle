@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {request,login,rpc} from './lib/http-local.mjs';
+import {root,request,login,rpc} from './lib/http-local.mjs';
 assert.equal(process.env.PASSAGE_TEST_WRITE,'1','Base fictive uniquement');
 const endpoint='/auth/v1/token?grant_type=password';
 const email='parent.a@demo.passage.test';
@@ -26,4 +26,11 @@ for(let i=0;i<40;i++){const r=await bad(email);if(r.status===429){limited=true;b
 assert(limited,'Aucun HTTP 429 après 40 tentatives sur un compte existant');
 const other=await bad(absent);
 assert.equal(other.status,429,'Le quota IP doit aussi protéger les identifiants inexistants');
-console.log('OK : limitation HTTP effective');
+// La passerelle doit ignorer les adresses annoncées par un appelant non fiable.
+const apiKey=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY;
+for(let i=1;i<=5;i++){
+  const spoofed='192.0.2.'+i;
+  const response=await fetch(root+endpoint,{method:'POST',headers:{apikey:apiKey,'content-type':'application/json','x-forwarded-for':spoofed,'x-real-ip':spoofed,'forwarded':'for='+spoofed},body:JSON.stringify({email:absent,password:'Incorrect!'+randomUUID()}),signal:AbortSignal.timeout(10000)});
+  assert.equal(response.status,429,'Un en-tête IP falsifié ne doit pas restaurer le quota');
+}
+console.log('OK : limitation HTTP effective, indépendante des en-têtes IP du client');
