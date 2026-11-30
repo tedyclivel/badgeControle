@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(28);
+select plan(31);
 create temp table facts_test as select public.calculer_faits_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27') as facts;
 select is((select (facts->>'enrolledStudents')::integer from facts_test),15,'Effectif réel de 6e A');
 select is((select (facts->>'presentStudents')::integer from facts_test),14,'Présences distinctes de la classe');
@@ -46,4 +46,11 @@ select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001
 select is((select public.reserver_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27',repeat('b',64),facts,'test-model',1,null,'00000000-0000-4000-8000-000000000011')->>'status' from facts_test),'CACHED','Repli disponible pendant la reprise');
 select is((select reserved_amount from public.ai_budgets where school_id='00000000-0000-4000-8000-000000000001'),1::numeric,'Une seule réservation');
 select is((select count(*) from public.daily_summaries where school_id='00000000-0000-4000-8000-000000000001' and request_hash=repeat('b',64)),1::bigint,'Une seule synthèse persistante');
+-- Jour scolaire Africa/Douala : 28/11 à 00:00 = 27/11 à 23:00 UTC.
+insert into public.students(id,school_id,class_id,full_name,created_at) values
+('70000000-0000-4000-8000-000000000801','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','Inscription future','2026-11-27 23:00+00'),
+('70000000-0000-4000-8000-000000000802','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','Inscription du jour','2026-11-27 22:59:59+00');
+select is((public.calculer_faits_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-27')->>'enrolledStudents')::int,16,'Exclut inscription à minuit local, inclut celle de la veille');
+select is((public.calculer_faits_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-11-28')->>'enrolledStudents')::int,17,'Les deux inscriptions sont incluses le lendemain');
+select is((public.calculer_faits_synthese('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','2026-10-31')->>'enrolledStudents')::int,0,'Effectif nul avant les inscriptions');
 select * from finish(); rollback;
