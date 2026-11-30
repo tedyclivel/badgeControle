@@ -136,3 +136,8 @@ Le job Database inclut désormais la recette HTTP et Chromium sur données ficti
 ## Correctifs de conformité en cours de validation
 
 Tests ajoutés : file persistante de rejeux distincts sans confirmation visuelle fictive, filtre de présentation caméra continue, refus serveur idempotent avec anomalie de double scan, impossibilité d'accepter un QR inutilisé par la route de rejeu, contrôle visuel obligatoire, message parental explicite, motif de plafond IA. Consulter la CI du lot avant de revendiquer les résultats. Les tests physiques restent distincts.
+
+
+## Recette de durcissement — PR 66
+
+Sur une pile fictive locale uniquement : après démarrage de Supabase, lancer node scripts/securiser-passerelle-locale.mjs. La CI vérifie le démarrage de Kong, les migrations, pgTAP et la recette HTTP/Chromium. Le test final redémarre Kong pour isoler son quota, réapplique la règle et vérifie les erreurs d'authentification identiques, deux sessions concurrentes avec déconnexion isolée, le rejet 429 des tentatives répétées et la résistance aux en-têtes IP falsifiés. Ne pas épuiser volontairement un quota sur une instance partagée. Le test navigateur simule uniquement une réponse 202 pour vérifier l'état « synthèse en cours » et l'absence de double soumission ; le test HTTP distinct appelle réellement la fonction sans clé. Le test de décodage logiciel emploie une matrice QR fictive convertie en pixels RGBA, pas une caméra physique. Le verdict de la révision finale est celui des trois jobs de sa CI.

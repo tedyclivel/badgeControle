@@ -55,6 +55,12 @@ export function creerFiltrePresentation(){
   }
 }
 
+// Décodage logiciel isolé : la même fonction sert au canvas et aux tests de pixels.
+export function decoderQrPixels(data:Uint8ClampedArray,width:number,height:number):string|undefined{
+  if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||width>1280||height>1280||data.length!==width*height*4)return undefined
+  return jsQR(data,width,height,{inversionAttempts:'attemptBoth'})?.data
+}
+
 export function demarrerDetectionQr(video: HTMLVideoElement, recevoir: (detection: DetectionQr) => boolean|void): () => void {
   const Constructeur = detecteurDisponible()
   let detecteur:DetecteurCodeBarres|undefined
@@ -70,7 +76,7 @@ export function demarrerDetectionQr(video: HTMLVideoElement, recevoir: (detectio
     canvas.height=Math.max(1,Math.round(video.videoHeight*ratio))
     ctx.drawImage(video,0,0,canvas.width,canvas.height)
     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height)
-    return jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'})?.data
+    return decoderQrPixels(pixels.data,pixels.width,pixels.height)
   }
   const filtrer=creerFiltrePresentation()
   let actif = true

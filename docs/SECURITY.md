@@ -15,3 +15,8 @@
 Voir [plan](PLAN_BACKEND_PASSAGE.md), [suivi](SUIVI_BACKEND.md) et [sessions](SESSIONS_BACKEND.md). Référence Auth : https://supabase.com/docs/guides/auth/sessions.
 
 Correctif de conformité proposé : contrôle visuel obligatoire pour toutes les écoles et suppression du chemin historique sans confirmation. Une tentative de rejeu local signée peut être synchronisée uniquement comme refus, jamais comme acceptation. Les écoles anciennes doivent préparer leurs portraits pour reprendre le contrôle. Les essais physiques demeurent nécessaires.
+
+
+## Passerelle locale — PR 66
+
+L'inspection du code GoTrue v2.198.0 montre que les grants password et refresh partagent GOTRUE_RATE_LIMIT_TOKEN_REFRESH ; sans IP exploitable ni en-tête de limitation configuré, la limitation peut être ignorée. Le script scripts/securiser-passerelle-locale.mjs applique un limiteur Nginx dans Kong sur les POST token et signup, à partir de l'adresse de connexion. Il vérifie que GoTrue ne publie aucun port et que la configuration active contient la règle. Réappliquer après redémarrage de Kong/Supabase. Le seau autorise une rafale de 30, puis six demandes/minute par IP, pas trente demandes strictement par fenêtre glissante. Les connexions derrière un même NAT ou proxy partagent cette limite. Le script ne garantit pas une protection distribuée ou un déploiement hébergé. L'accès à GoTrue doit rester interne. La recette HTTP teste le refus 429, les identifiants inconnus et les faux en-têtes IP. Consulter la CI finale avant d'affirmer la réussite.
