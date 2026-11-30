@@ -46,7 +46,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
+        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-charge-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -128,6 +128,15 @@ jobs:
           for(const args of [['scripts/diagnostic-backend.mjs','--write'],['scripts/smoke-backend.mjs','--template']]){
             const r=spawnSync(process.execPath,args,{env,stdio:'inherit'});if(r.status!==0)process.exit(r.status||1);
           }
+          NODE
+      - name: Concurrent parent isolation and bounded load
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-status.json','utf8'));
+          const r=spawnSync(process.execPath,['scripts/recette-charge-locale.mjs'],{stdio:'inherit',env:{...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1'}});
+          process.exit(r.status??1);
           NODE
       - name: Auth HTTP security tests (isolated quota, last)
         run: |
