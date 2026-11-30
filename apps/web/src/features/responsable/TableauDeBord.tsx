@@ -36,6 +36,8 @@ import { indicateurs } from "./indicateurs";
 import { messageRepli } from "./messageRepli";
 import { Card, CardTitle } from "../../components/ui/card";
 import { Gestion } from "./presentation/Gestion";
+import { OperationalCalendar } from './presentation/OperationalCalendar';
+import { DashboardRail } from './presentation/DashboardRail';
 import {NavigationResponsable} from './presentation/NavigationResponsable'
 import {rubriques,type PageResponsable} from './presentation/navigationResponsable'
 import "@fontsource-variable/inter";
@@ -302,7 +304,7 @@ function WeeklyAnomaliesChart({ v }: { v: ReturnType<typeof indicateurs> }) {
     </ChartCard>
   );
 }
-function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
+function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string; onPage:(page:PageResponsable)=>void }) {
   const [choix, setChoix] = useState(""),
     [periode, setPeriode] = useState(30);
   const [filtre, setFiltre] = useState({ classe: "", jours: 30 });
@@ -321,7 +323,7 @@ function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
       timeStyle: "short",
     });
   return (
-    <>
+    <div className={page==='accueil'?'rd-overview-layout':undefined}><div className="rd-overview-main">
       {page !== "accueil" && <div className="rd-section-heading"><h1>{page === "passages" ? "Passages" : "Anomalies"}</h1><p>Consultez les événements de votre établissement par classe et par période.</p></div>}
       <form
         className="rd-filtres"
@@ -385,6 +387,7 @@ function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
           </article>
         ))}
       </div>
+      <OperationalCalendar data={d} today={v.jourCourant}/>
       <div className="rd-first" id="rapports">
         <AttendanceChart v={v} />
         <StudentsByClassChart v={v} />
@@ -400,6 +403,7 @@ function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
         titre="Passages récents"
         id="passages"
         className="rd-data-card"
+        action={page==='accueil'?<button onClick={()=>onPage('passages')}>Voir tous les passages</button>:undefined}
       >
         <DataTable
           titres={[
@@ -471,7 +475,7 @@ function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
           <p>Aucune synthèse enregistrée sur cette période.</p>
         )}
       </ChartCard>}
-    </>
+    </div>{page==='accueil'&&<DashboardRail data={d} onPage={onPage}/>}</div>
   );
 }
 
@@ -600,7 +604,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{["classes","badges","controles","rapports","syntheses"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif}/>}</>
+          <>{["classes","badges","controles","rapports","syntheses"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif} onPage={aller}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…

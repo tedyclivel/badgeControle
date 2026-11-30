@@ -114,10 +114,12 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
       z.object({
         id: s,
         itinerary_id: s,
+        checkpoint_id: s,
+        starts_at: s,
         weekdays: z.number().array(),
         ends_at: s,
       }),
-      "id,itinerary_id,weekdays,ends_at",
+      "id,itinerary_id,checkpoint_id,starts_at,weekdays,ends_at",
     ),
     lire(
       "schedule_exceptions",
