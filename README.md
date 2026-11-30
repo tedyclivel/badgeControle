@@ -31,14 +31,13 @@ Prérequis : Git, Node.js 24/npm, Docker, Deno 2. Première installation avec In
 git clone https://github.com/tedyclivel/badgeControle.git
 cd badgeControle
 npm ci
-npx supabase start
-node scripts/securiser-passerelle-locale.mjs
+npm run supabase:start
 npx supabase db reset
 npx supabase status
 node scripts/preparer-env-local.mjs
 ```
 
-Après chaque redémarrage de Supabase, réappliquer `node scripts/securiser-passerelle-locale.mjs` avant d'exposer le frontend. Cette commande configure le Kong local et vérifie que GoTrue n'a pas de port directement publié. Si elle échoue, ne pas exposer la pile.
+Toujours démarrer ou redémarrer la pile via `npm run supabase:start`, qui applique le limiteur et arrête la pile si la sécurisation échoue. Après un redémarrage Docker isolé de Kong, réappliquer `node scripts/securiser-passerelle-locale.mjs` avant d'exposer le frontend. Cette commande configure le Kong local et vérifie que GoTrue n'a pas de port directement publié. Si elle échoue, ne pas exposer la pile.
 
 Attention : db reset efface la base locale. Ne jamais utiliser ces fixtures sur une base réelle. Le dernier script crée une clé ECDSA de démonstration dans supabase/functions/.env.local (ignoré par Git) sans l'afficher ni écraser une clé existante.
 

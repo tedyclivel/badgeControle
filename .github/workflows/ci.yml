@@ -43,7 +43,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
+        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -76,14 +76,11 @@ jobs:
       - name: Start Supabase
         run: |
           for attempt in 1 2 3; do
-            npx supabase start -x studio,logflare,vector,imgproxy,realtime,storage-api,edge-runtime && exit 0
+            npm run supabase:start -- -x studio,logflare,vector,imgproxy,realtime,storage-api,edge-runtime && exit 0
             npx supabase stop || true
             sleep $((attempt * 15))
           done
           exit 1
-
-      - name: Secure local authentication gateway
-        run: node scripts/securiser-passerelle-locale.mjs
 
       - name: Apply migrations
         run: npx supabase db reset
