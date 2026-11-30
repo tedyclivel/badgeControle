@@ -7,12 +7,14 @@ import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 const prefix=process.env.PASSAGE_PLAYWRIGHT_DIR;
 assert(prefix,'Renseigner PASSAGE_PLAYWRIGHT_DIR avec le dossier où Playwright est installé');
-const {chromium}=createRequire(resolve(prefix,'package.json'))('playwright');
+const {chromium,firefox,webkit}=createRequire(resolve(prefix,'package.json'))('playwright');
+const moteur=process.env.PASSAGE_BROWSER||'chromium';
+assert(['chromium','firefox','webkit'].includes(moteur),'Navigateur non autorisé');
 const base=new URL(process.env.PASSAGE_WEB_URL||'http://127.0.0.1:3000');
 assert(['127.0.0.1','localhost','[::1]'].includes(base.hostname),'Recette réservée à un environnement local fictif');
 const folder=resolve(process.env.PASSAGE_SCREENSHOTS||'/tmp/passage-recette');
 await mkdir(folder,{recursive:true});
-const browser=await chromium.launch({headless:true});
+const browser=await ({chromium,firefox,webkit}[moteur]).launch({headless:true});
 const failures=[];
 async function verifier(page,label){
   for(const [width,height] of [[320,640],[375,812],[768,1024],[1024,768],[1440,900],[640,320],[812,375]]){
@@ -53,6 +55,8 @@ try{
   const publicContext=await browser.newContext();
   const p=await publicContext.newPage();
   await p.goto(new URL('/',base).href);await p.getByRole('heading',{name:'Bienvenue sur Passage'}).waitFor();
+  await p.keyboard.press('Tab');
+  assert(await p.evaluate(()=>{const el=document.activeElement;return !!el&&el!==document.body&&getComputedStyle(el).outlineStyle!=='none'}),'Focus clavier visible attendu');
   await verifier(p,'accueil');
   await p.goto(new URL('/badge/activation',base).href);await p.getByRole('heading',{name:'Activer mon badge'}).waitFor();
   await verifier(p,'activation');
