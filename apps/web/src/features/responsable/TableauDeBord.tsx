@@ -75,7 +75,7 @@ function DataTable({
         <thead>
           <tr>
             {titres.map((t) => (
-              <th key={t}>{t}</th>
+              <th scope="col" key={t}>{t}</th>
             ))}
           </tr>
         </thead>
@@ -504,6 +504,7 @@ export default function ResponsableLayout({
         <button
           className="rd-mobile"
           aria-label="Navigation"
+          aria-expanded={menu === "nav"}
           onClick={() => ouvrir(menu === "nav" ? "" : "nav")}
         >
           <Menu />
@@ -531,18 +532,21 @@ export default function ResponsableLayout({
           </label>
           <button
             aria-label="Notifications sortantes"
+            aria-expanded={menu === "messages"}
             onClick={() => ouvrir(menu === "messages" ? "" : "messages")}
           >
             <Bell size={18} />
           </button>
           <button
             aria-label="Rubriques complémentaires"
+            aria-expanded={menu === "plus"}
             onClick={() => ouvrir(menu === "plus" ? "" : "plus")}
           >
             <Settings size={18} />
           </button>
           <button
             aria-label="Profil"
+            aria-expanded={menu === "profil"}
             onClick={() => ouvrir(menu === "profil" ? "" : "profil")}
           >
             <img className="rd-avatar rd-avatar-photo" src="/avatars/responsable.png" alt={`Profil de ${nom}`} />

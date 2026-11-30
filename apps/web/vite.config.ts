@@ -38,7 +38,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff2,svg}"],
-        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /^\/functions\//],
+        navigateFallbackDenylist: [/^\/(?:rest|auth|functions|storage|realtime)(?:\/|$)/],
       },
       devOptions: {
         enabled: true,
@@ -53,7 +53,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
     },
   },
   server: {
-    host: true,
+    host: env.VITE_PASSAGE_LAN === '1' ? '0.0.0.0' : '127.0.0.1',
     port: 3000,
     strictPort: true,
     allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
