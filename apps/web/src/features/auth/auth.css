@@ -26,6 +26,7 @@
 .auth-content [role=alert],.auth-content [role=status]{padding:10px 12px;border-radius:3px;font-size:.82rem;background:#fff4ef}
 .auth-content [role=status]{background:#edf5e8}
 .auth-recovery{font-size:.9rem;color:#587960!important}
+.auth-guidance,.auth-account-help{font-size:.9rem;line-height:1.5;color:#29483f!important;text-align:left}.auth-guidance{margin:0 0 20px;padding-left:12px;border-left:2px solid #babfba}.auth-account-help{margin:12px 0 0}.auth-field-help{font-size:.78rem;font-weight:400;letter-spacing:normal;text-transform:none;color:#587960}.auth-content input[name=invitation]{font-family:ui-monospace,SFMono-Regular,monospace;font-size:.83rem}
 .public-links{margin-top:18px;text-align:center}.public-links a{padding:10px 0;color:#29483f;font-size:1.05rem}.public-links small{font-size:.85rem}
 @media(max-width:768px){.auth-content{width:min(390px,calc(100% - 36px));transform:translateX(-8vw)}.auth-content h1{font-size:2rem}}
 @media(max-width:680px){.auth-shell{padding:0}.auth-card,.auth-panel{min-height:100dvh;box-shadow:none}.auth-art{background-size:400% 200%;background-position:inherit}.auth-art-reference{background-size:cover;background-position:center}.auth-card::after{display:block;position:absolute;z-index:1;inset:0 0 100px;background:#fffffff0;border-radius:0 0 48% 14% / 0 0 12% 8%}.auth-panel{z-index:2;padding:22px}.auth-content{width:min(100%,390px);margin:auto;transform:none;padding:60px 0 150px}.auth-content h1{font-size:clamp(1.9rem,8vw,2.4rem)}.auth-description{font-size:.98rem}}

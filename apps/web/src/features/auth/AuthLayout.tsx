@@ -7,9 +7,9 @@ export function AuthLayout({scene,title,description,children,nav}:{scene:AuthSce
   return <main className="auth-shell" data-scene={scene}><section className="auth-card"><div className="auth-art auth-art-reference" role="img" aria-label="Illustration végétale" style={{backgroundImage:`url(${referenceClean})`}}/><div className="auth-panel"><header className="auth-header"><Link className="auth-logo" to="/" aria-label="Passage, accueil"><span>P</span>Passage</Link><nav aria-label="Navigation">{nav}</nav></header><div className="auth-content"><h1>{title}</h1><p className="auth-description">{description}</p>{children}</div></div></section></main>
 }
 
-export function AuthPassword({name='password',newPassword=false}:{name?:string;newPassword?:boolean}){
+export function AuthPassword({name='password',newPassword=false,label='Mot de passe'}:{name?:string;newPassword?:boolean;label?:string}){
   const [visible,setVisible]=useState(false)
-  return <label>Mot de passe<span className="auth-password"><input name={name} type={visible?'text':'password'} minLength={newPassword?8:undefined} autoComplete={newPassword?'new-password':'current-password'} required/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Masquer le mot de passe':'Afficher le mot de passe'} aria-pressed={visible}>{visible?'Masquer':'Afficher'}</button></span></label>
+  return <label>{label}<span className="auth-password"><input name={name} type={visible?'text':'password'} minLength={newPassword?8:undefined} autoComplete={newPassword?'new-password':'current-password'} required/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Masquer le mot de passe':'Afficher le mot de passe'} aria-pressed={visible}>{visible?'Masquer':'Afficher'}</button></span></label>
 }
 
 export function AuthSubmit({busy,disabled=false,children}:{busy:boolean;disabled?:boolean;children:ReactNode}){return <button className="auth-submit" disabled={busy||disabled}>{busy?'Veuillez patienter…':children}</button>}
