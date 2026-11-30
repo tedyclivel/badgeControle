@@ -6,6 +6,7 @@ import Dexie,{type Table} from 'dexie'
 import {z} from 'zod'
 import {InstallPWAPrompt} from '../agent/presentation/InstallPWAPrompt'
 import {codeCourant,codesRestants,responseBadge,type Code} from './badge'
+import {AuthLayout,AuthSubmit} from '../auth/AuthLayout'
 import './badge.css'
 type Acces={id:string;token:string;expiresAt:string;codes:Code[];downloadedAt:number}
 class BadgeStore extends Dexie{sessions!:Table<Acces,string>;constructor(){super('passage-badge-eleve');this.version(1).stores({sessions:'id'})}}
@@ -38,11 +39,11 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
   async function activer(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');const pin=String(new FormData(e.currentTarget).get('pin')).trim();try{const {data,error}=await db.functions.invoke('badge_eleve',{body:{action:'ACTIVER',pin}});if(error)throw error;const s=activation.parse(data);const a={id:'current',token:s.sessionToken,expiresAt:s.expiresAt,codes:[],downloadedAt:0};await enregistrer(a);window.history.replaceState(null,'',window.location.pathname);await actualiser(a)}catch{setError('Activation impossible. Vérifiez le code à 4 chiffres et votre connexion. Demandez une nouvelle fiche si le code a expiré.')}finally{setBusy(false)}}
   async function fermer(){if(!acces)return;generation.current++;setBusy(true);let failed=false;try{const {error}=await db.functions.invoke('badge_eleve',{body:{action:'FERMER',token:acces.token}});failed=!!error}catch{failed=true}finally{await enregistrer(null);setBusy(false);if(failed)setError('Accès effacé sur cet appareil. La révocation à distance n’a pas été confirmée : contactez votre établissement.')}}
   const code=acces&&Date.parse(acces.expiresAt)>now?codeCourant(acces.codes,now):undefined
-  return <div className="student-badge"><header><Link to="/">Passage</Link><span>Mon badge</span></header><main>
-    {!ready?<p role="status">Ouverture…</p>:!acces?<><h1>Activer mon badge</h1><p>Saisissez le code à 4 chiffres remis par votre établissement.</p><form onSubmit={activer}><label>Code d’activation<input name="pin" type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} defaultValue={codeSurFiche} autoComplete="one-time-code" required /></label><button disabled={busy||!online}>Activer</button></form></>:<>
+  if(!ready||!acces)return <AuthLayout scene="badge" title="Activer mon badge" description="Saisissez le code à 4 chiffres remis par votre établissement." nav={<Link to="/">Accueil</Link>}>{!ready?<p role="status">Ouverture…</p>:<form onSubmit={activer}><label>Code d’activation<input name="pin" type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} defaultValue={codeSurFiche} autoComplete="one-time-code" required /></label><AuthSubmit busy={busy} disabled={!online}>Activer mon badge</AuthSubmit>{!online&&<p role="status">Une connexion est nécessaire pour activer le badge.</p>}</form>}{error&&<p role="alert">{error}</p>}</AuthLayout>
+  return <div className="student-badge"><header><Link to="/">Passage</Link><span>Mon badge</span></header><main><>
     <h1>Mon badge</h1><InstallPWAPrompt/><p className="badge-network">{online?'Connexion disponible':'Hors ligne'}</p>
     {code?<><div className="badge-qr"><QRCodeSVG value={JSON.stringify({donnees:code.donnees_signees,signatureBase64:code.signature_base64})} size={280} level="L" marginSize={4}/></div><p><strong>Présentez votre badge à l’agent.</strong></p><p>Renouvellement dans {Math.max(0,Math.ceil((Date.parse(code.valable_jusqu_a)-now)/1000))} secondes.</p></>:<p role="status">Aucun badge valable disponible. Connectez-vous pour actualiser ou contactez votre établissement.</p>}
-    <button disabled={busy||!online} onClick={()=>void actualiser(acces)}>Actualiser mon badge</button><button className="badge-secondary" disabled={busy} onClick={()=>void fermer()}>Fermer mon accès</button></>}
+    <button disabled={busy||!online} onClick={()=>void actualiser(acces)}>Actualiser mon badge</button><button className="badge-secondary" disabled={busy} onClick={()=>void fermer()}>Fermer mon accès</button></>
     {error&&<p role="alert">{error}</p>}
   </main></div>
 }

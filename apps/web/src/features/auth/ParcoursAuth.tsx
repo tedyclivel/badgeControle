@@ -2,15 +2,15 @@ import { useState,useRef,type FormEvent } from 'react'
 import { Link,useNavigate } from 'react-router-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {ouvrirSession,reprendreDeconnexion} from './sessionLocale'
-import loginBotanique from '../../assets/login-botanique.png'
+import {AuthLayout,AuthPassword,AuthSubmit} from './AuthLayout'
 
 export function Accueil(){
-  return <div className="public-page">{sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}<h1>Bienvenue sur Passage</h1><p>Le suivi des passages scolaires, pour chaque établissement et chaque famille.</p><nav className="public-links" aria-label="Accès à Passage">
+  return <AuthLayout scene="accueil" title="Bienvenue sur Passage" description="Le suivi des passages scolaires, pour chaque établissement et chaque famille.">{sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}<nav className="public-links" aria-label="Accès à Passage">
     <Link to="/connexion">Se connecter <small>Responsable, agent ou parent</small></Link>
     <Link to="/inscription">Créer un établissement <small>Inscrire votre école</small></Link>
     <Link to="/invitation">Accepter une invitation <small>Rejoindre votre établissement</small></Link>
     <Link to="/badge/activation">Mon badge <small>Accès élève</small></Link>
-  </nav></div>
+  </nav></AuthLayout>
 }
 const inscriptionMode=(mode:string)=>mode==='inscription'||mode==='invitation'
 export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexion'|'inscription'|'invitation'|'oubli'|'nouveau';connecte:boolean}){
@@ -57,19 +57,21 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
     finally{soumissionEnCours.current=false;setBusy(false)}
   }
   const inscription=mode==='inscription'||mode==='invitation'
-  const titre={connexion:'Connexion',inscription:'Créer votre établissement',invitation:'Accepter une invitation',oubli:'Mot de passe oublié',nouveau:'Nouveau mot de passe'}[mode]
-  return <main className="auth-shell"><section className="auth-card"><img className="auth-illustration" src={loginBotanique} alt="" aria-hidden="true"/><div className="auth-panel"><header className="auth-header"><Link className="auth-logo" to="/" aria-label="Retour à l’accueil"><span>P</span>Passage</Link><nav>{mode==='connexion'?<Link to="/inscription">Créer un compte</Link>:<Link to="/connexion">Se connecter</Link>}</nav></header><div className="auth-content"><Link className="auth-back" to="/">← Retour à l’accueil</Link><p className="auth-kicker">{mode==='connexion'?'Bienvenue sur Passage':'Espace sécurisé Passage'}</p><h1>{titre}</h1>
+  const titre={connexion:'Bienvenue sur Passage',inscription:'Créer votre établissement',invitation:'Accepter une invitation',oubli:'Mot de passe oublié',nouveau:'Nouveau mot de passe'}[mode]
+  const descriptions={connexion:'Connectez-vous à votre espace Responsable, Agent ou Parent.',inscription:'Quelques informations pour ouvrir votre espace établissement.',invitation:'Rejoignez votre établissement avec votre invitation personnelle.',oubli:'Recevez un lien pour retrouver l’accès à votre compte.',nouveau:'Choisissez un nouveau mot de passe pour votre compte.'}
+  return <AuthLayout scene={message&&inscription?'confirmation':mode} title={message&&inscription?'Confirmez votre adresse e-mail':titre} description={message&&inscription?'Un message vous a été envoyé. Ouvrez le lien reçu pour poursuivre.':descriptions[mode]} nav={mode==='connexion'?<Link to="/inscription">Créer un établissement</Link>:<Link to="/connexion">Se connecter</Link>}>
     {mode==='connexion'&&sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}
-    <form onSubmit={submit}>
+    {!(message&&inscription)&&<form onSubmit={submit}>
       {(mode==='connexion'||mode==='oubli'||inscription&&!connecte)&&<label>Adresse e-mail<input name="email" type="email" autoComplete="email" required /></label>}
-      {(mode==='connexion'||mode==='nouveau'||inscription&&!connecte)&&<label>Mot de passe<input name="password" type="password" minLength={mode==='connexion'?undefined:8} autoComplete={mode==='connexion'?'current-password':'new-password'} required /></label>}
+      {(mode==='connexion'||mode==='nouveau'||inscription&&!connecte)&&<AuthPassword newPassword={mode!=='connexion'}/>}
       {inscription&&<label>Nom complet<input name="nom" minLength={2} maxLength={160} required /></label>}
       {mode==='inscription'&&<label>Nom de l’établissement<input name="ecole" minLength={2} maxLength={160} required /></label>}
       {mode==='invitation'&&<label>Code personnel d’invitation<input name="invitation" autoComplete="off" required pattern="[a-f0-9]{64}" /></label>}
       {erreur&&<p role="alert">{erreur}</p>}{message&&<p role="status">{message}</p>}
-      <button disabled={busy}>{busy?'Veuillez patienter…':mode==='connexion'?'Se connecter':mode==='oubli'?'Envoyer les instructions':'Continuer'}</button>
-    </form>
+      <AuthSubmit busy={busy}>{mode==='connexion'?'Se connecter':mode==='oubli'?'Envoyer les instructions':'Continuer'}</AuthSubmit>
+    </form>}
+    {message&&inscription&&<p role="status" className="auth-notice">{message}</p>}
     {mode==='connexion'&&<Link className="auth-recovery" to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>}
     {inscription&&!connecte&&<p>Déjà un compte ? <Link to="/connexion">Se connecter</Link>, puis reprendre ce parcours. Si vous venez de confirmer votre adresse, rechargez cette page.</p>}
-  </div></div></section></main>
+  </AuthLayout>
 }
