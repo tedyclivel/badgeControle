@@ -84,13 +84,18 @@ try{
     assert.equal(summary.facts.enrolledStudents,1);assert.equal(summary.facts.acceptedPassages,0);
     if(process.env.PASSAGE_TEST_NO_API_KEY==='1')assert.equal(summary.source,'TEMPLATE');
     console.log('OK : inscription GoTrue + Mailpit, école, classe, élève, invitation, isolation, activation/révocation QR, notifications et synthèse HTTP.');
-    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+    // La version ne peut pas créer une absence rétroactive : fenêtre réelle à venir.
+    const startAt=new Date(Math.ceil(Date.now()/60000)*60000);
+    const endAt=new Date(startAt.getTime()+60000);
+    const fmt=(date)=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(p=>[p.type,p.value]));
+    const parts=fmt(startAt), end=fmt(endAt);
     const day=parts.year+'-'+parts.month+'-'+parts.day;
-    await rpc(owner,'configurer_itineraire',{p_student:student,p_start:day,p_end:day,p_windows:[{pointId:point,start:'00:00',end:'00:01',weekdays:[1,2,3,4,5,6,7]}]});
+    assert.equal(day,end.year+'-'+end.month+'-'+end.day,'Fenêtre de recette à cheval sur minuit');
+    await rpc(owner,'configurer_itineraire',{p_student:student,p_start:day,p_end:day,p_windows:[{pointId:point,start:parts.hour+':'+parts.minute,end:end.hour+':'+end.minute,weekdays:[1,2,3,4,5,6,7]}]});
     // Aucun appel à detecter_passages_manquants. Le worker pg_cron doit agir seul.
     const missing=()=>request('/rest/v1/anomalies?select=id,status&student_id=eq.'+student+'&day=eq.'+day+'&type=eq.MISSING',{token:owner}).then(r=>r.data);
     let rows=[];
-    for(let i=0;i<26&&!rows.length;i++){await new Promise(r=>setTimeout(r,5000));rows=await missing()}
+    for(let i=0;i<48&&!rows.length;i++){await new Promise(r=>setTimeout(r,5000));rows=await missing()}
     assert.equal(rows.length,1,'Le cron indépendant n’a pas créé exactement une anomalie');
     assert.equal(rows[0].status,'OPEN');
     await new Promise(r=>setTimeout(r,65000));
