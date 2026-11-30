@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useDashboard } from "./useDashboard";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  Activity,
   Bell,
   ChevronDown,
   Clock3,
@@ -358,15 +359,17 @@ function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
       </form>
       {page === "accueil" && <><div className="rd-stats">
         {[
-          { titre: "Élèves inscrits", n: v.inscrits, Icon: GraduationCap },
-          { titre: "Élèves contrôlés aujourd’hui", n: v.presents, Icon: LogIn },
-          { titre: "Passages manquants", n: v.manquants, Icon: UserRoundMinus },
-          { titre: "Retards", n: v.retards, Icon: Clock3 },
-        ].map(({ titre, n, Icon }) => (
+          { titre: "Élèves inscrits actifs", n: v.inscrits, Icon: GraduationCap,periode:'À ce jour' },
+          { titre: "Élèves avec passage fiable", n: v.presents, Icon: LogIn,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Passages validés", n: v.passagesValidesAujourdhui, Icon: Activity,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Passages manquants", n: v.manquantsAujourdhui, Icon: UserRoundMinus,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Entrées tardives", n: v.retardsAujourdhui, Icon: Clock3,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Anomalies ouvertes", n: v.anomaliesOuvertes, Icon: Bell,periode:`Sur les ${filtre.jours} derniers jours` },
+        ].map(({ titre, n, Icon,periode }) => (
           <article
             key={titre}
             title={
-              titre === "Retards"
+              titre === "Entrées tardives"
                 ? "Passages après la fin de la fenêtre associée à une anomalie hors fenêtre."
                 : titre
             }
@@ -377,6 +380,7 @@ function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
             <div>
               <strong>{n}</strong>
               <small>{titre}</small>
+              <span className="rd-stat-period">{periode}</span>
             </div>
           </article>
         ))}

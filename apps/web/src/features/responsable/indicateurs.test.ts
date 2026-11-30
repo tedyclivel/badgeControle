@@ -35,6 +35,9 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
   const v = indicateurs(d, "a", 7, new Date("2026-11-28T02:00:00Z"));
   expect(v.inscrits).toBe(1);
   expect(v.presents).toBe(1);
+  expect(v.passagesValidesAujourdhui).toBe(2);
+  expect(v.manquantsAujourdhui).toBe(0);
+  expect(v.jourCourant).toBe('2026-11-28');
   expect(v.passages).toHaveLength(2);
   expect(v.courbe.at(-1)).toEqual({ date: "2026-11-28", valeur: 1 });
 });
