@@ -6,6 +6,7 @@ import BadgeEleve from './features/eleve/BadgeEleve'
 import { Accueil, ParcoursAuth } from './features/auth/ParcoursAuth'
 import {agentLocalAutorise,adopterSession,deconnecterSession,invaliderSession,sessionFermee,ouvrirSession,SESSION_EVENT} from './features/auth/sessionLocale'
 import './App.css'
+import './features/auth/auth.css'
 
 const Responsable = lazy(() => import('./features/responsable/TableauDeBord'))
 const Parent = lazy(() => import('./features/parent/EspaceParent'))
