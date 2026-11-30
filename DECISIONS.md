@@ -62,8 +62,10 @@ Les choix structurants ont été discutés entre le candidat et ChatGPT. Le cand
 ## ADR-011 — Refonte progressive de l'espace Responsable
 - Décision demandée : remplacer la navigation horizontale du Responsable par une barre latérale blanche rétractable, avec en-tête clair et cartes pastel. Cette instruction explicite remplace le choix visuel D02 du plan frontend 1.1 pour cet espace seulement.
 - Conservation : le chargement des données reste dans `depot.ts`, les agrégats dans `indicateurs.ts`, les opérations dans les RPC et Edge Functions existants. Les droits restent déterminés par le serveur.
-- Limite du premier lot : la navigation ne montre que les huit rubriques actuellement fonctionnelles. La séparation des registres Élèves, Classes, Parents, Agents, Points, Terminaux, Itinéraires, Exceptions et Paramètres exige une réorganisation des composants et des lectures ciblées. Aucune action sans contrat serveur ne sera présentée comme disponible.
-- Validation : build, lint et tests web exécutés localement ; la conformité visuelle à une référence de tableau de bord et la recette multi-appareils ne sont pas attestées tant que l'image annoncée n'est pas fournie et contrôlée.
+- Référence reçue le 30 novembre : composition à trois zones, cartes pastel, calendrier opérationnel et anneau segmenté. Les valeurs affichées proviennent exclusivement des données de l'établissement. Les créneaux sont regroupés par point et horaires ; ils ne constituent pas une preuve de présence.
+- Navigation : quinze rubriques indépendantes sous `/responsable/*`, avec historique navigateur. Les formulaires existants sont répartis par rubrique ; les registres partagent recherche et pagination. Les lectures complémentaires sont validées par Zod dans `infrastructure/managementDirectory.ts` et filtrées par établissement en plus de la RLS.
+- Limites : historique chargé sur 32 jours ; annuaire complémentaire borné à 1 000 éléments et notifications aux 100 dernières. Les portraits ne sont pas lisibles via un registre Responsable autorisé : aucun statut de disponibilité n'est inventé. Les derniers événements affichables sont les passages et anomalies, sans journal complet des invitations ou changements de badges.
+- Validation : build, lint et tests web exécutés localement. La recette visuelle dans un navigateur authentifié et les contrôles CI distants doivent être distingués de ces vérifications locales ; ils ne sont pas attestés par le seul build.
 
 ### Précisions UI/UX intégrées aux ADR 001, 002, 003, 004, 005, 009 et 010
 

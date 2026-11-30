@@ -56,7 +56,7 @@ function EspaceConnecte({ db, id }: { readonly db: SupabaseClient; readonly id: 
   if (erreur) return <section className="public-page"><p role="alert">{erreur}</p><button onClick={() => { setErreur(''); setEssai((valeur) => valeur + 1) }}>Réessayer</button><Link to='/inscription'>Créer un établissement</Link><Link to='/invitation'>Accepter une invitation</Link><button onClick={deconnecter}>Se déconnecter</button></section>
   if (!espace) return <p role="status">Chargement du profil…</p>
   if (espace.role === 'MANAGER') return <Routes>
-    <Route path="/responsable" element={<Suspense fallback={<p>Chargement…</p>}><Responsable db={db} ecole={espace.ecole} nom={espace.nom} deconnecter={deconnecter} /></Suspense>} />
+    <Route path="/responsable/*" element={<Suspense fallback={<p>Chargement…</p>}><Responsable db={db} ecole={espace.ecole} nom={espace.nom} deconnecter={deconnecter} /></Suspense>} />
     <Route path="*" element={<Navigate to="/responsable" replace />} />
   </Routes>
   if (espace.role === 'AGENT') return <Routes>

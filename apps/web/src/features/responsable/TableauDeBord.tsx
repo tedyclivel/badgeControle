@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import {useLocation,useNavigate} from 'react-router-dom';
 import { useDashboard } from "./useDashboard";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -114,7 +115,7 @@ const libelles: Record<string, string> = {
   QR_DUPLICATION: "QR dupliqué",
   UNRELIABLE_CLOCK: "Horloge incertaine",
 };
-const vert = "#2ECC71";
+const vert = "#8c9fd0";
 function Etiquette({ valeur }: { valeur: string }) {
   const classe = ["ACCEPTED", "PROCESSED", "RESOLVED"].includes(valeur)
     ? "ok"
@@ -491,12 +492,13 @@ export default function ResponsableLayout({
   deconnecter:()=>void;
 }) {
   const { d, erreur, setErreur, reessayer, essai } = useDashboard(db, ecole);
+  const location=useLocation(),navigate=useNavigate();
+  const actif=rubriques.find(r=>r.id===location.pathname.split('/')[2])?.id??'accueil';
   const [recherche, chercher] = useState(""),
-    [actif, activer] = useState<PageResponsable>("accueil"),
     [menu, ouvrir] = useState(""),
     [navigationReduite,reduireNavigation]=useState(false);
   function aller(id: PageResponsable) {
-    activer(id);
+    navigate(id==='accueil'?'/responsable':`/responsable/${id}`);
     ouvrir("");
     chercher("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -604,7 +606,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{["classes","badges","controles","rapports","syntheses"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif} onPage={aller}/>}</>
+          <>{!["accueil","passages","anomalies"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif} onPage={aller}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…
