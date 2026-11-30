@@ -32,10 +32,13 @@ git clone https://github.com/tedyclivel/badgeControle.git
 cd badgeControle
 npm ci
 npx supabase start
+node scripts/securiser-passerelle-locale.mjs
 npx supabase db reset
 npx supabase status
 node scripts/preparer-env-local.mjs
 ```
+
+Après chaque redémarrage de Supabase, réappliquer `node scripts/securiser-passerelle-locale.mjs` avant d'exposer le frontend. Cette commande configure le Kong local et vérifie que GoTrue n'a pas de port directement publié. Si elle échoue, ne pas exposer la pile.
 
 Attention : db reset efface la base locale. Ne jamais utiliser ces fixtures sur une base réelle. Le dernier script crée une clé ECDSA de démonstration dans supabase/functions/.env.local (ignoré par Git) sans l'afficher ni écraser une clé existante.
 
@@ -84,7 +87,7 @@ La recette modifie les fixtures locales : réinitialiser la base ou attendre une
 
 ## Sécurité
 
-- Supabase Auth : hachage prévu pour les mots de passe, huit caractères minimum, limitation de connexion par IP, confirmation d'adresse. Tester les messages d'erreur et le rate limit sur HTTP.
+- Supabase Auth : hachage prévu pour les mots de passe, huit caractères minimum, confirmation d'adresse. Le script de sécurisation applique dans Kong un seau de 30 requêtes en rafale puis 6/minute par IP de connexion sur les POST token/inscription, y compris les renouvellements. Les clients partageant une IP partagent ce quota ; la recette HTTP vérifie aussi les en-têtes IP falsifiés. Ce réglage local n'est pas une garantie de production : une passerelle publique doit être configurée pour identifier les IP réelles via des relais explicitement fiables et empêcher l'accès direct à GoTrue.
 - JWT 15 minutes ; RLS et fonctions protégées vérifient la session Auth existante et sa durée maximale de 24 h. La déconnexion locale hors réseau ne garantit pas la révocation distante.
 - Rôles côté serveur, RLS, clés étrangères composites, associations parent-enfant explicites et RPC à droits minimaux. Le client ne choisit pas son école ou son rôle.
 - Validation d'entrées et requêtes paramétrées, transactions, journalisation sans secrets. React rend normalement les données textuelles comme texte ; le test XSS et la CSP restent à vérifier côté frontend.
