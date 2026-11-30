@@ -43,7 +43,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
+        run: node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -81,6 +81,9 @@ jobs:
             sleep $((attempt * 15))
           done
           exit 1
+
+      - name: Secure local authentication gateway
+        run: node scripts/securiser-passerelle-locale.mjs
 
       - name: Apply migrations
         run: npx supabase db reset
@@ -128,6 +131,13 @@ jobs:
           NODE
       - name: Auth HTTP security tests (isolated quota, last)
         run: |
+          docker restart supabase_kong_badgeControle >/dev/null
+          for attempt in $(seq 1 30); do
+            docker exec supabase_kong_badgeControle kong health >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec supabase_kong_badgeControle kong health
+          node scripts/securiser-passerelle-locale.mjs
           docker inspect supabase_auth_badgeControle --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^GOTRUE_RATE_LIMIT_[A-Z_]+=[0-9]+$' || true
           npx supabase status -o json > "$RUNNER_TEMP/passage-auth-status.json"
           node --input-type=module <<'NODE'
