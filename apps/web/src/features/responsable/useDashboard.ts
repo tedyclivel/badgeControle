@@ -11,8 +11,8 @@ export function useDashboard(db: SupabaseClient, ecole: string) {
       .then((x) => {
         if (valide) { setD(x); setErreur(""); }
       })
-      .catch((e: unknown) => {
-        if (valide) setErreur(e instanceof Error ? e.message : "Erreur de connexion au service");
+      .catch(() => {
+        if (valide) setErreur("Le service est indisponible ou votre session a expiré. Vérifiez votre connexion, puis réessayez ou reconnectez-vous.");
       });
     return () => {
       valide = false;

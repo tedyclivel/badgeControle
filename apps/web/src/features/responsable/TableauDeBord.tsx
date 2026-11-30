@@ -39,6 +39,7 @@ import { Card, CardTitle } from "../../components/ui/card";
 import { Gestion } from "./presentation/Gestion";
 import { OperationalCalendar } from './presentation/OperationalCalendar';
 import { DashboardRail } from './presentation/DashboardRail';
+import { EventRegistry } from './presentation/EventRegistry';
 import {NavigationResponsable} from './presentation/NavigationResponsable'
 import {rubriques,type PageResponsable} from './presentation/navigationResponsable'
 import "@fontsource-variable/inter";
@@ -389,15 +390,6 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
         ))}
       </div>
       <OperationalCalendar data={d} today={v.jourCourant}/>
-      <div className="rd-first" id="rapports">
-        <AttendanceChart v={v} />
-        <StudentsByClassChart v={v} />
-      </div>
-      <div className="rd-three">
-        <BadgeDistributionChart v={v} />
-        <AttendanceRanking v={v} />
-        <WeeklyAnomaliesChart v={v} />
-      </div>
       </>}
       {(page === "accueil" || page === "passages") &&
       <ChartCard
@@ -428,6 +420,17 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
           })}
         />
       </ChartCard>}
+      {page === "accueil" && <>
+      <div className="rd-first" id="rapports">
+        <AttendanceChart v={v} />
+        <StudentsByClassChart v={v} />
+      </div>
+      <div className="rd-three">
+        <BadgeDistributionChart v={v} />
+        <AttendanceRanking v={v} />
+        <WeeklyAnomaliesChart v={v} />
+      </div>
+      </>}
       {(page === "accueil" || page === "anomalies") &&
       <ChartCard
         titre="Anomalies récentes"
@@ -585,13 +588,13 @@ export default function ResponsableLayout({
         )}
       </header>
       <div className="rd-body">
-        <div className="rd-greeting">
+        {actif==='accueil'&&<div className="rd-greeting">
           <img className="rd-avatar rd-avatar-photo rd-avatar-greeting" src="/avatars/responsable.png" alt="" />
           <div>
             <strong>Bonjour, {nom.trim().split(" ")[0]} !</strong>
             <p>Voici un aperçu de l’activité de votre établissement.</p>
           </div>
-        </div>
+        </div>}
         {erreur ? (
           <article role="alert" className="rd-card">
             <strong>Impossible de charger l’espace responsable.</strong>
@@ -606,7 +609,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{!["accueil","passages","anomalies"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif} onPage={aller}/>}</>
+          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif} onPage={aller}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…

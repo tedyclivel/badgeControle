@@ -44,15 +44,15 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
   ] = await Promise.all([
     db
       .from("schools")
-      .select("name,timezone")
+      .select("name,timezone,visual_control_required,daily_message_limit")
       .eq("id", ecole)
       .single()
       .throwOnError(),
     lire("classes", libelle, "id,name"),
     lire(
       "students",
-      z.object({ id: s, full_name: s, class_id: s, active: z.boolean() }),
-      "id,full_name,class_id,active",
+      z.object({ id: s, full_name: s, class_id: s, active: z.boolean(), school_reference:s.nullable() }),
+      "id,full_name,class_id,active,school_reference",
     ),
     lire("badges", z.object({ id: s, student_id: s, status: s }), "id,student_id,status"),
     lire(
@@ -66,8 +66,12 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         validation_status: s,
         clock_status: s,
         sync_status: s,
+        local_time:s,
+        control_mode:s,
+        device_id:s,
+        agent_id:s,
       }),
-      "id,student_id,checkpoint_id,effective_time,server_received_at,validation_status,clock_status,sync_status",
+      "id,student_id,checkpoint_id,effective_time,server_received_at,validation_status,clock_status,sync_status,local_time,control_mode,device_id,agent_id",
       "server_received_at",
     ),
     lire(
@@ -116,15 +120,16 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         itinerary_id: s,
         checkpoint_id: s,
         starts_at: s,
+        position:z.number(),
         weekdays: z.number().array(),
         ends_at: s,
       }),
-      "id,itinerary_id,checkpoint_id,starts_at,weekdays,ends_at",
+      "id,itinerary_id,checkpoint_id,starts_at,weekdays,ends_at,position",
     ),
     lire(
       "schedule_exceptions",
-      z.object({ student_id: s.nullable(), day: s }),
-      "student_id,day",
+      z.object({ student_id: s.nullable(), day: s, type:s, reason:s.nullable() }),
+      "student_id,day,type,reason",
       "day",
     ),
     db
@@ -135,7 +140,7 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
       .throwOnError(),
   ]);
   return {
-    ecole: z.object({ name: s, timezone: s }).parse(ec.data),
+    ecole: z.object({ name: s, timezone: s,visual_control_required:z.boolean(),daily_message_limit:z.number() }).parse(ec.data),
     messagesEnAttente: messages.count ?? 0,
     classes,
     eleves,
