@@ -83,7 +83,7 @@ it('remplace la préparation atomiquement sans perdre les passages en attente',a
   const service={id:'service-a',agentId:'agent',schoolId:'ecole',deviceId:'terminal',point:{id:'p',label:'Entrée',type:'ENTRY'},expiresAt:Date.now()+60000,preparedAt:Date.now(),offset:0,reference:'ref',key}
   await base.consommerCodeEtEnregistrerPassage(passage)
   await base.remplacerPreparation(service,{kty:'EC'},['old'],[])
-  await expect(base.remplacerPreparation({...service,id:'service-b'},{kty:'RSA'},['new'],[{badgeId:'x',version:'v',iv:new Uint8Array(12),cipher:(()=>{}) as unknown as ArrayBuffer}])).rejects.toThrow()
+  await expect(base.remplacerPreparation({...service,id:'service-b'},{kty:'RSA'},['new'],[{badgeId:'x',fullName:'Élève test',className:'Classe test',version:'v',iv:new Uint8Array(12),cipher:(()=>{}) as unknown as ArrayBuffer}])).rejects.toThrow()
   expect(await base.services.get('service-a')).toBeDefined()
   expect(await base.services.get('service-b')).toBeUndefined()
   expect(await base.badgeEstRevoque('old')).toBe(true)

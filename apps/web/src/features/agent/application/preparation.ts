@@ -5,10 +5,10 @@ import {BaseLocaleAgent} from '../../../infrastructure/persistance/base_locale_a
 const uuid=z.string().uuid()
 const point=z.object({id:uuid,label:z.string(),type:z.string()})
 const prepSchema=z.object({schoolId:uuid,deviceId:uuid,clock:z.object({identifiantReferenceHorloge:uuid,heureServeur:z.string(),decalageHorlogeSecondes:z.number().int(),valableJusqua:z.string()}),checkpoints:z.array(point),revocations:z.array(z.object({badgeId:uuid})),revocationsComplete:z.literal(true),preparedAt:z.string(),sessionExpiresAt:z.string(),visualControlRequired:z.boolean(),publicKey:z.record(z.string(),z.unknown())})
-const photosSchema=z.array(z.object({badge_id:uuid,photo_version:uuid,jpeg_base64:z.string().max(174764)})).max(25)
+const photosSchema=z.array(z.object({badge_id:uuid,full_name:z.string(),class_name:z.string().nullable(),photo_version:uuid.nullable(),jpeg_base64:z.string().max(174764).nullable()})).max(25)
 export type Point=z.infer<typeof point>
 export type Service={id:string;agentId:string;schoolId:string;deviceId:string;point:Point;expiresAt:number;preparedAt:number;offset:number;reference:string;key:CryptoKey}
-export type Portrait={badgeId:string;version:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
+export type Portrait={badgeId:string;fullName:string;className:string|null;version?:string;iv?:Uint8Array<ArrayBuffer>;cipher?:ArrayBuffer}
 class PortraitStore extends Dexie{
   services!:Table<Service,string>;portraits!:Table<Portrait,string>;
   constructor(scope:string){super('passage-portraits-v2:'+scope);this.version(1).stores({services:'id',portraits:'badgeId'})}
@@ -57,9 +57,12 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
     const res=await db.rpc('lire_photos_controle',{p_device:deviceId,p_after:after,p_limit:25})
     if(res.error)throw res.error
     const rows=photosSchema.parse(res.data);
-    for(const r of rows){const iv=crypto.getRandomValues(new Uint8Array(12));const bytes=Uint8Array.from(atob(r.jpeg_base64),c=>c.charCodeAt(0));
-      const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(r.badge_id+':'+r.photo_version)},key,bytes);
-      photos.push({badgeId:r.badge_id,version:r.photo_version,iv,cipher})}
+    for(const r of rows){
+      if(r.photo_version&&r.jpeg_base64){const iv=crypto.getRandomValues(new Uint8Array(12));const bytes=Uint8Array.from(atob(r.jpeg_base64),c=>c.charCodeAt(0));
+        const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(r.badge_id+':'+r.photo_version)},key,bytes);
+        photos.push({badgeId:r.badge_id,fullName:r.full_name,className:r.class_name,version:r.photo_version,iv,cipher})
+      }else photos.push({badgeId:r.badge_id,fullName:r.full_name,className:r.class_name})
+    }
     if(rows.length<25)break
     const next=rows.at(-1)?.badge_id;if(!next||next===after||page===399)throw Error('pagination');after=next;
   }
@@ -69,7 +72,11 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
   const metadata={id:s.id,agentId:s.agentId,schoolId:s.schoolId,deviceId:s.deviceId,point:s.point,expiresAt:s.expiresAt,preparedAt:s.preparedAt,offset:s.offset,reference:s.reference}
   try{localStorage.setItem(LAST,JSON.stringify(metadata))}catch(error){await effacerPortraits(s);throw error}return s
 }
-export async function lirePortrait(s:Service,badgeId:string){
+export async function lireIdentite(s:Service,badgeId:string){
   if(!serviceValide(s))return null
-  const store=magasin(s);try{const p=await store.portraits.get(badgeId);if(!p||!(await store.services.get(s.id)))return null;const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:p.iv,additionalData:new TextEncoder().encode(badgeId+':'+p.version)},s.key,p.cipher);return {url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})),version:p.version}}finally{store.close()}
+  const store=magasin(s);try{const p=await store.portraits.get(badgeId);if(!p||!p.fullName||!(await store.services.get(s.id)))return null
+    if(!p.version||!p.iv||!p.cipher)return {nom:p.fullName,classe:p.className}
+    const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:p.iv,additionalData:new TextEncoder().encode(badgeId+':'+p.version)},s.key,p.cipher)
+    return {nom:p.fullName,classe:p.className,url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})),version:p.version}
+  }finally{store.close()}
 }
