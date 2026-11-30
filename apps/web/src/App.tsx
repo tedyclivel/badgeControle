@@ -43,9 +43,11 @@ function EspaceConnecte({ db, id }: { readonly db: SupabaseClient; readonly id: 
   const deconnecter = () => { void deconnecterSession(db) }
   useEffect(() => {
     let actif = true
+    let generation = 0
     const charger=async()=>{
+      const requete=++generation
       if(!navigator.onLine){const s=agentLocalAutorise();if(actif&&s?.agentId===id){setEspace({role:'AGENT',chemin:'/agent',schoolId:s.schoolId,nom:''});setErreur('')}else if(actif){setEspace(null);setErreur('Une connexion est nécessaire pour ouvrir votre espace.')}return}
-      try{const resultat=await chargerEspace(db,id);if(actif){setEspace(resultat);setErreur(resultat?'':'Ce compte ne dispose pas encore d’un espace accessible. Terminez votre inscription ou acceptez une invitation.')}}catch{if(actif){setEspace(null);setErreur('Impossible de charger votre espace. Reconnectez-vous si votre session a expiré.')}}
+      try{const resultat=await chargerEspace(db,id);if(actif&&requete===generation){setEspace(resultat);setErreur(resultat?'':'Ce compte ne dispose pas encore d’un espace accessible. Terminez votre inscription ou acceptez une invitation.')}}catch{if(actif&&requete===generation){setEspace(null);setErreur('Impossible de charger votre espace. Reconnectez-vous si votre session a expiré.')}}
     }
     void charger();const on=()=>void charger();window.addEventListener('online',on);window.addEventListener('offline',on);const t=setInterval(()=>{if(navigator.onLine)void charger()},300000)
     return () => { actif = false;clearInterval(t);window.removeEventListener('online',on);window.removeEventListener('offline',on) }

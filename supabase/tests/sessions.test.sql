@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(8);
+select plan(11);
 insert into auth.sessions(id,user_id,created_at,updated_at) values
 ('92000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000011',now(),now());
 set local role authenticated;
@@ -24,5 +24,15 @@ insert into auth.sessions(id,user_id,created_at,updated_at) values
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000011","role":"authenticated","session_id":"92000000-0000-4000-8000-000000000011"}',true);
 select is(public.session_est_active(),false,'Durée maximale de 24 h');
+reset role;
+update auth.sessions set created_at=now(),not_after=now()-interval '1 second' where id='92000000-0000-4000-8000-000000000011';
+set local role authenticated;
+select is(public.session_est_active(),false,'Session not_after dépassée');
+reset role;
+update auth.sessions set not_after=now()+interval '1 hour' where id='92000000-0000-4000-8000-000000000011';
+set local role authenticated;
+select is(public.session_est_active(),true,'Session non expirée');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000011","role":"authenticated","session_id":"invalid"}',true);
+select is(public.session_est_active(),false,'Identifiant session malformé refusé');
 reset role;
 select * from finish();rollback;

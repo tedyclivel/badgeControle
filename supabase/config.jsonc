@@ -233,8 +233,8 @@
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
       "anonymous_users": 30,
-      // Number of sessions that can be refreshed in a 5 minute interval per IP address.
-      "token_refresh": 150,
+      // GoTrue v2.198.0 shares this quota between password grants and refresh grants.
+      "token_refresh": 30,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
       "sign_in_sign_ups": 30,
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
@@ -260,7 +260,7 @@
       // If enabled, users need to confirm their email address before signing in.
       "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
-      "secure_password_change": false,
+      "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,

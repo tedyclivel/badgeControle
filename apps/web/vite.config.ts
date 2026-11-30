@@ -38,7 +38,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff2,svg}"],
-        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /^\/functions\//],
+        navigateFallbackDenylist: [/^\/(?:rest|auth|functions|storage|realtime)(?:\/|$)/],
       },
       devOptions: {
         enabled: true,
@@ -46,8 +46,14 @@ export default defineConfig(({ command, mode, isPreview }) => {
       },
     }),
   ],
+  preview: {
+    headers: {
+      'Content-Security-Policy': `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${api}; connect-src 'self' ${api} ${api.replace(/^http/, 'ws')}; worker-src 'self' blob:`,
+      'X-Content-Type-Options': 'nosniff',
+    },
+  },
   server: {
-    host: true,
+    host: env.VITE_PASSAGE_LAN === '1' ? '0.0.0.0' : '127.0.0.1',
     port: 3000,
     strictPort: true,
     allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],

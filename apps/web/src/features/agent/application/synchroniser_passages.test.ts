@@ -50,3 +50,27 @@ describe('synchroniserPassagesEnAttente', () => {
 })
 
 it('découpe 205 événements en lots de 100',async()=>{const file=new FileMemoire(Array.from({length:205},(_,i)=>evenement(String(i))));const sizes:number[]=[];const r=await synchroniserPassagesEnAttente(file,{envoyer:async lot=>{sizes.push(lot.length);return lot.map(e=>({identifiantEvenementLocal:e.identifiantEvenementLocal,resultat:'ACCEPTED' as const}))}});expect(sizes).toEqual([100,100,5]);expect(r.confirmes).toBe(205)});
+
+it('conserve les lots non acquittés après une coupure brutale', async () => {
+ const file = new FileMemoire(Array.from({length: 205}, (_, i) => evenement(String(i))))
+ let appels = 0
+ const bilan = await synchroniserPassagesEnAttente(file, { envoyer: async lot => {
+   if (++appels === 2) throw new Error('network')
+   return lot.map(e => ({identifiantEvenementLocal:e.identifiantEvenementLocal,resultat:'ALREADY_SYNCED' as const}))
+ }})
+ expect(appels).toBe(2)
+ expect(file.confirmes).toHaveLength(100)
+ expect(file.rejetes.size).toBe(0)
+ expect(bilan).toEqual({aEnvoyer:205,confirmes:100,rejetes:0,aReessayer:105})
+})
+
+it('conserve les réponses contradictoires et ignore les identifiants étrangers',async()=>{
+ const file=new FileMemoire([evenement('a'),evenement('b')]);
+ const bilan=await synchroniserPassagesEnAttente(file,{envoyer:async()=>[
+ {identifiantEvenementLocal:'a',resultat:'ACCEPTED'},
+ {identifiantEvenementLocal:'a',resultat:'BADGE_INACTIVE'},
+ {identifiantEvenementLocal:'b',resultat:'ALREADY_SYNCED'},
+ {identifiantEvenementLocal:'b',resultat:'ALREADY_SYNCED'},
+ {identifiantEvenementLocal:'etranger',resultat:'ACCEPTED'}]});
+ expect(file.confirmes).toEqual(['b']);expect(file.rejetes.size).toBe(0);expect(bilan.aReessayer).toBe(1);
+})

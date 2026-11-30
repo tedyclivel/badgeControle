@@ -91,8 +91,11 @@ try{
     assert.equal(rows[0].status,'OPEN');
     await new Promise(r=>setTimeout(r,65000));
     assert.equal((await missing()).length,1,'Cron : anomalie dupliquée');
-    const delivered=await edge(owner,'simuler_notifications',{limite:20});assert.equal(delivered.simules,1);
-    const parentMessages=await request('/rest/v1/parent_messages?select=id,status&student_id=eq.'+student,{token:parentA});
+    // Vérifier le traitement automatique sans déclencher manuellement le worker.
+    const messages=()=>request('/rest/v1/parent_messages?select=id,status&student_id=eq.'+student,{token:parentA});
+    let parentMessages=await messages();
+    for(let i=0;i<26&&!parentMessages.data.some(m=>m.status==='SIMULATED');i++){await new Promise(r=>setTimeout(r,5000));parentMessages=await messages()}
+    assert.equal(parentMessages.data.length,1,'Une seule notification créée');
     assert.equal(parentMessages.data.filter(m=>m.status==='SIMULATED').length,1);
     console.log('OK S4 : pg_cron réel sans navigateur ni RPC de déclenchement, anomalie unique sur deux cycles, notification simulée visible au parent.');
   }

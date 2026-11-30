@@ -120,6 +120,36 @@ try{
       token=await login(email,password);
       const cls=await rpc(token,'creer_classe',{p_nom:'Classe navigateur'});
       const student=await rpc(token,'creer_eleve',{p_reference:'NAV-1',p_nom:'Élève fictif',p_classe:cls});
+      // Vérifier que le rendu React ne transforme pas une valeur métier en HTML.
+      const payload='<img src=x onerror="window.__passageXss=1">';
+      await rpc(token,'creer_eleve',{p_reference:'NAV-XSS',p_nom:payload,p_classe:cls});
+      await page.reload();
+      await page.locator('.rd').first().waitFor();
+      await page.setViewportSize({width:1440,height:900});
+      await page.getByRole('navigation',{name:'Navigation Responsable'}).getByRole('button',{name:'Établissement',exact:true}).click();
+      const liste=page.locator('article').filter({has:page.getByRole('heading',{name:'Élèves inscrits',exact:true})});
+      await liste.getByText(payload,{exact:false}).waitFor();
+      assert.equal(await liste.locator('img[src="x"]').count(),0,'La charge doit rester du texte');
+      assert.equal(await page.evaluate(()=>window.__passageXss),undefined,'Aucun script injecté exécuté');
+      console.log('OK XSS : charge réellement affichée comme texte dans la liste des élèves');
+      // La réponse 202 est simulée ici uniquement pour tester le comportement UI.
+      await page.getByRole('navigation',{name:'Navigation Responsable'}).getByRole('button',{name:'Synthèses IA',exact:true}).click();
+      const form=page.locator('article').filter({has:page.getByRole('heading',{name:'Produire une synthèse',exact:true})}).locator('form');
+      await form.locator('select[name=class]').selectOption(cls);
+      await form.locator('input[name=day]').fill('2026-11-27');
+      let calls=0;
+      const pattern='**/functions/v1/generer_synthese';
+      await page.route(pattern,async route=>{
+        calls++;
+        await route.fulfill({status:202,contentType:'application/json',body:JSON.stringify({etat:'EN_COURS',message:'Une synthèse identique est déjà en cours.'})});
+      });
+      try{
+        await form.evaluate(f=>{f.requestSubmit();f.requestSubmit()});
+        await page.getByText(/Une synthèse identique est en cours/).waitFor();
+        assert.equal(calls,1,'Une double soumission ne doit pas lancer deux appels');
+        assert.equal(await page.getByRole('alert').count(),0,'HTTP 202 est un état en cours, pas une erreur');
+      }finally{await page.unroute(pattern)}
+      console.log('OK interface : synthèse en cours et double soumission (réponse 202 simulée)');
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
       const studentContext=await browser.newContext();
       try{

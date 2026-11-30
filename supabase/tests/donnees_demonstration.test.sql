@@ -9,7 +9,7 @@ select ok((select min(effectif) >= 10 from (select count(*) as effectif from pub
 select is((select count(*)::integer from public.badges), 75, 'chaque élève de démonstration possède un badge');
 select is((select count(*)::integer from public.passages), 76, 'chaque élève de démonstration possède une présence');
 select is((select count(*)::integer from public.anomalies where dedup_key like 'demo-%'), 5, 'les cinq anomalies sont présentes');
-select cmp_ok((select count(*)::integer from public.outgoing_messages where status = 'PENDING'), '>=', 5, 'au moins un message en attente existe par anomalie de démonstration');
+select cmp_ok((select count(*)::integer from public.outgoing_messages where status in ('PENDING','SIMULATED')), '>=', 5, 'au moins un message préparé ou traité existe par anomalie de démonstration');
 
 select * from finish();
 

@@ -62,3 +62,10 @@ Les choix structurants ont été discutés entre le candidat et ChatGPT. Le cand
 ### Précisions UI/UX intégrées aux ADR 001, 002, 003, 004, 005, 009 et 010
 
 Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ; navigation Responsable horizontale ; indicateurs de passages (pas une présence scolaire) ; scan continu avec comparaison humaine ; sélection explicite du point ; contrôle manuel uniquement en ligne ; activation individuelle distribuée par l'école ; QR préchargés pour l'élève ; parent multi-écoles ; proposition PWA Agent/Élève. Écartés : interfaces génériques, cartes décoratives en excès, bordures colorées, exposition d'identifiants, JSON, clés ou erreurs internes. Raison : flux rapides, confidentialité, ergonomie professionnelle et lisibilité sur petits écrans. Les libellés d'invitation/activation nécessaires à la remise des accès et le QR lui-même restent des exceptions métier. Les contrôles responsive (320 à 1440 px, portrait/paysage), focus et absence de bordures colorées ont été contrôlés automatiquement pour le débordement et les bordures fortement chromatiques sur sept tailles/orientations ; focus et appréciation visuelle restent à examiner.
+
+
+## Complément — durcissement PR 66
+
+- Retenu dans le lot proposé : conserver les événements non acquittés ou associés à une réponse inconnue. Écarté : les rejeter par défaut. Raison : éviter la perte lors d'une coupure ou d'une évolution du protocole.
+- Retenu : vérifier l'ordre des débuts de fenêtres partageant un jour d'application, après les contraintes SQL existantes. Écarté : imposer une alternance entrée/sortie universelle. Raison : les itinéraires peuvent inclure des autobus ou des parcours partiels. Ce contrôle ne prouve pas l'ordre de tous les passages réels.
+- Ces choix de mise en œuvre ont été proposés et codés par ChatGPT dans le cadre du durcissement demandé ; leur revue personnelle par le candidat reste à faire.

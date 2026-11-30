@@ -58,7 +58,8 @@ Deno.serve(async (requete) => {
       .select('school_id, role, active')
       .eq('id', donneesUtilisateur.user.id)
       .maybeSingle();
-    if (erreurProfil || !profil || !profil.active || profil.role !== 'AGENT') {
+    if (erreurProfil) return reponseJson({ erreur: 'Service temporairement indisponible' }, 503);
+    if (!profil || !profil.active || profil.role !== 'AGENT') {
       return reponseJson({ erreur: 'Action réservée à un agent actif' }, 403);
     }
 
@@ -84,7 +85,12 @@ Deno.serve(async (requete) => {
         .select('id, school_id, badge_id, signed_payload, signature_base64')
         .eq('id', evenement.identifiantCodeQr)
         .maybeSingle();
-      if (erreurCode || !codeEnregistre
+      if (erreurCode) {
+        aReessayer.add(evenement.identifiantCodeQr);
+        resultats.push({ identifiantEvenementLocal: evenement.identifiantEvenementLocal, resultat: 'ERREUR_SERVEUR' });
+        continue;
+      }
+      if (!codeEnregistre
         || codeEnregistre.school_id !== profil.school_id
         || codeEnregistre.badge_id !== evenement.identifiantBadge
         || codeEnregistre.signature_base64 !== evenement.signatureBase64
