@@ -2,6 +2,7 @@ import { useState,useRef,type FormEvent } from 'react'
 import { Link,useNavigate } from 'react-router-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {ouvrirSession,reprendreDeconnexion} from './sessionLocale'
+import loginBotanique from '../../assets/login-botanique.png'
 
 export function Accueil(){
   return <div className="public-page">{sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}<h1>Bienvenue sur Passage</h1><p>Le suivi des passages scolaires, pour chaque établissement et chaque famille.</p><nav className="public-links" aria-label="Accès à Passage">
@@ -56,7 +57,8 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
     finally{soumissionEnCours.current=false;setBusy(false)}
   }
   const inscription=mode==='inscription'||mode==='invitation'
-  return <div className="public-page"><Link to="/">Retour à l’accueil</Link><h1>{{connexion:'Connexion',inscription:'Créer votre établissement',invitation:'Accepter une invitation',oubli:'Mot de passe oublié',nouveau:'Nouveau mot de passe'}[mode]}</h1>
+  const titre={connexion:'Connexion',inscription:'Créer votre établissement',invitation:'Accepter une invitation',oubli:'Mot de passe oublié',nouveau:'Nouveau mot de passe'}[mode]
+  return <main className="auth-shell"><section className="auth-card"><img className="auth-illustration" src={loginBotanique} alt="" aria-hidden="true"/><div className="auth-panel"><header className="auth-header"><Link className="auth-logo" to="/" aria-label="Retour à l’accueil"><span>P</span>Passage</Link><nav>{mode==='connexion'?<Link to="/inscription">Créer un compte</Link>:<Link to="/connexion">Se connecter</Link>}</nav></header><div className="auth-content"><Link className="auth-back" to="/">← Retour à l’accueil</Link><p className="auth-kicker">{mode==='connexion'?'Bienvenue sur Passage':'Espace sécurisé Passage'}</p><h1>{titre}</h1>
     {mode==='connexion'&&sessionStorage.getItem('passage:logout:notice')&&<p role="status">{sessionStorage.getItem('passage:logout:notice')}</p>}
     <form onSubmit={submit}>
       {(mode==='connexion'||mode==='oubli'||inscription&&!connecte)&&<label>Adresse e-mail<input name="email" type="email" autoComplete="email" required /></label>}
@@ -67,7 +69,7 @@ export function ParcoursAuth({db,mode,connecte}:{db:SupabaseClient;mode:'connexi
       {erreur&&<p role="alert">{erreur}</p>}{message&&<p role="status">{message}</p>}
       <button disabled={busy}>{busy?'Veuillez patienter…':mode==='connexion'?'Se connecter':mode==='oubli'?'Envoyer les instructions':'Continuer'}</button>
     </form>
-    {mode==='connexion'&&<Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>}
+    {mode==='connexion'&&<Link className="auth-recovery" to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>}
     {inscription&&!connecte&&<p>Déjà un compte ? <Link to="/connexion">Se connecter</Link>, puis reprendre ce parcours. Si vous venez de confirmer votre adresse, rechargez cette page.</p>}
-  </div>
+  </div></div></section></main>
 }
