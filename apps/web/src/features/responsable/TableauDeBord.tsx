@@ -299,7 +299,7 @@ function WeeklyAnomaliesChart({ v }: { v: ReturnType<typeof indicateurs> }) {
     </ChartCard>
   );
 }
-function Dashboard({ d }: { d: Donnees }) {
+function Dashboard({ d, page = "accueil" }: { d: Donnees; page?: string }) {
   const [choix, setChoix] = useState(""),
     [periode, setPeriode] = useState(30);
   const [filtre, setFiltre] = useState({ classe: "", jours: 30 });
@@ -319,6 +319,7 @@ function Dashboard({ d }: { d: Donnees }) {
     });
   return (
     <>
+      {page !== "accueil" && <div className="rd-section-heading"><h1>{page === "passages" ? "Passages" : "Anomalies"}</h1><p>Consultez les événements de votre établissement par classe et par période.</p></div>}
       <form
         className="rd-filtres"
         onSubmit={(e) => {
@@ -353,7 +354,7 @@ function Dashboard({ d }: { d: Donnees }) {
           <Filter size={15} /> Filtrer
         </button>
       </form>
-      <div className="rd-stats">
+      {page === "accueil" && <><div className="rd-stats">
         {[
           { titre: "Élèves inscrits", n: v.inscrits, Icon: GraduationCap },
           { titre: "Élèves contrôlés aujourd’hui", n: v.presents, Icon: LogIn },
@@ -387,6 +388,8 @@ function Dashboard({ d }: { d: Donnees }) {
         <AttendanceRanking v={v} />
         <WeeklyAnomaliesChart v={v} />
       </div>
+      </>}
+      {(page === "accueil" || page === "passages") &&
       <ChartCard
         titre="Passages récents"
         id="passages"
@@ -401,7 +404,7 @@ function Dashboard({ d }: { d: Donnees }) {
             "Validation",
             "Synchronisation",
           ]}
-          lignes={v.passages.slice(0, 10).map((p) => {
+          lignes={v.passages.slice(0, page === "accueil" ? 10 : 100).map((p) => {
             const e = etudiant.get(p.student_id);
             return [
               e?.full_name ?? "—",
@@ -413,7 +416,8 @@ function Dashboard({ d }: { d: Donnees }) {
             ];
           })}
         />
-      </ChartCard>
+      </ChartCard>}
+      {(page === "accueil" || page === "anomalies") &&
       <ChartCard
         titre="Anomalies récentes"
         id="anomalies"
@@ -422,7 +426,7 @@ function Dashboard({ d }: { d: Donnees }) {
         <DataTable
           titres={["Élève", "Anomalie", "Détection", "Statut", "Résolution"]}
           lignes={v.anomalies
-            .slice(0, 10)
+            .slice(0, page === "accueil" ? 10 : 100)
             .map((a) => [
               etudiant.get(a.student_id)?.full_name ?? "—",
               libelles[a.type] ?? "Anomalie à vérifier",
@@ -431,7 +435,8 @@ function Dashboard({ d }: { d: Donnees }) {
               a.resolved_at ? heure(a.resolved_at) : "—",
             ])}
         />
-      </ChartCard>
+      </ChartCard>}
+      {page === "accueil" &&
       <ChartCard
         titre="Synthèse journalière"
         id="syntheses"
@@ -459,20 +464,20 @@ function Dashboard({ d }: { d: Donnees }) {
         ) : (
           <p>Aucune synthèse enregistrée sur cette période.</p>
         )}
-      </ChartCard>
+      </ChartCard>}
     </>
   );
 }
 
 const sections = [
   ["Vue d’ensemble", "accueil"],
-  ["Gestion des passages", "passages"],
+  ["Passages", "passages"],
   ["Établissement", "classes"],
   ["Contrôles", "controles"],
-  ["Rapports", "rapports"],
+  ["Notifications", "rapports"],
   ["Badges", "badges"],
   ["Anomalies", "anomalies"],
-  ["Synthèses IA", "syntheses"],
+  ["Synthèses", "syntheses"],
 ];
 export default function ResponsableLayout({
   db,
@@ -490,10 +495,10 @@ export default function ResponsableLayout({
     [actif, activer] = useState("accueil"),
     [menu, ouvrir] = useState("");
   function aller(id: string) {
-    requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({ block: "start" }));
     activer(id);
     ouvrir("");
     chercher("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   return (
     <div className="rd" id="accueil">
@@ -606,10 +611,11 @@ export default function ResponsableLayout({
         </div>
         {erreur ? (
           <article role="alert" className="rd-card">
-            Chargement impossible.{" "}
+            <strong>Impossible de charger l’espace responsable.</strong>
+            <p>{erreur}</p>
             <button
               onClick={() => {
-                setErreur(false);
+                setErreur("");
                 reessayer(essai + 1);
               }}
             >
@@ -617,7 +623,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{["classes","badges","controles","rapports","syntheses"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d}/>}</>
+          <>{["classes","badges","controles","rapports","syntheses"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…

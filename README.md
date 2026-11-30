@@ -41,7 +41,7 @@ Toujours démarrer ou redémarrer la pile via `npm run supabase:start`, qui appl
 
 Attention : db reset efface la base locale. Ne jamais utiliser ces fixtures sur une base réelle. Le dernier script crée une clé ECDSA de démonstration dans supabase/functions/.env.local (ignoré par Git) sans l'afficher ni écraser une clé existante.
 
-Copier apps/web/.env.example vers apps/web/.env.local. Remplacer les valeurs par l'URL et la clé **publique** exactes affichées par supabase status ; le port par défaut du fichier de configuration est 54321 mais l'état local fait foi. Ne jamais mettre la clé service_role ou une clé privée dans VITE_*.
+Copier apps/web/.env.example vers apps/web/.env.local. Remplacer les valeurs par l'URL et la clé **publique** exactes affichées par supabase status ; le port du projet Passage dans ce dépôt est 55321 mais l'état local fait foi. Ne jamais mettre la clé service_role ou une clé privée dans VITE_*.
 
 Dans deux terminaux :
 

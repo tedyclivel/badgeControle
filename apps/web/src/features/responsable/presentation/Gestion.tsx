@@ -1,11 +1,13 @@
-import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
+import {useEffect,useRef,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
+import {QRCodeSVG} from 'qrcode.react'
 import type {Donnees} from '../depot'
 import {lireCsv} from '../csv'
 import {messageRepli} from '../messageRepli'
+import {messageErreurGestion} from '../erreurGestion'
 import './gestion.css'
 type Option={id:string;label:string}
-type Activation={student_id:string;activation_token:string;expires_at:string}
+type Activation={student_id:string;activation_token:string;activation_pin:string;expires_at:string}
 async function portrait(file:File){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10_000_000)throw Error('photo');
   const img=await createImageBitmap(file);try{
@@ -19,7 +21,16 @@ function Choix({name,label,options,optional=false}:{name:string;label:string;opt
   return <label>{label}<select name={name} required={!optional} defaultValue=""><option value="">{optional?'Tous / aucun':'Sélectionner'}</option>{options.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
 }
 function Bloc({title,children,submit,busy,action='Enregistrer'}:{title:string;children:ReactNode;submit:(f:FormData)=>Promise<void>;busy:boolean;action?:string}){
-  return <article className="gestion-bloc"><h2>{title}</h2><form onSubmit={(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>{children}<button disabled={busy}>{action}</button></form></article>
+  return <details className="gestion-bloc"><summary><span>{title}</span><span className="gestion-chevron" aria-hidden="true">⌄</span></summary><form onSubmit={(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>{children}<button type="submit" disabled={busy}>{busy?'Traitement…':action}</button></form></details>
+}
+function imprimerActivation(e:MouseEvent<HTMLButtonElement>,nom:string,pin:string,expiration:string){
+  const w=window.open('','_blank');if(!w)return
+  const svg=e.currentTarget.closest('article')?.querySelector('svg')?.cloneNode(true)
+  const h=w.document.createElement('h1');h.textContent='Passage — Activation personnelle'
+  const p=w.document.createElement('p');p.textContent=nom+' · Scanner le QR avec le téléphone, puis saisir le code : '+pin
+  const date=w.document.createElement('p');date.textContent='Valable jusqu’au '+new Date(expiration).toLocaleString('fr-FR')
+  w.document.body.append(h,p);if(svg)w.document.body.append(svg);w.document.body.append(date)
+  w.focus();w.print()
 }
 export function Gestion({db,d,ecole,page,recharger}:{db:SupabaseClient;d:Donnees;ecole:string;page:string;recharger:()=>void}){
   const verrou=useRef(false)
@@ -35,12 +46,12 @@ export function Gestion({db,d,ecole,page,recharger}:{db:SupabaseClient;d:Donnees
   const classes=d.classes.map(c=>({id:c.id,label:c.name})),points=d.points.map(p=>({id:p.id,label:p.label})),badges=d.badges.map(b=>({id:b.id,label:(d.eleves.find(e=>e.id===b.student_id)?.full_name??'Élève')+' · '+({ACTIVE:'Actif',SUSPENDED:'Suspendu',LOST:'Perdu',REVOKED:'Révoqué'}[b.status]??'Indisponible')}))
   useEffect(()=>{let active=true;void Promise.all([db.from('profiles').select('id,full_name').eq('school_id',ecole).eq('role','AGENT').eq('active',true),db.from('responsable_parents').select('parent_id,full_name').eq('school_id',ecole),db.from('outgoing_messages').select('id,student_id,text,status,kind,suppression_reason').eq('school_id',ecole).order('created_at',{ascending:false}).limit(100)]).then(([a,p,m])=>{if(!active)return;if(!a.error)setAgents(a.data.map(x=>({id:x.id,label:x.full_name})));if(!p.error)setParents(p.data.map(x=>({id:x.parent_id,label:x.full_name})));if(!m.error)setMessages(m.data)});return()=>{active=false}},[db,ecole,d])
   const rpc=async(name:string,args:Record<string,unknown>={})=>{const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
-  const run=(fn:(f:FormData)=>Promise<void|string>)=>async(f:FormData)=>{if(verrou.current)return;verrou.current=true;setBusy(true);setError(false);setMessage('');try{const resultat=await fn(f);setMessage(resultat??'Opération effectuée.');if(!resultat)recharger()}catch{setError(true);setMessage('Opération impossible. Vérifiez vos informations et réessayez.')}finally{verrou.current=false;setBusy(false)}}
+  const run=(fn:(f:FormData)=>Promise<void|string>)=>async(f:FormData)=>{if(verrou.current)return;verrou.current=true;setBusy(true);setError(false);setMessage('');try{const resultat=await fn(f);setMessage(resultat??'Opération effectuée.');if(!resultat)recharger()}catch(e){if(e instanceof Error&&e.message==='annule')return;setError(true);setMessage(messageErreurGestion(e))}finally{verrou.current=false;setBusy(false)}}
   const str=(f:FormData,k:string)=>String(f.get(k)??'').trim();
   const field=(name:string,label:string,type='text')=><label>{label}<input name={name} type={type} required /></label>;
   const confirm=()=>{if(!window.confirm('Confirmer cette opération ?'))throw Error('annule')};
   const student=<Choix name="student" label="Élève" options={eleves}/>;
-  return <div className="gestion"><h1>{{classes:'Établissement',badges:'Badges et portraits',controles:'Contrôles',rapports:'Rapports et notifications',syntheses:'Synthèse de classe'}[page]??'Gestion'}</h1>{message&&<p role={error?'alert':'status'}>{message}</p>}
+  return <div className="gestion"><header className="gestion-intro"><h1>{{classes:'Établissement',badges:'Badges et portraits',controles:'Contrôles',rapports:'Notifications',syntheses:'Synthèse de classe'}[page]??'Gestion'}</h1><p>{{classes:'Créez les classes et les élèves, puis invitez les personnes concernées. Ouvrez une action pour afficher son formulaire.',badges:'Préparez les accès des élèves et les portraits pour le contrôle visuel.',controles:'Définissez les points de contrôle, les itinéraires et les exceptions.',rapports:'Suivez les messages en attente et simulez leur envoi.',syntheses:'Choisissez une classe et une journée pour produire sa synthèse.'}[page]}</p></header><div className="gestion-resume">{page==='classes'?<><span><b>{d.classes.length}</b> classes</span><span><b>{eleves.length}</b> élèves actifs</span><span><b>{agents.length}</b> agents actifs</span></>:page==='badges'?<><span><b>{d.badges.filter(b=>b.status==='ACTIVE').length}</b> badges actifs</span><span><b>{d.badges.length}</b> badges enregistrés</span></>:page==='controles'?<><span><b>{d.points.length}</b> points de contrôle</span><span><b>{d.trajets.filter(t=>t.active).length}</b> itinéraires actifs</span></>:page==='rapports'?<span><b>{d.messagesEnAttente}</b> messages en attente</span>:<span><b>{d.classes.length}</b> classes disponibles</span>}</div>{message&&<p className={error?'gestion-feedback erreur':'gestion-feedback'} role={error?'alert':'status'}>{message}</p>}
     {page==='classes'&&<>
       <Bloc title="Créer une classe" busy={busy} submit={run(async f=>{await rpc('creer_classe',{p_nom:str(f,'name')})})}>{field('name','Nom de la classe')}</Bloc>
       <Bloc title="Renommer une classe" busy={busy} submit={run(async f=>{confirm();await rpc('renommer_classe',{p_classe:str(f,'class'),p_nom:str(f,'name')})})}><Choix name="class" label="Classe" options={classes}/><label>Nouveau nom<input name="name" required maxLength={80}/></label></Bloc>
@@ -64,7 +75,7 @@ export function Gestion({db,d,ecole,page,recharger}:{db:SupabaseClient;d:Donnees
     </>}
     {page==='badges'&&<>
       <Bloc title="Préparer des fiches d’activation" busy={busy} action="Créer les fiches" submit={run(async f=>{const ids=f.getAll('students').map(String);if(!ids.length||ids.length>100)throw Error('lot');confirm();setActivations(await rpc('generer_activations_badges',{p_eleves:ids,p_reemission:f.has('reissue')}))})}><label>Élèves (100 maximum)<select name="students" multiple required size={6}>{eleves.map(e=><option key={e.id} value={e.id}>{e.label}</option>)}</select></label><label><input type="checkbox" name="reissue"/> Remplacer les anciens badges</label></Bloc>
-      {activations.map(a=><article key={a.student_id} className="gestion-fiche"><h2>Activation personnelle</h2><p>{eleves.find(e=>e.id===a.student_id)?.label}</p><p>Ouvrez Passage, choisissez Mon badge, puis saisissez ce code avant {new Date(a.expires_at).toLocaleString('fr-FR')}.</p><output>{a.activation_token}</output><button onClick={()=>{const w=window.open('','_blank');if(!w)return;const h=w.document.createElement('h1');h.textContent='Passage — Activation personnelle';w.document.body.append(h);const p=w.document.createElement('p');p.textContent=(eleves.find(e=>e.id===a.student_id)?.label??'Élève')+' — Mon badge / Activation : '+a.activation_token+' — valable jusqu’au '+new Date(a.expires_at).toLocaleString('fr-FR');w.document.body.append(p);w.print()}}>Imprimer cette fiche</button><button onClick={()=>setActivations(x=>x.filter(y=>y.student_id!==a.student_id))}>Masquer</button></article>)}
+      {activations.map(a=><article key={a.student_id} className="gestion-fiche"><h2>Activation personnelle</h2><p>{eleves.find(e=>e.id===a.student_id)?.label}</p><p>Scannez ce QR avec le téléphone de l’élève, puis saisissez le code à 4 chiffres avant {new Date(a.expires_at).toLocaleString('fr-FR')}.</p><div className="gestion-activation-qr"><QRCodeSVG value={`${window.location.origin}/badge/activation#jeton=${a.activation_token}`} size={176}/></div><output className="gestion-pin">{a.activation_pin}</output><button onClick={e=>imprimerActivation(e,eleves.find(x=>x.id===a.student_id)?.label??'Élève',a.activation_pin,a.expires_at)}>Imprimer cette fiche</button><button onClick={()=>setActivations(x=>x.filter(y=>y.student_id!==a.student_id))}>Masquer</button></article>)}
       <Bloc title="État d’un badge" busy={busy} submit={run(async f=>{confirm();await rpc('modifier_etat_badge',{identifiant_badge:str(f,'badge'),nouvel_etat:str(f,'status')})})}><Choix name="badge" label="Badge" options={badges}/><Choix name="status" label="Nouvel état" options={[{id:'ACTIVE',label:'Actif'},{id:'SUSPENDED',label:'Suspendu'},{id:'LOST',label:'Perdu'},{id:'REVOKED',label:'Révoqué'}]}/></Bloc>
       <Bloc title="Révoquer l’accès élève" busy={busy} submit={run(async f=>{confirm();await rpc('revoquer_acces_eleve',{p_eleve:str(f,'student')})})}>{student}</Bloc>
       <Bloc title="Portrait de référence" busy={busy} submit={run(async f=>{const file=f.get('photo');if(!(file instanceof File))throw Error('photo');await rpc('enregistrer_photo_controle',{p_student:str(f,'student'),p_jpeg_base64:await portrait(file)})})}>{student}<label>Photo de référence<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required/></label><p>Photo réservée au contrôle visuel par les agents autorisés.</p></Bloc>
