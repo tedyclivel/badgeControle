@@ -14,8 +14,11 @@ export default defineConfig(({ command, mode, isPreview }) => {
     throw new Error("VITE_SUPABASE_URL doit être une origine HTTP(S) sans identifiants ni chemin.");
   }
   const api = target.origin;
+  // Même politique dans l'artefact compilé, indépendamment du serveur statique.
+  const csp = `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${api}; connect-src 'self' ${api} ${api.replace(/^http/, 'ws')}; worker-src 'self' blob:; font-src 'self'; manifest-src 'self';`;
   return {
   plugins: [
+    {name:'passage-build-csp',apply:'build',transformIndexHtml(){return [{tag:'meta',attrs:{'http-equiv':'Content-Security-Policy',content:csp},injectTo:'head-prepend'}]}},
     react(),
     tailwindcss(),
     VitePWA({
@@ -48,8 +51,10 @@ export default defineConfig(({ command, mode, isPreview }) => {
   ],
   preview: {
     headers: {
-      'Content-Security-Policy': `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${api}; connect-src 'self' ${api} ${api.replace(/^http/, 'ws')}; worker-src 'self' blob:`,
+      'Content-Security-Policy': csp + " frame-ancestors 'none';",
       'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
     },
   },
   server: {

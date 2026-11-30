@@ -6,3 +6,7 @@
 body { margin: 0; }
 input, button { font: inherit; }
 :focus-visible { outline: 3px solid #525252; outline-offset: 3px; }
+
+/* Navigation clavier visible, sans modifier les bordures des interfaces. */
+:where(button,a,input,select,textarea,[tabindex]):focus-visible { outline: 3px solid #171d27; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
