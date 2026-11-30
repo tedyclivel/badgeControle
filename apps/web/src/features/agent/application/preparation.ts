@@ -25,7 +25,7 @@ export function serviceValide(s:ServiceLocal,now=Date.now()){return now-s.offset
 export async function effacerPortraits(s:ServiceLocal){
   const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)
   const db=magasin(s);try{await db.transaction('rw',db.services,db.portraits,async()=>{if(await db.services.get(s.id)){await db.services.delete(s.id);await db.portraits.clear()}})}finally{db.close()}
-  const old=ancienMagasin(s);try{if(await old.exists())await old.delete()}finally{old.close()}
+  const old=ancienMagasin(s);try{if(await Dexie.exists(old.name))await old.delete()}finally{old.close()}
 }
 export async function chargerService(agentId:string,schoolId:string):Promise<Service|null>{
   const last=dernierService();if(!last||last.agentId!==agentId||last.schoolId!==schoolId)return null;
@@ -65,7 +65,7 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
   }
   if(!serviceValide(s))throw Error('expired')
   const store=magasin(s);try{await store.remplacerPreparation(s,p.publicKey as JsonWebKey,p.revocations.map(x=>x.badgeId),photos)}finally{store.close()}
-  const old=ancienMagasin(s);try{if(await old.exists())await old.delete()}finally{old.close()}
+  const old=ancienMagasin(s);try{if(await Dexie.exists(old.name))await old.delete()}finally{old.close()}
   const metadata={id:s.id,agentId:s.agentId,schoolId:s.schoolId,deviceId:s.deviceId,point:s.point,expiresAt:s.expiresAt,preparedAt:s.preparedAt,offset:s.offset,reference:s.reference}
   try{localStorage.setItem(LAST,JSON.stringify(metadata))}catch(error){await effacerPortraits(s);throw error}return s
 }
