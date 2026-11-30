@@ -26,6 +26,15 @@
     "packages/*"
   ],
   "devDependencies": {
-    "supabase": "^3.4.0"
+    "supabase": "^3.4.0",
+    "glob": "14.0.2",
+    "minimatch": "11.0.1"
+  },
+  "overrides": {
+    "glob": "$glob",
+    "minimatch": "$minimatch",
+    "filelist": {
+      "minimatch": "^5.1.9"
+    }
   }
 }
