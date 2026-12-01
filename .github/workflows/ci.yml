@@ -91,13 +91,26 @@ jobs:
       - name: Run database tests
         run: npx supabase test db
 
+      # Installation réseau distincte de la recette : les miroirs APT peuvent être lents.
+      - name: Install Playwright and browser system dependencies
+        timeout-minutes: 45
+        run: |
+          export PASSAGE_PLAYWRIGHT_DIR="$RUNNER_TEMP/passage-playwright"
+          npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1
+          # Garder les trois moteurs et leurs dépendances, même si le miroir ralentit.
+          for attempt in 1 2 3; do
+            if "$PASSAGE_PLAYWRIGHT_DIR/node_modules/.bin/playwright" install --with-deps chromium firefox webkit; then
+              echo "PASSAGE_PLAYWRIGHT_DIR=$PASSAGE_PLAYWRIGHT_DIR" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          exit 1
+
       - name: Start Edge Functions and run HTTP integration
         timeout-minutes: 18
         run: |
           node scripts/preparer-env-local.mjs
-          export PASSAGE_PLAYWRIGHT_DIR="$(mktemp -d)"
-          npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1
-          "$PASSAGE_PLAYWRIGHT_DIR/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
           export PASSAGE_SCREENSHOTS="$RUNNER_TEMP/passage-screenshots"
           npx supabase status -o json > "$RUNNER_TEMP/passage-status.json"
           npx supabase functions serve --env-file supabase/functions/.env.local > "$RUNNER_TEMP/passage-edge.log" 2>&1 &
