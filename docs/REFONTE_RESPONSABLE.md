@@ -25,7 +25,7 @@ refactoré selon les couches cible.
 | Classes | Registre des effectifs et badges actifs, création, renommage |
 | Parents | Registre, enfants/classes associés, invitation et vérification d'autorité légale, retrait de rattachement |
 | Agents | Registre actif/inactif, appareils associés, invitation, désactivation |
-| Badges | Registre, génération d'activations personnelles, impression individuelle et copie de code, modification d'état, révocation d'accès, aperçu avant enregistrement du portrait, suppression |
+| Badges | Registre, sélection par classe/recherche, vérification de sélection, génération d'activations personnelles, impression individuelle/collective et copie de code, modification d'état, révocation d'accès, aperçu avant enregistrement du portrait, suppression |
 | Passages | Recherche, filtres classe/période/point/validation/synchronisation/mode, pagination, panneau avec heures appareil/serveur/retenue et horloge |
 | Points de contrôle | Registre, type, comptage des passages reçus, création |
 | Terminaux | Registre avec agent, autorisation, date d'enregistrement ; enregistrement |
@@ -52,10 +52,11 @@ refactoré selon les couches cible.
   leurs rubriques et formulaires respectifs.
 - Le détail passage n'affiche pas encore le nom du terminal et de l'agent ;
   les identifiants internes ne sont jamais utilisés comme substitut visible.
-- Les formulaires restent des panneaux dépliables, les confirmations sensibles
-  utilisent le dialogue natif. La distribution guidée par classe, l'impression
-  collective et la sélection multiple directement dans le tableau restent à
-  réaliser ; la sélection multiple du formulaire existant est conservée.
+- Les formulaires partagent un panneau modal, avec états de chargement et
+  messages à l'intérieur du formulaire. Les confirmations sensibles utilisent
+  le dialogue natif. La sélection multiple s'effectue dans un composant dédié
+  aux formulaires, avec filtre de classe, recherche et liste de vérification ;
+  elle n'est pas encore intégrée au registre principal des élèves.
 - Les tableaux larges défilent dans leur propre zone sur smartphone. Les
   informations ne sont pas supprimées pour simuler un tableau plus petit.
 

@@ -1,0 +1,9 @@
+import {useState} from 'react'
+import type {Donnees} from '../depot'
+
+export function StudentSelection({data}:{data:Donnees}){
+  const [classId,setClassId]=useState(''),[query,setQuery]=useState(''),[selected,setSelected]=useState<string[]>([])
+  const students=data.eleves.filter(s=>s.active)
+  const visible=students.filter(s=>(!classId||s.class_id===classId)&&(s.full_name+' '+(s.school_reference??'')).toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')))
+  return <fieldset className="rd-student-selection"><legend>Sélectionner les élèves</legend><label>Classe<select value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Toutes les classes</option>{data.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Rechercher un élève<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="rd-selection-actions"><button type="button" onClick={()=>setSelected([...new Set([...selected,...visible.map(s=>s.id)])].slice(0,100))}>Sélectionner les résultats</button><button type="button" disabled={!selected.length} onClick={()=>setSelected([])}>Tout désélectionner</button></div><div className="rd-student-options">{visible.map(s=><label key={s.id}><input type="checkbox" checked={selected.includes(s.id)} disabled={selected.length>=100&&!selected.includes(s.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,s.id]:ids.filter(id=>id!==s.id))}/><span>{s.full_name}<small>{data.classes.find(c=>c.id===s.class_id)?.name}</small></span></label>)}</div><p>{selected.length} élève(s) sélectionné(s) · 100 maximum par lot.</p>{selected.map(id=><input key={id} type="hidden" name="students" value={id}/>)}{selected.length>0&&<details><summary>Vérifier la sélection</summary><ul>{selected.map(id=><li key={id}>{students.find(s=>s.id===id)?.full_name}</li>)}</ul></details>}</fieldset>
+}

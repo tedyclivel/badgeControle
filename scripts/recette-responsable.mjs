@@ -24,6 +24,15 @@ for(const route of ['','eleves','classes','parents','agents','badges','passages'
  await page.goto(new URL('/responsable/'+route,base).href);
  await page.locator('.rd-stats,.gestion,.rd-registry').first().waitFor();
  await page.waitForLoadState('networkidle');
+ const action=page.locator('.rd-form-trigger').first();
+ if(await action.count()){
+  await action.click();
+  await page.getByRole('dialog').waitFor();
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.getByRole('dialog').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,`${route}: formulaire trop large`);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(),0);
+ }
  if(['eleves','passages','anomalies'].includes(route)){
   await page.getByRole('button',{name:'Consulter',exact:true}).first().click();
   await page.getByRole('dialog').waitFor();

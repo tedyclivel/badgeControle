@@ -137,8 +137,8 @@ try{
       console.log('OK XSS : charge réellement affichée comme texte dans la liste des élèves');
       // La réponse 202 est simulée ici uniquement pour tester le comportement UI.
       await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Synthèses IA',exact:true}).click();
-      await page.locator('summary').filter({hasText:'Produire une synthèse'}).click();
-      const form=page.locator('details').filter({has:page.locator('summary').filter({hasText:'Produire une synthèse'})}).locator('form');
+      await page.getByRole('button',{name:'Produire une synthèse',exact:true}).click();
+      const form=page.getByRole('dialog').locator('form');
       await form.locator('select[name=class]').selectOption(cls);
       await form.locator('input[name=day]').fill('2026-11-27');
       let calls=0;
@@ -149,7 +149,7 @@ try{
       });
       try{
         await form.evaluate(f=>{f.requestSubmit();f.requestSubmit()});
-        await page.getByText(/Une synthèse identique est en cours/).waitFor();
+        await page.getByRole('dialog').getByText(/Une synthèse identique est en cours/).waitFor();
         assert.equal(calls,1,'Une double soumission ne doit pas lancer deux appels');
         assert.equal(await page.getByRole('alert').count(),0,'HTTP 202 est un état en cours, pas une erreur');
       }finally{await page.unroute(pattern)}
