@@ -108,7 +108,8 @@ try{
       await page.locator('input[name=nom]').fill('Responsable fictif');
       await page.locator('input[name=ecole]').fill(school);
       await page.getByRole('button',{name:'Continuer',exact:true}).click();
-      await page.getByText(/Confirmez votre adresse e-mail/).waitFor();
+      await page.getByRole('heading',{name:'Confirmez votre adresse e-mail',exact:true}).waitFor();
+      await page.getByRole('status').filter({hasText:'Confirmez votre adresse e-mail, puis revenez ici'}).waitFor();
       // Lien opaque : aucune URL de confirmation ne doit apparaître dans les logs.
       try{
         await page.goto(await lienConfirmation(email,root));
