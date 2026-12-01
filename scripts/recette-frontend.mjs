@@ -160,7 +160,7 @@ try{
         const badge=await studentContext.newPage();await badge.goto(new URL('/badge/activation',base).href);
         await badge.locator('input[name=token]').fill(activations[0].activation_token);
         await badge.locator('input[name=pin]').fill(activations[0].activation_pin);
-        await badge.getByRole('button',{name:'Activer',exact:true}).click();
+        await badge.getByRole('button',{name:'Activer mon badge',exact:true}).click();
         await badge.locator('.badge-qr svg').waitFor();
         await badge.getByRole('button',{name:'Fermer mon accès'}).click();
         await badge.getByRole('heading',{name:'Activer mon badge'}).waitFor();

@@ -28,6 +28,8 @@ try{
   console.log('OK : isolation parent et rôles.');
   const invalid=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',token:'0'.repeat(64),pin:'0000'},allowError:true});
   assert.equal(invalid.status,403,'Le badge élève doit atteindre son contrôle de jeton opaque');
+  const pinOnly=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',pin:'0000'},allowError:true});
+  assert.equal(pinOnly.status,400,'Un PIN sans capacité secrète doit être refusé avant activation');
   console.log('OK : accès élève anonyme invalide refusé par la fonction.');
   if(write){
     assert(process.env.PASSAGE_TEST_WRITE==='1','Confirmer explicitement une base fictive : PASSAGE_TEST_WRITE=1');
