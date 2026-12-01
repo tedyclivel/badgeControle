@@ -12,9 +12,13 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
     validation_status: "ACCEPTED",
     clock_status: "TRUSTED",
     sync_status: "PROCESSED",
+    local_time:"2026-11-27T23:15:00Z",
+    control_mode:'QR',
+    device_id:'terminal',
+    agent_id:'agent',
   };
   const d: Donnees = {
-    ecole: { name: "Test", timezone: "Africa/Douala" },
+    ecole: { name: "Test", timezone: "Africa/Douala",visual_control_required:true,daily_message_limit:3 },
     classes: [],
     messagesEnAttente: 0,
     eleves: ["a", "b"].map((id) => ({
@@ -22,6 +26,7 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
       class_id: id,
       full_name: id,
       active: true,
+      school_reference:null,
     })),
     trajets: [],
     fenetres: [],
@@ -35,6 +40,9 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
   const v = indicateurs(d, "a", 7, new Date("2026-11-28T02:00:00Z"));
   expect(v.inscrits).toBe(1);
   expect(v.presents).toBe(1);
+  expect(v.passagesValidesAujourdhui).toBe(2);
+  expect(v.manquantsAujourdhui).toBe(0);
+  expect(v.jourCourant).toBe('2026-11-28');
   expect(v.passages).toHaveLength(2);
   expect(v.courbe.at(-1)).toEqual({ date: "2026-11-28", valeur: 1 });
 });

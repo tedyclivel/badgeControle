@@ -26,8 +26,10 @@ try{
   const agentAnomalies=await request('/rest/v1/anomalies?select=id&limit=1',{token:agent,allowError:true});
   assert(!agentAnomalies.ok||Array.isArray(agentAnomalies.data)&&agentAnomalies.data.length===0,'Agent autorisé à lire les anomalies');
   console.log('OK : isolation parent et rôles.');
-  const invalid=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',token:'0'.repeat(64)},allowError:true});
+  const invalid=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',token:'0'.repeat(64),pin:'0000'},allowError:true});
   assert.equal(invalid.status,403,'Le badge élève doit atteindre son contrôle de jeton opaque');
+  const pinOnly=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',pin:'0000'},allowError:true});
+  assert.equal(pinOnly.status,400,'Un PIN sans capacité secrète doit être refusé avant activation');
   console.log('OK : accès élève anonyme invalide refusé par la fonction.');
   if(write){
     assert(process.env.PASSAGE_TEST_WRITE==='1','Confirmer explicitement une base fictive : PASSAGE_TEST_WRITE=1');
@@ -59,7 +61,7 @@ try{
     assert.deepEqual((await request('/rest/v1/parent_enfants?select=id&id=eq.'+student,{token:parentB})).data,[]);
     await rpc(owner,'enregistrer_photo_controle',{p_student:student,p_jpeg_base64:testJpeg});
     const activations=await rpc(owner,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
-    const activation=await edge(null,'badge_eleve',{action:'ACTIVER',token:activations[0].activation_token});
+    const activation=await edge(null,'badge_eleve',{action:'ACTIVER',token:activations[0].activation_token,pin:activations[0].activation_pin});
     assert(activation.sessionToken,'Activation élève absente');
     const badge=await edge(null,'badge_eleve',{action:'BADGE',token:activation.sessionToken,quantite:2});
     assert.equal(badge.codes.length,2);assert(badge.codes.every(c=>c.etat==='PREPARE'));
@@ -69,7 +71,7 @@ try{
     const afterClose=await request('/rest/v1/qr_codes?select=id,status&id=in.('+badge.codes.map(c=>c.id).join(',')+')',{token:owner});
     assert.equal(afterClose.data.length,2);assert(afterClose.data.every(c=>c.status==='CANCELLED'));
     const second=await rpc(owner,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
-    const activatedAgain=await edge(null,'badge_eleve',{action:'ACTIVER',token:second[0].activation_token});
+    const activatedAgain=await edge(null,'badge_eleve',{action:'ACTIVER',token:second[0].activation_token,pin:second[0].activation_pin});
     const fresh=await edge(null,'badge_eleve',{action:'BADGE',token:activatedAgain.sessionToken,quantite:2});
     assert(fresh.codes.every(c=>c.etat==='PREPARE'&&!badge.codes.some(old=>old.id===c.id)));
     await edge(null,'badge_eleve',{action:'FERMER',token:activation.sessionToken});

@@ -39,15 +39,14 @@ async function verifier(page,label){
     await page.screenshot({path:resolve(folder,title+'.png'),fullPage:true});
     if(result.overflows||result.colored.length)failures.push(title+': '+JSON.stringify(result));
     console.log(title,result.overflows||result.colored.length?'À corriger':'OK');
-    if(label==='responsable'&&width<=1320){
-      const menu=page.getByRole('button',{name:'Navigation',exact:true});
+    if(label==='responsable'&&width<=700){
+      const menu=page.getByRole('button',{name:'Ouvrir la navigation',exact:true});
       await menu.click();
-      const navigation=page.getByRole('navigation',{name:'Navigation Responsable'});
-      await navigation.getByRole('button',{name:'Vue d’ensemble',exact:true}).waitFor();
+      const navigation=page.getByRole('navigation',{name:'Rubriques Responsable'});
+      await navigation.getByRole('button',{name:'Tableau de bord',exact:true}).waitFor();
       const menuOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
       if(menuOverflow)failures.push(title+': débordement menu ouvert');
-      await menu.click();
-      await navigation.getByRole('button',{name:'Vue d’ensemble',exact:true}).waitFor({state:'hidden'});
+      await page.getByRole('button',{name:'Fermer le menu'}).click();
     }
   }
 }
@@ -109,7 +108,8 @@ try{
       await page.locator('input[name=nom]').fill('Responsable fictif');
       await page.locator('input[name=ecole]').fill(school);
       await page.getByRole('button',{name:'Continuer',exact:true}).click();
-      await page.getByText(/Confirmez votre adresse e-mail/).waitFor();
+      await page.getByRole('heading',{name:'Confirmez votre adresse e-mail',exact:true}).waitFor();
+      await page.getByRole('status').filter({hasText:'Confirmez votre adresse e-mail, puis revenez ici'}).waitFor();
       // Lien opaque : aucune URL de confirmation ne doit apparaître dans les logs.
       try{
         await page.goto(await lienConfirmation(email,root));
@@ -130,15 +130,16 @@ try{
       await page.reload();
       await page.locator('.rd').first().waitFor();
       await page.setViewportSize({width:1440,height:900});
-      await page.getByRole('navigation',{name:'Navigation Responsable'}).getByRole('button',{name:'Établissement',exact:true}).click();
-      const liste=page.locator('article').filter({has:page.getByRole('heading',{name:'Élèves inscrits',exact:true})});
+      await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Élèves',exact:true}).click();
+      const liste=page.locator('.rd-registry').filter({has:page.getByRole('heading',{name:'Registre des élèves',exact:true})});
       await liste.getByText(payload,{exact:false}).waitFor();
       assert.equal(await liste.locator('img[src="x"]').count(),0,'La charge doit rester du texte');
       assert.equal(await page.evaluate(()=>window.__passageXss),undefined,'Aucun script injecté exécuté');
       console.log('OK XSS : charge réellement affichée comme texte dans la liste des élèves');
       // La réponse 202 est simulée ici uniquement pour tester le comportement UI.
-      await page.getByRole('navigation',{name:'Navigation Responsable'}).getByRole('button',{name:'Synthèses IA',exact:true}).click();
-      const form=page.locator('article').filter({has:page.getByRole('heading',{name:'Produire une synthèse',exact:true})}).locator('form');
+      await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Synthèses IA',exact:true}).click();
+      await page.getByRole('button',{name:'Produire une synthèse',exact:true}).click();
+      const form=page.getByRole('dialog').locator('form');
       await form.locator('select[name=class]').selectOption(cls);
       await form.locator('input[name=day]').fill('2026-11-27');
       let calls=0;
@@ -149,7 +150,7 @@ try{
       });
       try{
         await form.evaluate(f=>{f.requestSubmit();f.requestSubmit()});
-        await page.getByText(/Une synthèse identique est en cours/).waitFor();
+        await page.getByRole('dialog').getByText(/Une synthèse identique est en cours/).waitFor();
         assert.equal(calls,1,'Une double soumission ne doit pas lancer deux appels');
         assert.equal(await page.getByRole('alert').count(),0,'HTTP 202 est un état en cours, pas une erreur');
       }finally{await page.unroute(pattern)}
@@ -159,7 +160,8 @@ try{
       try{
         const badge=await studentContext.newPage();await badge.goto(new URL('/badge/activation',base).href);
         await badge.locator('input[name=token]').fill(activations[0].activation_token);
-        await badge.getByRole('button',{name:'Activer',exact:true}).click();
+        await badge.locator('input[name=pin]').fill(activations[0].activation_pin);
+        await badge.getByRole('button',{name:'Activer mon badge',exact:true}).click();
         await badge.locator('.badge-qr svg').waitFor();
         await badge.getByRole('button',{name:'Fermer mon accès'}).click();
         await badge.getByRole('heading',{name:'Activer mon badge'}).waitFor();

@@ -4,7 +4,9 @@ Application React/TypeScript/Vite, PWA unique. Voir le [README principal](../../
 
 ## Démarrage
 
-Depuis la racine : `npm ci`, `npm run dev -w apps/web`. Le proxy Vite local utilise le port Supabase 54321 ; renseigner la clé publique dans `apps/web/.env.local`. Ne jamais mettre de secret serveur dans une variable VITE_.
+Depuis la racine : `npm ci`, `npm run dev -w apps/web`. Le proxy Vite local utilise le port Supabase 55321 ; renseigner la clé publique dans `apps/web/.env.local`. Ne jamais mettre de secret serveur dans une variable VITE_.
+
+Pour ouvrir plusieurs sessions isolées, utilisez `npm run dev:responsable`, `npm run dev:agent`, `npm run dev:parent` et `npm run dev:eleve`. Ces commandes démarrent respectivement les ports 3000 à 3003.
 
 ## Routes
 

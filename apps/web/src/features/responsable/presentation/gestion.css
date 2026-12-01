@@ -1,1 +1,59 @@
 .gestion{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}.gestion>h1,.gestion>[role],.gestion-fiche{grid-column:1/-1}.gestion h1{font-size:1.65rem}.gestion-bloc,.gestion-fiche{padding:20px;background:#fff;border:1px solid #ddd;border-radius:6px;min-width:0}.gestion h2{font-size:1.05rem;margin:0 0 1rem}.gestion form,.gestion label{display:grid;gap:8px}.gestion form{gap:14px}.gestion input:not([type=checkbox]),.gestion select,.gestion button{min-height:44px;max-width:100%;padding:8px;border:1px solid #a3a3a3;border-radius:4px;font:inherit}.gestion button{background:#176046;color:white;border:0;cursor:pointer}.gestion fieldset{min-width:0;border:1px solid #ccc;padding:12px}.gestion-jours{display:flex;flex-wrap:wrap;gap:12px}.gestion-jours label{display:flex;align-items:center}.gestion output{overflow-wrap:anywhere;display:block;padding:12px;background:#f3f3f3;margin-bottom:12px}.gestion li{padding:8px 0;border-bottom:1px solid #ddd}.gestion input[type=checkbox]{width:18px;height:18px}.gestion button:focus-visible,.gestion input:focus-visible{outline:3px solid #555}.rd-links [aria-current]{border-color:#e5e5e5!important}.rd-qr-modal{max-height:90vh;overflow:auto}.rd-qr-image svg{max-width:100%;height:auto}
+.gestion {
+  display: grid;
+  gap: 14px;
+  max-width: 980px;
+  padding-bottom: 48px;
+}
+.gestion-intro { color: white; margin: 0 0 8px; padding: 18px 20px; border-radius: 9px; background: #191e2a; }
+.gestion-intro h1, .rd-section-heading h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
+.gestion-intro p { margin: 7px 0 0; color: #cbd5e1; font-size: 14px; }
+.rd-section-heading { padding: 18px 20px; margin-bottom: 16px; border-radius: 9px; background: white; border: 1px solid #dce3e9; }
+.rd-section-heading p { margin: 7px 0 0; color: #64748b; font-size: 14px; }
+.gestion-resume { display: flex; flex-wrap: wrap; gap: 10px; }
+.gestion-resume span { display: inline-flex; align-items: baseline; gap: 7px; padding: 10px 14px; border-radius: 8px; background: white; color: #475569; border: 1px solid #dce3e9; }
+.gestion-resume b { color: #173d2b; font-size: 20px; }
+.gestion-bloc, .gestion-fiche, .gestion-feedback {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid #dce3e9;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(20, 35, 50, .04);
+}
+.gestion-bloc summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 16px; font-weight: 700; list-style: none; }
+.gestion-bloc summary::-webkit-details-marker { display: none; }
+.gestion-bloc summary:focus-visible, .gestion button:focus-visible, .gestion input:focus-visible, .gestion select:focus-visible { outline: 3px solid #1a9b55; outline-offset: 2px; }
+.gestion-chevron { font-size: 24px; line-height: 1; color: #3b6050; transition: transform .15s; }
+.gestion-bloc[open] .gestion-chevron { transform: rotate(180deg); }
+.gestion-bloc form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 16px; padding-top: 18px; margin-top: 16px; border-top: 1px solid #edf1f4; }
+.gestion-bloc form > label, .gestion-bloc form > div > label, .gestion-bloc fieldset > label { display: grid; gap: 6px; font-weight: 600; color: #334155; }
+.gestion-bloc form > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; grid-column: 1 / -1; }
+.gestion-bloc input:not([type=checkbox]), .gestion-bloc select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 7px; background: white; color: #1e293b; font: inherit; }
+.gestion-bloc select[multiple] { min-height: 155px; }
+.gestion-bloc input[type=checkbox] { width: 18px; height: 18px; accent-color: #16844b; }
+.gestion-bloc label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; }
+.gestion-bloc form > p, .gestion-bloc form > fieldset, .gestion-bloc form > input[type=file], .gestion-bloc form > button[type=button] { grid-column: 1 / -1; }
+.gestion-bloc p { margin: 0; color: #58687a; }
+.gestion-bloc fieldset { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border: 1px solid #dce3e9; border-radius: 8px; }
+.gestion-bloc fieldset legend { font-weight: 700; }
+.gestion-jours { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+.gestion-jours label { display: flex; align-items: center; gap: 4px; }
+.rd .gestion button { width: fit-content; justify-content: center; padding: 10px 16px; border: 1px solid #d1d5db; border-radius: 7px; background: #f8fafc; color: #163326; font-weight: 650; }
+.rd .gestion form > button[type=submit] { grid-column: 1 / -1; border-color: #d1d5db; background: #16844b; color: white; }
+.rd .gestion button:disabled { cursor: wait; opacity: .55; }
+.gestion-feedback { position: sticky; top: 8px; z-index: 1; border-color: #d1d5db; background: #eaf8ed; color: #155b32; font-weight: 600; }
+.gestion-feedback.erreur { border-color: #d1d5db; background: #fff1f1; color: #a42828; }
+.gestion-notice { padding: 14px 16px; border: 1px solid #d1d5db; border-left: 4px solid #176046; border-radius: 8px; background: #f3faf5; color: #244735; }
+.gestion-notice p { margin: 4px 0 0; color: #486052; }
+.gestion-fiche output { display: block; overflow-wrap: anywhere; padding: 10px; background: #f2f6f7; border-radius: 6px; font-weight: 700; }
+.gestion-activation-qr { width: fit-content; margin: 14px 0; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; background: white; line-height: 0; }
+.gestion-fiche .gestion-pin { width: fit-content; min-width: 120px; margin: 10px 0; padding: 8px 16px; font-size: 32px; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+.gestion-fiche h2, .gestion-bloc h2 { margin: 0 0 10px; font-size: 17px; }
+.gestion-bloc > ul { max-height: 300px; overflow: auto; }
+.gestion-fiche button + button { margin-left: 8px; }
+@media (max-width: 650px) {
+  .gestion-bloc, .gestion-fiche { padding: 16px; }
+  .gestion-bloc form, .gestion-bloc form > div, .gestion-bloc fieldset { grid-template-columns: 1fr; }
+  .gestion-bloc form > * { grid-column: 1 / -1; }
+}

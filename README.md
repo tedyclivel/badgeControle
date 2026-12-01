@@ -41,7 +41,7 @@ Toujours démarrer ou redémarrer la pile via `npm run supabase:start`, qui appl
 
 Attention : db reset efface la base locale. Ne jamais utiliser ces fixtures sur une base réelle. Le dernier script crée une clé ECDSA de démonstration dans supabase/functions/.env.local (ignoré par Git) sans l'afficher ni écraser une clé existante.
 
-Copier apps/web/.env.example vers apps/web/.env.local. Remplacer les valeurs par l'URL et la clé **publique** exactes affichées par supabase status ; le port par défaut du fichier de configuration est 54321 mais l'état local fait foi. Ne jamais mettre la clé service_role ou une clé privée dans VITE_*.
+Copier apps/web/.env.example vers apps/web/.env.local. Remplacer les valeurs par l'URL et la clé **publique** exactes affichées par supabase status ; le port du projet Passage dans ce dépôt est 55321 mais l'état local fait foi. Ne jamais mettre la clé service_role ou une clé privée dans VITE_*.
 
 Dans deux terminaux :
 
@@ -49,6 +49,19 @@ Dans deux terminaux :
 npx supabase functions serve --env-file supabase/functions/.env.local
 npm run dev -w apps/web
 ```
+
+### Tester plusieurs rôles à la fois
+
+Chaque instance ci-dessous utilise une origine différente, donc une session de navigateur indépendante. Lancez chacune dans son propre terminal, puis ouvrez les quatre adresses en même temps :
+
+```bash
+npm run dev:responsable # http://127.0.0.1:3000
+npm run dev:agent       # http://127.0.0.1:3001
+npm run dev:parent      # http://127.0.0.1:3002
+npm run dev:eleve       # http://127.0.0.1:3003
+```
+
+Connectez un compte de démonstration différent dans chaque instance. Les instances ne forcent pas un rôle : leurs noms indiquent simplement le scénario de test prévu. Pour tester une récupération de mot de passe, redémarrez la pile Supabase après cette configuration afin que les nouvelles URL de retour soient prises en compte.
 
 Pour la synthèse sans clé, laisser OPENAI_API_KEY absente. Pour un appel réel (facultatif et payant), configurer la clé, OPENAI_MODEL, les deux tarifs réels USD par million de tokens et un budget par école/mois selon [SYNTHESE_IA_BACKEND.md](docs/SYNTHESE_IA_BACKEND.md). Sans prix/budget, le serveur n'appelle pas le modèle. Le parcours HTTP sans clé a été validé en CI ; aucun appel réel OpenAI n'est attesté.
 

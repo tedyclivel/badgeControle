@@ -11,12 +11,14 @@ Deno.serve(async(req)=>{
     let raw:unknown;try{raw=await req.json();}catch{return json({erreur:'Format invalide'},400);}
     if(!raw||typeof raw!=='object'||Array.isArray(raw))return json({erreur:'Format invalide'},400);
     const v=raw as Record<string,unknown>;
-    if(typeof v.token!=='string'||!/^[0-9a-f]{64}$/.test(v.token)||!['ACTIVER','BADGE','FERMER'].includes(String(v.action)))return json({erreur:'Accès indisponible'},403);
+    if(!['ACTIVER','BADGE','FERMER'].includes(String(v.action)))return json({erreur:'Accès indisponible'},403);
     const db=createClient(url,service);
     if(v.action==='ACTIVER'){
-      const {data,error}=await db.rpc('activer_acces_eleve',{p_token:v.token});
-      return error?json({erreur:'Activation non disponible'},403):json(data);
+      if(typeof v.token!=='string'||!/^[a-f0-9]{64}$/.test(v.token)||typeof v.pin!=='string'||!/^[0-9]{4}$/.test(v.pin))return json({erreur:'Code invalide'},400);
+      const {data,error}=await db.rpc('activer_acces_eleve',{p_token:v.token,p_pin:v.pin});
+      return error||!data?json({erreur:'Activation non disponible'},403):json(data);
     }
+    if(typeof v.token!=='string'||!/^[0-9a-f]{64}$/.test(v.token))return json({erreur:'Accès indisponible'},403);
     if(v.action==='FERMER'){
       const {error}=await db.rpc('fermer_acces_eleve',{p_token:v.token});
       return error?json({erreur:'Accès indisponible'},500):json({ferme:true});

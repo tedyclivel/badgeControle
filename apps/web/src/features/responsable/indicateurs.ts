@@ -70,6 +70,13 @@ export function indicateurs(
       horloge.format(new Date(instant)) > limite
     );
   }).map(a=>a.passage_id)).size;
+  const passagesValidesAujourdhui=passages.filter(p=>p.validation_status==='ACCEPTED'&&p.clock_status!=='UNRELIABLE'&&p.effective_time&&jour(p.effective_time)===fin).length;
+  const manquantsAujourdhui=anomalies.filter(a=>a.day===fin&&a.type==='MISSING'&&a.status==='OPEN').length;
+  const retardsAujourdhui=new Set(anomalies.filter(a=>{
+    const instant=instants.get(a.passage_id??''),limite=horaires.get(a.time_window_id??'');
+    return a.day===fin&&a.type==='OUTSIDE_WINDOW'&&instant&&limite&&horloge.format(new Date(instant))>limite;
+  }).map(a=>a.passage_id)).size;
+  const anomaliesOuvertes=anomalies.filter(a=>a.status==='OPEN').length;
   const classement = inscrits
     .flatMap((e) => {
       const trajets = d.trajets.filter(
@@ -115,6 +122,11 @@ export function indicateurs(
     .slice(0, 6);
   return {
     retards,
+    retardsAujourdhui,
+    passagesValidesAujourdhui,
+    manquantsAujourdhui,
+    anomaliesOuvertes,
+    jourCourant:fin,
     classement,
     inscrits: inscrits.length,
     presents: courbe.at(-1)?.valeur ?? 0,

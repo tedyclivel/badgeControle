@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import {useLocation,useNavigate} from 'react-router-dom';
 import { useDashboard } from "./useDashboard";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -36,8 +37,14 @@ import { indicateurs } from "./indicateurs";
 import { messageRepli } from "./messageRepli";
 import { Card, CardTitle } from "../../components/ui/card";
 import { Gestion } from "./presentation/Gestion";
+import { OperationalCalendar } from './presentation/OperationalCalendar';
+import { DashboardRail } from './presentation/DashboardRail';
+import { EventRegistry } from './presentation/EventRegistry';
+import {NavigationResponsable} from './presentation/NavigationResponsable'
+import {rubriques,type PageResponsable} from './presentation/navigationResponsable'
 import "@fontsource-variable/inter";
 import "./responsable.css";
+import './responsable-shell.css';
 
 function ChartCard({
   titre,
@@ -109,7 +116,7 @@ const libelles: Record<string, string> = {
   QR_DUPLICATION: "QR dupliqué",
   UNRELIABLE_CLOCK: "Horloge incertaine",
 };
-const vert = "#2ECC71";
+const vert = "#8c9fd0";
 function Etiquette({ valeur }: { valeur: string }) {
   const classe = ["ACCEPTED", "PROCESSED", "RESOLVED"].includes(valeur)
     ? "ok"
@@ -299,7 +306,7 @@ function WeeklyAnomaliesChart({ v }: { v: ReturnType<typeof indicateurs> }) {
     </ChartCard>
   );
 }
-function Dashboard({ d }: { d: Donnees }) {
+function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string; onPage:(page:PageResponsable)=>void }) {
   const [choix, setChoix] = useState(""),
     [periode, setPeriode] = useState(30);
   const [filtre, setFiltre] = useState({ classe: "", jours: 30 });
@@ -318,7 +325,8 @@ function Dashboard({ d }: { d: Donnees }) {
       timeStyle: "short",
     });
   return (
-    <>
+    <div className={page==='accueil'?'rd-overview-layout':undefined}><div className="rd-overview-main">
+      {page !== "accueil" && <div className="rd-section-heading"><h1>{page === "passages" ? "Passages" : "Anomalies"}</h1><p>Consultez les événements de votre établissement par classe et par période.</p></div>}
       <form
         className="rd-filtres"
         onSubmit={(e) => {
@@ -353,17 +361,19 @@ function Dashboard({ d }: { d: Donnees }) {
           <Filter size={15} /> Filtrer
         </button>
       </form>
-      <div className="rd-stats">
+      {page === "accueil" && <><div className="rd-stats">
         {[
-          { titre: "Élèves inscrits", n: v.inscrits, Icon: GraduationCap },
-          { titre: "Élèves contrôlés aujourd’hui", n: v.presents, Icon: LogIn },
-          { titre: "Passages manquants", n: v.manquants, Icon: UserRoundMinus },
-          { titre: "Retards", n: v.retards, Icon: Clock3 },
-        ].map(({ titre, n, Icon }) => (
+          { titre: "Élèves inscrits actifs", n: v.inscrits, Icon: GraduationCap,periode:'À ce jour' },
+          { titre: "Élèves avec passage fiable", n: v.presents, Icon: LogIn,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Passages validés", n: v.passagesValidesAujourdhui, Icon: Activity,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Passages manquants", n: v.manquantsAujourdhui, Icon: UserRoundMinus,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Entrées tardives", n: v.retardsAujourdhui, Icon: Clock3,periode:`Aujourd’hui · ${v.jourCourant}` },
+          { titre: "Anomalies ouvertes", n: v.anomaliesOuvertes, Icon: Bell,periode:`Sur les ${filtre.jours} derniers jours` },
+        ].map(({ titre, n, Icon,periode }) => (
           <article
             key={titre}
             title={
-              titre === "Retards"
+              titre === "Entrées tardives"
                 ? "Passages après la fin de la fenêtre associée à une anomalie hors fenêtre."
                 : titre
             }
@@ -374,23 +384,19 @@ function Dashboard({ d }: { d: Donnees }) {
             <div>
               <strong>{n}</strong>
               <small>{titre}</small>
+              <span className="rd-stat-period">{periode}</span>
             </div>
           </article>
         ))}
       </div>
-      <div className="rd-first" id="rapports">
-        <AttendanceChart v={v} />
-        <StudentsByClassChart v={v} />
-      </div>
-      <div className="rd-three">
-        <BadgeDistributionChart v={v} />
-        <AttendanceRanking v={v} />
-        <WeeklyAnomaliesChart v={v} />
-      </div>
+      <OperationalCalendar data={d} today={v.jourCourant}/>
+      </>}
+      {(page === "accueil" || page === "passages") &&
       <ChartCard
         titre="Passages récents"
         id="passages"
         className="rd-data-card"
+        action={page==='accueil'?<button onClick={()=>onPage('passages')}>Voir tous les passages</button>:undefined}
       >
         <DataTable
           titres={[
@@ -401,7 +407,7 @@ function Dashboard({ d }: { d: Donnees }) {
             "Validation",
             "Synchronisation",
           ]}
-          lignes={v.passages.slice(0, 10).map((p) => {
+          lignes={v.passages.slice(0, page === "accueil" ? 10 : 100).map((p) => {
             const e = etudiant.get(p.student_id);
             return [
               e?.full_name ?? "—",
@@ -413,7 +419,19 @@ function Dashboard({ d }: { d: Donnees }) {
             ];
           })}
         />
-      </ChartCard>
+      </ChartCard>}
+      {page === "accueil" && <>
+      <div className="rd-first" id="rapports">
+        <AttendanceChart v={v} />
+        <StudentsByClassChart v={v} />
+      </div>
+      <div className="rd-three">
+        <BadgeDistributionChart v={v} />
+        <AttendanceRanking v={v} />
+        <WeeklyAnomaliesChart v={v} />
+      </div>
+      </>}
+      {(page === "accueil" || page === "anomalies") &&
       <ChartCard
         titre="Anomalies récentes"
         id="anomalies"
@@ -422,7 +440,7 @@ function Dashboard({ d }: { d: Donnees }) {
         <DataTable
           titres={["Élève", "Anomalie", "Détection", "Statut", "Résolution"]}
           lignes={v.anomalies
-            .slice(0, 10)
+            .slice(0, page === "accueil" ? 10 : 100)
             .map((a) => [
               etudiant.get(a.student_id)?.full_name ?? "—",
               libelles[a.type] ?? "Anomalie à vérifier",
@@ -431,7 +449,8 @@ function Dashboard({ d }: { d: Donnees }) {
               a.resolved_at ? heure(a.resolved_at) : "—",
             ])}
         />
-      </ChartCard>
+      </ChartCard>}
+      {page === "accueil" &&
       <ChartCard
         titre="Synthèse journalière"
         id="syntheses"
@@ -459,21 +478,11 @@ function Dashboard({ d }: { d: Donnees }) {
         ) : (
           <p>Aucune synthèse enregistrée sur cette période.</p>
         )}
-      </ChartCard>
-    </>
+      </ChartCard>}
+    </div>{page==='accueil'&&<DashboardRail data={d} onPage={onPage}/>}</div>
   );
 }
 
-const sections = [
-  ["Vue d’ensemble", "accueil"],
-  ["Gestion des passages", "passages"],
-  ["Établissement", "classes"],
-  ["Contrôles", "controles"],
-  ["Rapports", "rapports"],
-  ["Badges", "badges"],
-  ["Anomalies", "anomalies"],
-  ["Synthèses IA", "syntheses"],
-];
 export default function ResponsableLayout({
   db,
   ecole,
@@ -486,40 +495,24 @@ export default function ResponsableLayout({
   deconnecter:()=>void;
 }) {
   const { d, erreur, setErreur, reessayer, essai } = useDashboard(db, ecole);
+  const location=useLocation(),navigate=useNavigate();
+  const actif=rubriques.find(r=>r.id===location.pathname.split('/')[2])?.id??'accueil';
   const [recherche, chercher] = useState(""),
-    [actif, activer] = useState("accueil"),
-    [menu, ouvrir] = useState("");
-  function aller(id: string) {
-    requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({ block: "start" }));
-    activer(id);
+    [menu, ouvrir] = useState(""),
+    [navigationReduite,reduireNavigation]=useState(false);
+  function aller(id: PageResponsable) {
+    navigate(id==='accueil'?'/responsable':`/responsable/${id}`);
     ouvrir("");
     chercher("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   return (
-    <div className="rd" id="accueil">
-      <nav aria-label="Navigation Responsable">
-        <div className="rd-logo">
-          <Activity /> Passage
-        </div>
-        <button
-          className="rd-mobile"
-          aria-label="Navigation"
-          aria-expanded={menu === "nav"}
-          onClick={() => ouvrir(menu === "nav" ? "" : "nav")}
-        >
-          <Menu />
-        </button>
-        <div className={"rd-links " + (menu === "nav" ? "ouvert" : "")}>
-          {sections.map(([titre, id]) => (
-            <button
-              key={id}
-              aria-current={actif === id ? "page" : undefined}
-              onClick={() => aller(id)}
-            >
-              {titre}
-            </button>
-          ))}
-        </div>
+    <div className={`rd rd-shell${navigationReduite?' rd-shell-small':''}`} id="accueil">
+      <NavigationResponsable actif={actif} ouverte={menu==='nav'} reduite={navigationReduite} onPage={aller} onOuvrir={()=>ouvrir(menu==='nav'?'':'nav')} onReduire={()=>reduireNavigation(x=>!x)}/>
+      <div className="rd-workspace">
+      <header className="rd-topbar">
+        <button className="rd-mobile" aria-label="Ouvrir la navigation" aria-expanded={menu==='nav'} onClick={()=>ouvrir(menu==='nav'?'':'nav')}><Menu size={20}/></button>
+        <strong className="rd-topbar-title">{rubriques.find(r=>r.id===actif)?.label}</strong>
         <div className="rd-tools">
           <label>
             <Search size={15} />
@@ -561,18 +554,16 @@ export default function ResponsableLayout({
                 <p>{d?.ecole.name}</p>
               </>
             )}
-            {sections
-              .filter(([t]) =>
-                t.toLocaleLowerCase().includes(recherche.toLocaleLowerCase()),
-              )
-              .map(([t, id]) => (
-                <button key={id} onClick={() => aller(id)}>
-                  {t}
+            {rubriques
+              .filter(r=>r.label.toLocaleLowerCase().includes(recherche.toLocaleLowerCase()))
+              .map(r => (
+                <button key={r.id} onClick={() => aller(r.id)}>
+                  {r.label}
                 </button>
               ))}
             {recherche &&
-              !sections.some(([t]) =>
-                t.toLowerCase().includes(recherche.toLowerCase()),
+              !rubriques.some(r =>
+                r.label.toLowerCase().includes(recherche.toLowerCase()),
               ) &&
               "Aucune rubrique trouvée."}
 
@@ -595,21 +586,22 @@ export default function ResponsableLayout({
             </button>
           </div>
         )}
-      </nav>
+      </header>
       <div className="rd-body">
-        <div className="rd-greeting">
+        {actif==='accueil'&&<div className="rd-greeting">
           <img className="rd-avatar rd-avatar-photo rd-avatar-greeting" src="/avatars/responsable.png" alt="" />
           <div>
             <strong>Bonjour, {nom.trim().split(" ")[0]} !</strong>
             <p>Voici un aperçu de l’activité de votre établissement.</p>
           </div>
-        </div>
+        </div>}
         {erreur ? (
           <article role="alert" className="rd-card">
-            Chargement impossible.{" "}
+            <strong>Impossible de charger l’espace responsable.</strong>
+            <p>{erreur}</p>
             <button
               onClick={() => {
-                setErreur(false);
+                setErreur("");
                 reessayer(essai + 1);
               }}
             >
@@ -617,12 +609,13 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{["classes","badges","controles","rapports","syntheses"].includes(actif)?<Gestion key={actif} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d}/>}</>
+          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<Dashboard d={d} page={actif} onPage={aller}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…
           </article>
         )}
+      </div>
       </div>
     </div>
   );
