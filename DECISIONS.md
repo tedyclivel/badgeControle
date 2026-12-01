@@ -77,3 +77,6 @@ Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ;
 - Retenu dans le lot proposé : conserver les événements non acquittés ou associés à une réponse inconnue. Écarté : les rejeter par défaut. Raison : éviter la perte lors d'une coupure ou d'une évolution du protocole.
 - Retenu : vérifier l'ordre des débuts de fenêtres partageant un jour d'application, après les contraintes SQL existantes. Écarté : imposer une alternance entrée/sortie universelle. Raison : les itinéraires peuvent inclure des autobus ou des parcours partiels. Ce contrôle ne prouve pas l'ordre de tous les passages réels.
 - Ces choix de mise en œuvre ont été proposés et codés par ChatGPT dans le cadre du durcissement demandé ; leur revue personnelle par le candidat reste à faire.
+
+
+**Durcissement de la distribution :** conserver les fiches collectives et le PIN à quatre chiffres, mais exiger la capacité secrète aléatoire de la fiche (QR lu dans Passage, ou saisie manuelle). Cinq erreurs de PIN bloquent cette fiche ; aucune activation par PIN seul. Les sessions et fiches antérieures sont révoquées par la migration de correction. Le portrait de référence demeure indispensable à toute acceptation QR ; le cache agent ne contient pas d'annuaire nominatif. Les élèves sans téléphone restent contrôlables manuellement en ligne. Le test S3 physique reste obligatoire.

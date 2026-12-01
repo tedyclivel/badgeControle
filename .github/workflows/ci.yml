@@ -109,7 +109,7 @@ jobs:
           if(!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY)throw Error('Configuration CLI absente');
           let ready=false;
           for(let i=0;i<60;i++){
-            try{const r=await fetch(env.SUPABASE_URL+'/functions/v1/badge_eleve',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({action:'ACTIVER',token:'0'.repeat(64)}),signal:AbortSignal.timeout(5000)});if(r.status===403){ready=true;break}}catch{}
+            try{const r=await fetch(env.SUPABASE_URL+'/functions/v1/badge_eleve',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({action:'ACTIVER',token:'0'.repeat(64),pin:'0000'}),signal:AbortSignal.timeout(5000)});if(r.status===403){ready=true;break}}catch{}
             await new Promise(r=>setTimeout(r,2000));
           }
           if(!ready)throw Error('Edge runtime non prêt ou contrôle élève incorrect');
