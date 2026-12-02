@@ -5,8 +5,9 @@ import {DetailDialog} from './DetailDialog'
 export type RegistryRow={id:string;search:string;cells:ReactNode[];onOpen?:()=>void;detailTitle?:string;detail?:ReactNode}
 export function RegistryTable({title,columns,rows,filters}:{title:string;columns:string[];rows:RegistryRow[];filters?:ReactNode}){
   const searchId=useId()
-  const [selected,setSelected]=useState<RegistryRow|null>(null)
-  function open(row:RegistryRow){if(row.onOpen)row.onOpen();else setSelected(row)}
+  const [selectedId,setSelected]=useState<string|null>(null)
+  const selected=rows.find(r=>r.id===selectedId)
+  function open(row:RegistryRow){if(row.onOpen)row.onOpen();else setSelected(row.id)}
   const [query,setQuery]=useState(''),[page,setPage]=useState(0)
   const filtered=rows.filter(r=>r.search.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')))
   const last=Math.max(0,Math.ceil(filtered.length/20)-1),current=Math.min(page,last)

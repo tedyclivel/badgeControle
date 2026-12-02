@@ -212,14 +212,14 @@ try{
         ['Exceptions','exceptions','Exceptions des 32 derniers jours'],
         ['Notifications','rapports',null],
         ['Synthèses IA','syntheses','Historique des synthèses des 32 derniers jours'],
-        ['Paramètres','parametres','Informations de l’établissement']
+        ['Paramètres','parametres','Établissement']
       ]){
         await page.setViewportSize({width:1440,height:900});
         await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:rubrique,exact:true}).click();
         await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
         else await page.locator('.gestion-intro h2').waitFor();
-        if(!['passages','anomalies'].includes(slug)){
+        if(!['passages','anomalies','parametres'].includes(slug)){
           const actions=page.getByRole('group',{name:'Actions de la rubrique'});
           assert(await actions.getByRole('button').count()>0,slug+' : actions disponibles en haut');
           assert.equal(await page.locator('.rd-form-trigger').count(),0,slug+' : aucun doublon en bas');
@@ -240,6 +240,11 @@ try{
             await dialog.getByRole('button',{name:'Fermer le détail'}).click();
             await dialog.waitFor({state:'hidden'});
           }
+        }
+        if(slug==='parametres'){
+          await page.getByRole('button',{name:'Modifier le plafond',exact:true}).click();
+          const settings=page.getByRole('dialog',{name:'Plafond quotidien des notifications',exact:true});
+          await settings.waitFor();await settings.getByRole('button',{name:'Fermer le détail'}).click();
         }
         if(slug==='passages'){
           await page.getByRole('combobox',{name:'Mode',exact:true}).selectOption('MANUAL');

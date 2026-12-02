@@ -864,3 +864,11 @@
 .rd-shell .rd-related li {padding:10px 0;border-bottom:1px solid var(--rd-border-soft);line-height:1.5}
 .rd-shell .rd-detail-note,.rd-shell .rd-detail-empty {color:var(--ds-muted);font-size:13px;line-height:1.5}
 @media(max-width:560px){.rd-shell .rd-facts {grid-template-columns:1fr}}
+
+.rd-shell .rd-student-summary {display:flex;align-items:center;gap:12px;padding:12px 0}
+.rd-shell .rd-student-summary>div {flex:1;min-width:0;display:grid;gap:4px}
+.rd-shell .rd-student-summary small {color:var(--ds-muted)}
+.rd-shell .rd-related ul {max-height:none;overflow:visible}
+.rd-shell .rd-detail-dialog {height:100dvh;max-height:100dvh}
+.rd-shell .rd-facts dt {margin-top:0}
+.rd-shell .rd-detail-content .rd-detail-link {min-height:32px}
