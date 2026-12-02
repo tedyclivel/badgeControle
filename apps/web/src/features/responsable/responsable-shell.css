@@ -772,19 +772,30 @@
   }
 }
 
-/* Aucun halo de couleur au clic. Le focus clavier reste neutre et visible. */
+/* Une saisie peut être :focus-visible même après un clic. La modalité
+   explicite évite ce contour au pointeur, y compris dans les dialogues. */
 @media (forced-colors:none) {
-  .rd-shell :is(button,a,input,select,textarea,[tabindex]):focus:not(:focus-visible) {
+  .rd-shell {
+    -webkit-tap-highlight-color:transparent;
+  }
+  .rd-shell[data-interaction="pointer"] :is(button,a,input,select,textarea,summary,[tabindex]):is(:focus,:focus-visible,:active),
+  .rd-shell[data-interaction="pointer"] :is(label,fieldset,.rd-registry-search-field,.rd-tools):focus-within {
     outline:none!important;
     box-shadow:none!important;
   }
-  .rd-shell :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+  .rd-shell[data-interaction="keyboard"] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
     outline:2px solid var(--rd-focus-neutral)!important;
     outline-offset:2px;
-    box-shadow:none!important;
   }
   .rd-shell :is(input,select,textarea,.rd-registry-search-field):focus-within {
     border-color:var(--rd-border-control)!important;
     box-shadow:none!important;
   }
+  .rd-shell .rd-registry-search-field input:focus {
+    border:0!important;
+  }
+  .rd-shell :is(button,a,input,select,textarea,summary) {
+    -webkit-tap-highlight-color:transparent;
+  }
+  .rd-shell :is(input[type=checkbox],input[type=radio]) {accent-color:#555555!important}
 }

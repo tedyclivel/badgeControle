@@ -182,6 +182,13 @@ try{
       await page.getByRole('dialog').getByRole('button',{name:'Fermer le détail'}).click();
       await page.getByRole('dialog').waitFor({state:'hidden'});
       const search=registry.getByRole('searchbox');
+      const outlineBefore=await search.evaluate(el=>getComputedStyle(el).borderColor);
+      await search.click();
+      assert.equal(await search.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Pas de contour au clic sur un champ');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el).borderColor),outlineBefore,'Bordure stable au clic');
+      await page.keyboard.press('Tab');
+      assert(await page.evaluate(()=>{const el=document.activeElement;return el?.closest('.rd-shell')&&getComputedStyle(el).outlineStyle!=='none'}),'Focus clavier conservé');
+
       await search.fill('aucun-resultat-'+randomUUID());
       await registry.getByText('Aucun résultat à afficher.',{exact:true}).waitFor();
       await registry.getByRole('button',{name:'Effacer la recherche'}).click();

@@ -29,6 +29,7 @@ export default function ResponsableLayout({
   const [recherche, chercher] = useState(""),
     [menu, ouvrir] = useState(""),
     [navigationReduite,reduireNavigation]=useState(false);
+  const [interaction,setInteraction]=useState<'keyboard'|'pointer'>('keyboard');
   const [classe,setClasse]=useState(""),[jours,setJours]=useState(7);
   function aller(id: PageResponsable, action?: string) {
     const path=id==='accueil'?'/responsable':`/responsable/${id}`;
@@ -38,7 +39,7 @@ export default function ResponsableLayout({
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   return (
-    <div className={`rd rd-shell${actif!=='accueil'?' rd-secondary':''}${navigationReduite?' rd-shell-small':''}`} id="accueil">
+    <div className={`rd rd-shell${actif!=='accueil'?' rd-secondary':''}${navigationReduite?' rd-shell-small':''}`} id="accueil" data-interaction={interaction} onPointerDownCapture={()=>setInteraction('pointer')} onKeyDownCapture={event=>{if(event.key==='Tab')setInteraction('keyboard')}}>
       <NavigationResponsable actif={actif} ouverte={menu==='nav'} reduite={navigationReduite} onPage={aller} onOuvrir={()=>ouvrir(menu==='nav'?'':'nav')} onReduire={()=>reduireNavigation(x=>!x)} school={d?.ecole.name} visualRequired={d?.ecole.visual_control_required}/>
       <div className="rd-workspace">
       <header className="rd-topbar">
