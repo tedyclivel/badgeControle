@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(12);
+select plan(16);
 insert into public.schools(id,name) values ('30000000-0000-4000-8000-000000000001','École test C');
 insert into public.classes(id,school_id,name) values ('30000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000001','Classe étrangère');
 -- Sessions synthétiques uniquement dans cette transaction de test.
@@ -18,6 +18,10 @@ select is(public.creer_eleve('TEST-L1-01','Élève test',(select id from public.
 select throws_ok($q$select public.creer_eleve('TEST-L1-01','Autre nom',(select id from public.classes where name='Classe test L1'))$q$,'22023','Référence scolaire déjà utilisée','Référence en conflit refusée');
 select throws_ok($q$select public.creer_eleve('TEST-L1-02','Élève test','30000000-0000-4000-8000-000000000101')$q$,'42501','Classe non autorisée ou inexistante','Classe d une autre école refusée');
 select is((select count(*) from public.audit_logs where action='STUDENT_CREATED' and resource_id=(select id from public.students where school_reference='TEST-L1-01')),1::bigint,'Création élève auditée une seule fois');
+select lives_ok($q$select public.creer_eleve(null,'Élève sans matricule',(select id from public.classes where name='Classe test L1'))$q$,'Matricule NULL accepté');
+select lives_ok($q$select public.creer_eleve('  ','Élève sans matricule',(select id from public.classes where name='Classe test L1'))$q$,'Matricule vide accepté');
+select is((select count(*) from public.students where full_name='Élève sans matricule' and school_reference is null),2::bigint,'Homonymes sans matricule distincts');
+select throws_ok($q$select public.creer_eleve(null,'X',(select id from public.classes where name='Classe test L1'))$q$,'22023','Informations élève invalides','Nom valide toujours obligatoire');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
 select throws_ok($q$select public.creer_classe('Classe interdite')$q$,'42501','Action réservée au responsable','Agent ne crée pas de classe');

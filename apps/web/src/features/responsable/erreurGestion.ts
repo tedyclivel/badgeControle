@@ -10,7 +10,7 @@ export function messageErreurGestion(erreur: unknown): string {
     if (valeur.code === '23505') return 'Cet élément existe déjà. Vérifiez les informations saisies.'
     if (valeur.code === '23503') return 'Un élément associé est indisponible. Actualisez la page avant de réessayer.'
     if (['22023', 'P0001', '42501'].includes(String(valeur.code)) && typeof valeur.message === 'string' && valeur.message.trim() && !/[0-9a-f]{8}-[0-9a-f-]{27}|\b(select|constraint|relation|schema|permission denied)\b/i.test(valeur.message))
-      return `Opération impossible : ${valeur.message}`
+      return `Opération impossible : ${valeur.message.replace('Référence scolaire déjà utilisée','Matricule déjà utilisé')}`
   }
   return 'Opération impossible. Vérifiez les données saisies et réessayez.'
 }

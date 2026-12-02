@@ -701,9 +701,9 @@
    couvre également les anciens composants de gestion et leurs dialogues.
    Les champs restent identifiables ; le focus clavier n'est jamais supprimé. */
 .rd-shell {
-  --rd-border-neutral:#aaaaaa;
-  --rd-border-soft:#b8b8b8;
-  --rd-border-grid:#a3a3a3;
+  --rd-border-neutral:#cccccc;
+  --rd-border-soft:#d6d6d6;
+  --rd-border-grid:#cccccc;
   --rd-border-control:#767676;
   --rd-focus-neutral:#343434;
   --edge:var(--rd-border-neutral);

@@ -7,6 +7,8 @@ export function lireCsv(text:string){
     else cell+=c}
   if(quoted)throw Error('CSV incomplet');row.push(cell.trim());if(row.some(Boolean))rows.push(row);
   const header=rows.shift()?.map(x=>x.replace(/^\uFEFF/,'').toLowerCase());
-  if(header?.join(',')!=='reference,nom,classe'||!rows.length||rows.length>100||rows.some(r=>r.length!==3))throw Error('Format attendu : reference, nom, classe (100 lignes maximum)');
-  return rows.map(([reference,nom,classe])=>({reference,nom,classe}))
+  const hasReference=header?.join(',')==='reference,nom,classe'||header?.join(',')==='matricule,nom,classe';
+  const withoutReference=header?.join(',')==='nom,classe';
+  if((!hasReference&&!withoutReference)||!rows.length||rows.length>100||rows.some(r=>r.length!==(hasReference?3:2)))throw Error('Format attendu : matricule, nom, classe ou nom, classe (100 lignes maximum)');
+  return rows.map(r=>hasReference?{reference:r[0],nom:r[1],classe:r[2]}:{reference:'',nom:r[0],classe:r[1]})
 }
