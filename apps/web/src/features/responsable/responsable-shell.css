@@ -572,3 +572,10 @@
   .rd-shell .rd-filter-active {display:none}
   .rd-shell .rd-kpi footer {margin-top:0}
 }
+
+.rd-shell .rd-registry-search {display:grid;gap:4px}
+@media(max-width:700px) {
+  .rd-shell .rd-topbar {height:auto;min-height:58px;flex-wrap:wrap;padding-block:4px}
+  .rd-shell .rd-topbar-title {flex:1 1 110px}
+  .rd-shell .rd-tools {flex-shrink:0}
+}

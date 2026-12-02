@@ -2,12 +2,13 @@
 // Installation de Playwright dans un dossier temporaire, voir docs/TESTING.md.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdir } from 'node:fs/promises';
+import { mkdir,writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 const prefix=process.env.PASSAGE_PLAYWRIGHT_DIR;
 assert(prefix,'Renseigner PASSAGE_PLAYWRIGHT_DIR avec le dossier où Playwright est installé');
-const {chromium,firefox,webkit}=createRequire(resolve(prefix,'package.json'))('playwright');
+const require=createRequire(resolve(prefix,'package.json'));
+const {chromium,firefox,webkit}=require('playwright');
 const moteur=process.env.PASSAGE_BROWSER||'chromium';
 assert(['chromium','firefox','webkit'].includes(moteur),'Navigateur non autorisé');
 const base=new URL(process.env.PASSAGE_WEB_URL||'http://127.0.0.1:3000');
@@ -16,6 +17,25 @@ const folder=resolve(process.env.PASSAGE_SCREENSHOTS||'/tmp/passage-recette');
 await mkdir(folder,{recursive:true});
 const browser=await ({chromium,firefox,webkit}[moteur]).launch({headless:true});
 const failures=[];
+const a11y=process.env.PASSAGE_A11Y==='1'&&moteur==='chromium';
+const axePath=a11y?require.resolve('axe-core/axe.min.js'):null;
+async function newContext(){
+  const ctx=await browser.newContext();
+  if(axePath)await ctx.addInitScript({path:axePath});
+  return ctx;
+}
+async function auditAccessibility(page,label){
+  if(!a11y)return;
+  await page.evaluate(()=>document.fonts.ready);
+  const result=await page.evaluate(async()=>{
+    if(!window.axe)throw Error('axe-core indisponible');
+    const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},resultTypes:['violations','incomplete']});
+    const compact=items=>items.map(({id,impact,help,helpUrl,nodes})=>({id,impact,help,helpUrl,count:nodes.length,targets:nodes.map(n=>n.target)}));
+    return {violations:compact(r.violations),incomplete:compact(r.incomplete)};
+  });
+  await writeFile(resolve(folder,'a11y-'+label+'.json'),JSON.stringify(result,null,2));
+  console.log('Accessibilité '+label+' : '+result.violations.length+' règle(s) en échec, '+result.incomplete.length+' à vérifier manuellement.');
+}
 async function verifier(page,label){
   const dimensions=[[320,640],[375,812],[768,1024],[1024,768],[1440,900],[640,320],[812,375]];
   if(label==='responsable')dimensions.push([907,650]);
@@ -42,6 +62,7 @@ async function verifier(page,label){
       return {overflows,colored:[...new Set(colored)]};
     });
     const title=label+'-'+width+'x'+height;
+    if(width===1440||width===375)await auditAccessibility(page,title);
     await page.screenshot({path:resolve(folder,title+'.png'),fullPage:true});
     if(result.overflows||result.colored.length)failures.push(title+': '+JSON.stringify(result));
     console.log(title,result.overflows||result.colored.length?'À corriger':'OK');
@@ -57,7 +78,7 @@ async function verifier(page,label){
   }
 }
 try{
-  const publicContext=await browser.newContext();
+  const publicContext=await newContext();
   const p=await publicContext.newPage();
   await p.goto(new URL('/',base).href);await p.getByRole('heading',{name:'Bienvenue sur Passage'}).waitFor();
   await p.keyboard.press('Tab');
@@ -72,7 +93,7 @@ try{
     ['parent-a','parent.a@demo.passage.test','/parent','.family-app'],
     ['parent-b','parent.b@demo.passage.test','/parent','.family-app']
   ]){
-    const context=await browser.newContext();
+    const context=await newContext();
     const page=await context.newPage();
     await page.goto(new URL('/connexion',base).href);
     await page.locator('input[name=email]').fill(email);
@@ -102,8 +123,8 @@ try{
       assert(native.top<=75&&Math.abs(native.top-native.railTop)<=10,'907 px : cartes et actions alignées sous l’en-tête');
       assert(native.statsRight<native.railLeft,'907 px : panneau droit à côté du calendrier, pas en dessous');
       assert(native.cardWidth>=135&&native.cardWidth<=180,'907 px : largeur des cartes proche de la référence');
-      assert(native.cardHeight>=90&&native.cardHeight<=115,'907 px : hauteur des cartes proche de la référence');
-      assert(native.calendarTop<230&&native.registryTop<500,'907 px : calendrier puis registre dans le premier écran');
+      assert(native.cardHeight>=112&&native.cardHeight<=160,'907 px : hauteur adaptée aux textes de 12 px minimum');
+      assert(native.calendarTop<230&&native.registryTop<560,'907 px : calendrier puis registre dans le premier écran');
       console.log('OK responsable : composition à la résolution native 907 × 650.');
       await page.setViewportSize({width:1440,height:900});
       // La référence impose les trois zones visibles dès le premier écran.
@@ -126,6 +147,7 @@ try{
       await page.getByRole('button',{name:'Ajouter un élève',exact:true}).click();
       await page.waitForURL(u=>u.pathname==='/responsable/eleves');
       await page.getByRole('dialog',{name:'Inscrire un élève'}).waitFor();
+      await auditAccessibility(page,'responsable-formulaire-eleve');
       await page.screenshot({path:resolve(folder,'responsable-formulaire-eleve-1440x900.png')});
       await page.getByRole('button',{name:'Fermer le détail'}).click();
       await page.getByRole('dialog').waitFor({state:'hidden'});
@@ -155,6 +177,7 @@ try{
           await page.evaluate(()=>document.fonts.ready);
           await page.evaluate(()=>window.scrollTo(0,0));
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),slug+' : pas de débordement horizontal à '+width+' px');
+          await auditAccessibility(page,'responsable-'+slug+'-'+width+'x'+height);
           await page.screenshot({path:resolve(folder,'responsable-'+slug+'-'+width+'x'+height+'.png')});
         }
       }
@@ -176,7 +199,7 @@ try{
     assert.equal(process.env.PASSAGE_TEST_WRITE,'1','Inscription navigateur réservée à une base fictive');
     const {root,login,rpc,request}=await import('./lib/http-local.mjs');
     const {lienConfirmation}=await import('./lib/mailpit-local.mjs');
-    const ctx=await browser.newContext();const page=await ctx.newPage();
+    const ctx=await newContext();const page=await ctx.newPage();
     const email='navigateur-'+randomUUID()+'@example.com',password='Passage!'+randomUUID(),school='École navigateur '+randomUUID().slice(0,8);
     let token;
     try{
@@ -241,13 +264,14 @@ try{
       }finally{await page.unroute(pattern)}
       console.log('OK interface : synthèse en cours et double soumission (réponse 202 simulée)');
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
-      const studentContext=await browser.newContext();
+      const studentContext=await newContext();
       try{
         const badge=await studentContext.newPage();await badge.goto(new URL('/badge/activation',base).href);
         await badge.locator('input[name=token]').fill(activations[0].activation_token);
         await badge.locator('input[name=pin]').fill(activations[0].activation_pin);
         await badge.getByRole('button',{name:'Activer mon badge',exact:true}).click();
         await badge.locator('.badge-qr svg').waitFor();
+        await auditAccessibility(badge,'eleve-badge-actif');
         await badge.getByRole('button',{name:'Fermer mon accès'}).click();
         await badge.getByRole('heading',{name:'Activer mon badge'}).waitFor();
       }catch{throw Error('Activation, affichage du QR ou fermeture élève dans le navigateur impossible')}

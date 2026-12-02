@@ -96,7 +96,7 @@ jobs:
         timeout-minutes: 45
         run: |
           export PASSAGE_PLAYWRIGHT_DIR="$RUNNER_TEMP/passage-playwright"
-          npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1
+          npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1 axe-core@4.10.3
           # Garder les trois moteurs et leurs dépendances, même si le miroir ralentit.
           for attempt in 1 2 3; do
             if "$PASSAGE_PLAYWRIGHT_DIR/node_modules/.bin/playwright" install --with-deps chromium firefox webkit; then
@@ -135,7 +135,7 @@ jobs:
               await new Promise(r=>setTimeout(r,1000));
             }
             if(!webReady)throw Error('Vite ou proxy Supabase indisponible');
-            const browser=spawnSync(process.execPath,['scripts/recette-frontend.mjs','--auth'],{env:webEnv,stdio:'inherit'});
+            const browser=spawnSync(process.execPath,['scripts/recette-frontend.mjs','--auth'],{env:{...webEnv,PASSAGE_A11Y:'1'},stdio:'inherit'});
             if(browser.status!==0)throw Error('Recette Chromium en échec');
             for(const moteur of ['firefox','webkit']){
               const result=spawnSync(process.execPath,['scripts/recette-frontend.mjs'],{env:{...webEnv,PASSAGE_BROWSER:moteur,PASSAGE_SCREENSHOTS:env.PASSAGE_SCREENSHOTS+'/'+moteur},stdio:'inherit'});

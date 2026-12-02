@@ -1,0 +1,65 @@
+# Design System Passage
+
+Objectif : une direction artistique Schooling cohérente et des parcours accessibles,
+adaptés au responsable, à l'agent, au parent et à l'élève. Cette politique de
+conception n'est pas une déclaration de conformité WCAG.
+
+## Fondations implémentées
+
+Source unique : `apps/web/src/design-system/tokens.css`.
+Inter Variable est chargée localement, sans dépendance à un service de polices.
+Les quatre espaces et l'authentification adoptent progressivement ces tokens.
+Les couleurs décoratives rose/jaune/bleu ne portent aucune signification de sécurité.
+Les statuts utilisent des textes, icônes et couleurs sémantiques.
+
+| Élément | Cible Passage |
+| --- | --- |
+| Corps et titres | 16 px, titres 20–24 px, chiffres 32 px |
+| Texte dense | 14 px ; annotations/labels secondaires 12 px |
+| Espacement | multiples de 4 px |
+| Cartes et champs | rayons 12 px et 8 px |
+| Cibles interactives | 24 px minimum hors exceptions ; 44 px visés sur mobile |
+| Contraste texte courant | ≥ 4,5:1 |
+| Contraste des contrôles | ≥ 3:1 lorsque requis |
+| Focus | visible au clavier ; ne pas supprimer |
+| Mise en page | 320 px CSS sans débordement global, sauf contenus intrinsèquement bidimensionnels |
+
+Les valeurs de taille et d'espacement propres à Passage ne sont pas des tailles
+typographiques obligatoires WCAG. Voir la [recommandation WCAG 2.2](https://www.w3.org/TR/WCAG22/),
+notamment 1.4.3, 1.4.10, 1.4.11, 2.4.7, 2.4.11 et 2.5.8.
+
+## Règles métier invariantes
+
+- Une validation locale ne constitue pas une validation serveur.
+- Un passage manquant ne prouve pas une absence scolaire.
+- Les droits par rôle restent vérifiés côté serveur.
+- Ne pas ajouter d'opération fictive pour compléter une maquette.
+- Sur mobile : privilégier la lecture et les zones tactiles plutôt que le
+  maintien artificiel de la grille desktop.
+
+## Composants
+
+`StatusBadge.tsx` est une primitive de présentation sans accès aux données.
+La recherche et la pagination utilisent le registre commun du responsable.
+Les composants existants sont migrés progressivement, sans nouveau framework
+UI, sans remplacement des services Supabase. Les CSS historiques ne sont pas
+encore intégralement consolidés ; éviter les nouvelles valeurs hors tokens
+sans justification.
+
+## Contrôles et recette
+
+- Vitest : contrastes des paires de tokens réellement définies.
+- Playwright : navigation, absence de débordement, captures et interactions.
+- Axe-core 4.10.3 : audit Chromium des écrans de démonstration, via
+  `PASSAGE_A11Y=1`, avec résultats JSON dans `PASSAGE_SCREENSHOTS`.
+  Les violations sont **rapportées, pas encore bloquantes** ; une erreur
+  d'exécution de l'audit est bloquante. Après lecture de la première baseline,
+  corriger les violations puis instaurer une règle de non-régression.
+- Les captures sont des preuves de rendu, pas encore des snapshots de référence
+  avec comparaison pixel à pixel. La validation humaine demeure requise.
+- À compléter : audit des quinze rubriques, zoom à 200 %, clavier et lecteur
+  d'écran, contraste sur illustrations, états hors ligne sur appareils réels,
+  Storybook ou catalogue équivalent si utile. Aucune conformité AA déclarée.
+
+Toujours travailler sur une branche dédiée et ne fusionner qu'après revue de la
+CI et des captures. Les données de test restent fictives.
