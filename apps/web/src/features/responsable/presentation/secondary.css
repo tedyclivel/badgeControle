@@ -150,3 +150,6 @@
 .rd-selection-toolbar strong {font-size:13px;margin-right:auto}
 .rd-selection-toolbar button {min-height:40px;padding:8px 12px}
 .rd-registry td:first-child input[type=checkbox],.rd-registry th:first-child input[type=checkbox] {width:18px;height:18px;accent-color:#555}
+
+.rd-class-schedules {grid-column:1/-1;min-width:0}
+.rd-class-schedules .rd-registry {width:100%}

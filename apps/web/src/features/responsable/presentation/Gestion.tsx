@@ -8,6 +8,7 @@ import type {Donnees} from '../depot'
 import {rubriques,type PageResponsable} from './navigationResponsable'
 import {ManagementRegistry} from './ManagementRegistry'
 import {BadgeRegistry} from './BadgeRegistry'
+import {ClassSchedules} from './ClassSchedules'
 import {SettingsPanel} from './SettingsPanel'
 import {Facts,Related,readable,dateTime,studentName,className,pointName,EventStatus} from './RecordDetails'
 import {StudentDetails} from './StudentDetails'
@@ -38,7 +39,8 @@ export function Gestion({db,d,ecole,page,recharger,nom,deconnecter}:{db:Supabase
   const [params,setParams]=useSearchParams()
   const navigate=useNavigate(),location=useLocation()
   const [preselected,setPreselected]=useState<string[]>(()=>{const value=(location.state as {students?:unknown}|null)?.students;return Array.isArray(value)?value.filter((id):id is string=>typeof id==='string'):[]})
-  function actionSelection(ids:string[],action:'classe'|'badges'|'planning'){
+  function actionSelection(ids:string[],action:'classe'|'badges'|'planning',classId?:string){
+    if(action==='planning'&&classId){navigate('/responsable/itineraires?'+new URLSearchParams({'classe-horaires':classId}));return}
     if(!ids.length)return
     if(ids.length>100){setError(true);setMessage('Sélectionnez au maximum 100 élèves par opération. Utilisez les filtres pour préparer plusieurs lots.');return}
     if(action==='classe'){setPreselected(ids);ouvrirAction('Affecter plusieurs élèves');return}
@@ -122,7 +124,7 @@ export function Gestion({db,d,ecole,page,recharger,nom,deconnecter}:{db:Supabase
     {page==='terminaux'&&<>
       <Bloc title="Enregistrer un terminal" busy={busy} submit={run(async f=>{await rpc('enregistrer_terminal',{p_agent:str(f,'agent'),p_label:str(f,'name')})})}><Choix name="agent" label="Agent" options={agents.filter(a=>a.active)}/>{field('name','Nom du terminal')}</Bloc>
     </>}
-    {page==='itineraires'&&<>
+    {page==='itineraires'&&<><ClassSchedules db={db} school={ecole} data={d} onSaved={recharger}/>
       <Bloc title="Configurer un itinéraire" busy={busy} submit={run(async f=>{const ids=f.getAll('students').map(String);if(!ids.length||ids.length>100)throw Error('lot');confirm();await rpc('configurer_itineraires_lot',{p_eleves:ids,p_start:str(f,'start'),p_end:str(f,'end')||null,p_windows:windows})})}><StudentSelection data={d} initial={preselected}/><p>Les mêmes horaires seront appliqués à tous les élèves sélectionnés. Un conflit avec un itinéraire existant annule tout le lot.</p>{field('start','Date de début','date')}<label>Date de fin (facultative)<input name="end" type="date"/></label>{windows.map((w,i)=><fieldset key={i}><legend>Étape {i+1}</legend><label>Point<select required value={w.pointId} onChange={e=>setWindows(x=>x.map((v,j)=>j===i?{...v,pointId:e.target.value}:v))}><option value="">Sélectionner</option>{points.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>{(['start','end'] as const).map(k=><label key={k}>{k==='start'?'Début':'Fin'}<input type="time" required value={w[k]} onChange={e=>setWindows(x=>x.map((v,j)=>j===i?{...v,[k]:e.target.value}:v))}/></label>)}<div className="gestion-jours">{['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((day,j)=><label key={day}><input type="checkbox" checked={w.weekdays.includes(j+1)} onChange={e=>setWindows(x=>x.map((v,k)=>k===i?{...v,weekdays:e.target.checked?[...v.weekdays,j+1]:v.weekdays.filter(n=>n!==j+1)}:v))}/>{day}</label>)}</div>{windows.length>1&&<button type="button" onClick={()=>setWindows(x=>x.filter((_,j)=>j!==i))}>Retirer cette étape</button>}</fieldset>)}<button type="button" disabled={windows.length>=20} onClick={()=>setWindows(x=>[...x,{pointId:'',start:'15:30',end:'16:15',weekdays:[1,2,3,4,5]}])}>Ajouter une étape</button></Bloc>
       <Bloc title="Désactiver un itinéraire" busy={busy} submit={run(async f=>{confirm();await rpc('desactiver_itineraire',{p_id:str(f,'itinerary')})})}><Choix name="itinerary" label="Itinéraire" options={d.trajets.filter(t=>t.active).map(t=>({id:t.id,label:(eleves.find(e=>e.id===t.student_id)?.label??'Élève')+' · '+t.valid_from}))}/></Bloc>
       <Bloc title="Vérifier la chronologie" busy={busy} action="Vérifier" submit={run(async f=>{setChronologie(null);const student=str(f,'student'),day=str(f,'day');setChronologie({student,day,rows:await rpc('verifier_chronologie_eleve',{p_student:student,p_day:day})})})}>{student}{field('day','Date','date')}</Bloc>
