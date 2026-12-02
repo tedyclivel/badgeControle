@@ -695,3 +695,58 @@
   .rd-shell .rd-quick-actions button {min-height:48px}
   .rd-shell .rd-detail-dialog {padding:16px}
 }
+
+/* Schooling : couleur réservée aux surfaces et aux états métier.
+   Les séparateurs et contours restent achromatiques. Cette politique locale
+   couvre également les anciens composants de gestion et leurs dialogues.
+   Les champs restent identifiables ; le focus clavier n'est jamais supprimé. */
+.rd-shell {
+  --rd-border-neutral:#e6e6e6;
+  --rd-border-soft:#eeeeee;
+  --rd-border-control:#767676;
+  --rd-focus-neutral:#343434;
+  --edge:var(--rd-border-neutral);
+}
+@media (forced-colors:none) {
+  .rd-shell,.rd-shell :where(*, *::before, *::after) {
+    border-color:var(--rd-border-neutral) !important;
+  }
+  .rd-shell :is(.rd-sidebar,.rd-card,.gestion-bloc,.gestion-fiche,.rd-registry,
+    .rd-calendar-scroll,.rd-table-scroll,.rd-route-steps li,
+    .rd-schedule-table th,.rd-schedule-table td,
+    .rd-passage-preview th,.rd-passage-preview td,
+    .rd-registry th,.rd-registry td) {
+    border-color:var(--rd-border-soft) !important;
+  }
+  .rd-shell :is(.rd-card,.gestion-bloc,.gestion-fiche) {
+    box-shadow:none;
+    background:#fff;
+  }
+  .rd-shell :is(.rd-kpi,.rd-nav-group button,.rd-sidebar-info,.ds-status,
+    .rd-tag,.rd-slot,.rd-kpi-detail,.rd-event-dot,.rd-person-initial) {
+    border:0 !important;
+    box-shadow:none;
+  }
+  .rd-shell :is(.rd-quick-actions button,.rd-pagination button,.rd-registry td button,
+    .rd-form-trigger,.rd-page-primary,.rd-reset-filters,.rd-detail-tabs button) {
+    border-color:var(--rd-border-neutral) !important;
+    box-shadow:none;
+  }
+  .rd-shell :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
+    select,textarea,.rd-registry-search-field) {
+    border-color:var(--rd-border-control) !important;
+    box-shadow:none;
+  }
+  .rd-shell :is(input[type=checkbox],input[type=radio]) {
+    accent-color:#555555;
+  }
+  .rd-shell :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+    outline:2px solid var(--rd-focus-neutral) !important;
+  }
+  .rd-shell .rd-tools label,
+  .rd-shell .rd-tools label:focus-within {box-shadow:none}
+  .rd-shell .rd-pop {box-shadow:0 8px 24px #00000012}
+  .rd-shell .rd-detail-dialog {border-color:var(--rd-border-neutral) !important}
+  .rd-shell .rd-detail-dialog::backdrop {background:#00000045}
+  .rd-shell .rd-activity-card,.rd-shell .rd-badge-card {border-color:transparent !important}
+}

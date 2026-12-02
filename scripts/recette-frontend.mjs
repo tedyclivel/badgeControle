@@ -37,6 +37,25 @@ async function auditAccessibility(page,label){
   console.log('Accessibilité '+label+' : '+result.violations.length+' règle(s) en échec, '+result.incomplete.length+' à vérifier manuellement.');
   if(result.violations.length)failures.push('Accessibilité '+label+' : '+result.violations.map(v=>v.id+' ('+v.count+')').join(', '));
 }
+// Les contours de l'espace responsable doivent être réellement gris (R=G=B).
+async function auditNeutralBorders(page,label){
+  const colored=await page.evaluate(()=>{
+    const bad=[];
+    for(const el of document.querySelectorAll('.rd-shell, .rd-shell *')){
+      if(!(el instanceof HTMLElement)||!el.getClientRects().length)continue;
+      const style=getComputedStyle(el);
+      for(const side of ['Top','Right','Bottom','Left']){
+        if(parseFloat(style['border'+side+'Width'])<=0||['none','hidden'].includes(style['border'+side+'Style']))continue;
+        const color=style['border'+side+'Color'];
+        const rgb=color.match(/[\\d.]+/g)?.map(Number);
+        if(rgb&&rgb.length>=3&&(rgb[3]??1)>0&&Math.max(...rgb.slice(0,3))!==Math.min(...rgb.slice(0,3)))
+          bad.push(el.tagName+'.'+el.className+':'+side+' '+color);
+      }
+    }
+    return [...new Set(bad)];
+  });
+  if(colored.length)failures.push(label+' : contours colorés '+colored.join(', '));
+}
 async function verifier(page,label){
   const dimensions=[[320,640],[375,812],[768,1024],[1024,768],[1440,900],[640,320],[812,375]];
   if(label==='responsable')dimensions.push([907,650]);
@@ -63,6 +82,7 @@ async function verifier(page,label){
       return {overflows,colored:[...new Set(colored)]};
     });
     const title=label+'-'+width+'x'+height;
+    if(label==='responsable')await auditNeutralBorders(page,title);
     if(width===1440||width===375)await auditAccessibility(page,title);
     await page.screenshot({path:resolve(folder,title+'.png'),fullPage:true});
     if(result.overflows||result.colored.length)failures.push(title+': '+JSON.stringify(result));
@@ -187,15 +207,16 @@ try{
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
         else await page.locator('.gestion-intro h2').waitFor();
         if(slug==='passages'){
-          await page.getByLabel('Mode',{exact:true}).selectOption('MANUAL');
+          await page.getByRole('combobox',{name:'Mode',exact:true}).selectOption('MANUAL');
           await page.getByRole('button',{name:'Réinitialiser',exact:true}).click();
-          assert.equal(await page.getByLabel('Mode',{exact:true}).inputValue(),'','Réinitialisation des filtres');
+          assert.equal(await page.getByRole('combobox',{name:'Mode',exact:true}).inputValue(),'','Réinitialisation des filtres');
         }
         for(const [width,height] of [[1440,900],[375,812]]){
           await page.setViewportSize({width,height});
           await page.evaluate(()=>document.fonts.ready);
           await page.evaluate(()=>window.scrollTo(0,0));
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),slug+' : pas de débordement horizontal à '+width+' px');
+          await auditNeutralBorders(page,'responsable-'+slug+'-'+width+'x'+height);
           await auditAccessibility(page,'responsable-'+slug+'-'+width+'x'+height);
           await page.screenshot({path:resolve(folder,'responsable-'+slug+'-'+width+'x'+height+'.png')});
         }

@@ -4,7 +4,7 @@
 .rd-secondary .gestion {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--ds-space-6)}
 .rd-secondary .gestion-intro,.rd-secondary .rd-section-heading {
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--ds-space-4);
-  padding:var(--ds-space-6);border:1px solid var(--ds-border);border-radius:var(--ds-radius-card);
+  padding:var(--ds-space-6);border:1px solid var(--rd-border-soft);border-radius:var(--ds-radius-card);
   background:var(--ds-surface);margin:0 0 var(--ds-space-4);
 }
 .rd-secondary .rd-section-heading {display:block}
@@ -37,9 +37,9 @@
 .rd-secondary .rd-registry-empty {display:grid;justify-items:center;gap:8px;padding:36px 12px}
 .rd-secondary .rd-registry-empty p {margin:0;font-weight:500;color:var(--ds-text)}
 .rd-secondary .rd-registry-scroll-note {display:none;color:var(--ds-muted);font-size:var(--ds-caption)}
-.rd-secondary .rd-reset-filters {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--ds-control-border);border-radius:var(--ds-radius-control);background:white;color:var(--ds-text)}
+.rd-secondary .rd-reset-filters {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--rd-border-control);border-radius:var(--ds-radius-control);background:white;color:var(--ds-text)}
 .rd-shell.rd-secondary .gestion .rd-form-trigger {min-height:68px;padding:20px;border-radius:var(--ds-radius-card);gap:16px}
-.rd-secondary .rd-action-card:hover {box-shadow:0 3px 12px #17181b0a}
+.rd-secondary .rd-action-card:hover {box-shadow:0 3px 12px #0000000a}
 .rd-secondary .rd-notification-list {list-style:none;padding:0;margin:16px 0;max-height:400px;overflow:auto}
 .rd-secondary .rd-notification-list li {padding:16px 4px}
 .rd-secondary .rd-notification-list li p {margin:8px 0;line-height:1.6}
@@ -58,4 +58,23 @@
   .rd-secondary .rd-registry-scroll-note {display:block;margin:8px 0}
   .rd-secondary .rd-detail-dialog {padding:16px}
   .rd-secondary .rd-registry td button {min-height:44px}
+}
+
+/* Même sobriété que le tableau de bord : pas de cadre pastel ni de halo
+   coloré sur les registres, formulaires, actions ou retours d'opération. */
+@media (forced-colors:none) {
+  .rd-shell.rd-secondary :is(.gestion-intro,.rd-section-heading,.rd-action-card,
+    .rd-registry,.gestion-notice,.gestion-feedback,.rd-form-feedback,
+    .rd-notification-list li,.rd-detail-dialog>header,.rd-form-actions) {
+    border-color:var(--rd-border-soft) !important;
+    box-shadow:none;
+  }
+  .rd-shell.rd-secondary .gestion-resume span {
+    border:0 !important;
+    box-shadow:none;
+  }
+  .rd-shell.rd-secondary .rd-action-card:hover {box-shadow:0 2px 8px #00000008}
+  .rd-shell.rd-secondary .rd-registry-filters {border:0}
+  .rd-shell.rd-secondary .rd-page-primary {border:0 !important}
+  .rd-shell.rd-secondary .rd-reset-filters {border-color:var(--rd-border-control) !important}
 }
