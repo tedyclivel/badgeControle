@@ -177,3 +177,11 @@
 .rd-shell .rd-device-summary {grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 20px}
 .rd-device-summary strong {font-size:22px;margin-right:5px}
 .rd-device-summary button {min-height:40px}
+
+.rd-shell .rd-csv-preview {display:grid;gap:14px;min-width:0}
+.rd-shell .rd-csv-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rd-shell .rd-csv-metrics>div {display:grid;gap:4px;border:1px solid var(--rd-border-soft);padding:12px;border-radius:8px;background:#f6f8fb}
+.rd-shell .rd-csv-metrics strong {font-size:20px;color:#303b49}
+.rd-shell .rd-csv-metrics span {font-size:12px;color:#414751}
+.rd-shell .rd-csv-preview ul {max-height:200px;overflow:auto;margin:0}
+.rd-shell .gestion .rd-csv-confirm {background:#c7e0fc;color:#202633;min-height:44px}

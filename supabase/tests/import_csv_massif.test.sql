@@ -1,0 +1,17 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(5);
+insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000011","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000011"}',true);
+select set_config('test.csv', (select jsonb_agg(jsonb_build_object('reference','MASSIF-'||n,'nom','Élève test '||n,'classe','Classe massive '||((n-1)/50))) from generate_series(1,2000) n)::text,true);
+select is((public.importer_eleves(current_setting('test.csv')::jsonb,true)->>'valides')::integer,2000,'Aperçu de 2 000 élèves');
+select is((select count(*) from public.students where school_reference like 'MASSIF-%'),0::bigint,'Aucune écriture en aperçu');
+select is((public.importer_eleves(current_setting('test.csv')::jsonb,false)->>'applique')::boolean,true,'Import atomique de 2 000 élèves');
+select is((select count(*) from public.students where school_reference like 'MASSIF-%'),2000::bigint,'Tous les élèves sont enregistrés');
+select is((public.importer_eleves(current_setting('test.csv')::jsonb,true)->>'nouveaux')::integer,0,'Réimportation avec matricules sans doublon');
+reset role;
+select * from finish();
+rollback;
