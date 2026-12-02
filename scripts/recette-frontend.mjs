@@ -17,7 +17,9 @@ await mkdir(folder,{recursive:true});
 const browser=await ({chromium,firefox,webkit}[moteur]).launch({headless:true});
 const failures=[];
 async function verifier(page,label){
-  for(const [width,height] of [[320,640],[375,812],[768,1024],[1024,768],[1440,900],[640,320],[812,375]]){
+  const dimensions=[[320,640],[375,812],[768,1024],[1024,768],[1440,900],[640,320],[812,375]];
+  if(label==='responsable')dimensions.push([907,650]);
+  for(const [width,height] of dimensions){
     await page.setViewportSize({width,height});
     await page.evaluate(()=>document.fonts.ready);
     const result=await page.evaluate(()=>{
@@ -73,7 +75,7 @@ try{
     await page.locator('input[name=password]').fill('Passage2026!');
     await page.getByRole('button',{name:'Se connecter',exact:true}).click();
     await page.waitForURL(url=>url.pathname===route);
-    if(label==='responsable')await page.locator(locator).first().waitFor();
+    if(label==='responsable')await page.getByRole('heading',{name:'Passages récents',exact:true}).waitFor();
     if(label==='agent')await page.getByRole('heading',{name:'Contrôle des passages'}).waitFor();
     if(label.startsWith('parent')){
       await page.getByRole('heading',{name:'Mes enfants'}).waitFor();
@@ -81,6 +83,22 @@ try{
     }
     await verifier(page,label);
     if(label==='responsable'){
+      // Vérifier aussi la résolution native de la référence, pas uniquement le bureau large.
+      await page.setViewportSize({width:907,height:650});
+      await page.evaluate(()=>document.fonts.ready);
+      const native=await page.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const stats=rect('.rd-kpis'),rail=rect('.rd-quick-actions'),sidebar=rect('.rd-sidebar'),card=rect('.rd-kpi'),calendar=rect('.rd-calendar'),registry=rect('.rd-passage-preview');
+        return {top:stats.top,railTop:rail.top,statsRight:stats.right,railLeft:rail.left,sidebarWidth:sidebar.width,cardWidth:card.width,cardHeight:card.height,calendarTop:calendar.top,registryTop:registry.top,navTextVisible:getComputedStyle(document.querySelector('.rd-nav-group button span')).display!=='none'};
+      });
+      assert(native.navTextVisible,'907 px : navigation complète, pas une barre d’icônes');
+      assert(native.sidebarWidth>=145&&native.sidebarWidth<=170,'907 px : largeur de navigation proportionnelle');
+      assert(native.top<=75&&Math.abs(native.top-native.railTop)<=10,'907 px : cartes et actions alignées sous l’en-tête');
+      assert(native.statsRight<native.railLeft,'907 px : panneau droit à côté du calendrier, pas en dessous');
+      assert(native.cardWidth>=135&&native.cardWidth<=180,'907 px : largeur des cartes proche de la référence');
+      assert(native.cardHeight>=90&&native.cardHeight<=135,'907 px : hauteur des cartes proche de la référence');
+      assert(native.calendarTop<230&&native.registryTop<500,'907 px : calendrier puis registre dans le premier écran');
+      console.log('OK responsable : composition à la résolution native 907 × 650.');
       await page.setViewportSize({width:1440,height:900});
       // La référence impose les trois zones visibles dès le premier écran.
       await page.getByRole('heading',{name:'Passages récents',exact:true}).waitFor();
