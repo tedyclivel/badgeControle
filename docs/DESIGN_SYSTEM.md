@@ -64,3 +64,14 @@ sans justification.
 
 Toujours travailler sur une branche dédiée et ne fusionner qu'après revue de la
 CI et des captures. Les données de test restent fictives.
+
+## Densité confortable (révision)
+
+La composition à trois zones du tableau de bord est réservée aux écrans de
+1280 px et plus. Entre 701 et 1279 px, le calendrier et le registre disposent
+de toute la largeur de l'espace de travail et les modules secondaires suivent.
+Le défilement vertical est préférable à la compression de la typographie.
+Les cartes visent 24 px de marge intérieure sur bureau, 16 px sur mobile
+(20 px pour les KPI), 24 px entre sections sur bureau et 16 px sur mobile.
+Les tests de géométrie vérifient cette nouvelle organisation plutôt que
+la reproduction stricte de la miniature Schooling à 907 px.

@@ -591,3 +591,107 @@
 @media(max-width:1150px) {
   .rd-shell .rd-preview-scroll-note {display:block}
 }
+
+/* Densité confortable : la lisibilité prime sur la reproduction d'une
+   miniature à 907 px. La colonne droite ne réduit plus la zone métier
+   sous 1280 px ; le défilement vertical est volontaire. */
+.rd-shell {--gap:var(--ds-space-6);line-height:1.55}
+.rd-shell .rd-body {max-width:1800px;padding-bottom:var(--ds-space-12)}
+.rd-shell .rd-card {padding:var(--ds-space-6);border-radius:var(--ds-radius-card)}
+.rd-shell .rd-card h2 {font-size:var(--ds-heading);font-weight:500;line-height:1.35}
+.rd-shell .rd-card-head {gap:var(--ds-space-3);margin-bottom:var(--ds-space-4);flex-wrap:wrap}
+.rd-shell .rd-kpi {min-height:170px;padding:var(--ds-space-6);gap:var(--ds-space-3);border-radius:16px}
+.rd-shell .rd-kpi h2 {font-size:var(--ds-small);font-weight:500}
+.rd-shell .rd-kpi strong {font-size:var(--ds-metric);line-height:1.15}
+.rd-shell .rd-kpi footer {gap:var(--ds-space-2)}
+.rd-shell .rd-kpi-detail {min-height:28px;padding:4px 10px}
+.rd-shell .rd-kpi>div>button {width:32px;height:32px}
+.rd-overview-layout,.rd-overview-main,.rd-kpis,.rd-dashboard-rail {gap:var(--ds-space-6)}
+.rd-dashboard-rail {padding-top:0}
+.rd-shell .rd-activity-card,.rd-shell .rd-badge-card {padding:var(--ds-space-6);border:1px solid var(--edge)}
+.rd-shell .rd-activity-card .rd-card-head,.rd-shell .rd-badge-card .rd-card-head {margin-bottom:var(--ds-space-4)}
+.rd-quick-actions {gap:var(--ds-space-3)}
+.rd-shell .rd-quick-actions button {min-height:52px;padding:12px;gap:8px;font-size:var(--ds-small);line-height:1.4}
+.rd-shell .rd-recent-events {gap:var(--ds-space-4)}
+.rd-shell .rd-recent-events li {gap:var(--ds-space-3);font-size:var(--ds-small)}
+.rd-shell .rd-recent-events .rd-event-text {white-space:normal;overflow-wrap:anywhere}
+.rd-shell .rd-event-dot {width:32px;height:32px}
+.rd-shell .rd-event-dot svg {width:16px;height:16px}
+.rd-shell .rd-rail-link {min-height:40px;padding-top:12px;margin-top:16px}
+.rd-shell .rd-chart-legend {gap:12px;font-size:var(--ds-small)}
+.rd-shell .rd-donut {height:220px;margin:8px auto 16px}
+.rd-shell .rd-calendar-header {gap:12px}
+.rd-shell .rd-calendar-date,.rd-shell .rd-calendar-views {gap:6px}
+.rd-shell .rd-calendar-date input {max-width:150px;min-height:36px;font-size:var(--ds-small)}
+.rd-shell .rd-calendar-date button,.rd-shell .rd-calendar-views button {min-height:36px;padding:6px;font-size:var(--ds-caption)}
+.rd-shell .rd-calendar-scroll {max-height:380px}
+.rd-shell .rd-schedule-week {min-width:660px}
+.rd-shell .rd-schedule-table td {height:44px;padding:5px}
+.rd-shell .rd-schedule-table thead th:first-child,.rd-shell .rd-schedule-table tbody th {width:56px}
+.rd-shell .rd-slot {padding:5px;gap:4px}
+.rd-shell .rd-passage-preview table {min-width:640px}
+.rd-shell .rd-passage-preview td,.rd-shell .rd-registry td {padding:14px 12px;vertical-align:middle}
+.rd-shell .rd-passage-preview th,.rd-shell .rd-registry th {padding:12px;font-size:var(--ds-caption)}
+.rd-shell .rd-person-initial {width:36px;height:36px}
+.rd-person-cell {gap:12px}
+.rd-shell .gestion {gap:var(--ds-space-6)}
+.rd-shell .gestion-intro,.rd-shell .rd-section-heading {margin:0 0 var(--ds-space-4)}
+.rd-shell .gestion-intro h1,.rd-shell .rd-section-heading h1 {font-size:var(--ds-title)}
+.rd-shell .gestion-intro p,.rd-shell .rd-section-heading p {font-size:var(--ds-small);margin-top:8px}
+.rd-shell .gestion-resume {gap:var(--ds-space-4)}
+.rd-shell .gestion-resume span {padding:16px 20px}
+.rd-shell .gestion .rd-form-trigger {min-height:60px;padding:16px 20px;font-size:var(--ds-small)}
+.rd-shell .rd-registry-filters {gap:16px;margin-bottom:24px}
+.rd-shell .rd-registry-filters select,.rd-shell .rd-registry-filters input {min-height:44px}
+.rd-shell .rd-pagination {gap:12px;margin-top:20px}
+.rd-shell .rd-route-list {gap:var(--ds-space-4)}
+.rd-shell .rd-detail-dialog {padding:24px}
+.rd-shell .rd-detail-dialog .rd-management-form {gap:20px}
+.rd-shell .rd-detail-dialog input:not([type=checkbox]):not([type=hidden]),.rd-shell .rd-detail-dialog select {min-height:44px}
+.rd-shell .rd-overview-footer {margin-top:24px;gap:16px}
+@media(min-width:1280px) {
+  .rd-shell .rd-sidebar {flex-basis:clamp(220px,16.1vw,264px);padding:24px 14px}
+  .rd-shell.rd-shell-small .rd-sidebar {flex-basis:72px}
+  .rd-shell .rd-body,.rd-shell .rd-topbar {padding-inline:28px}
+  .rd-shell .rd-topbar {height:96px}
+  .rd-overview-layout {grid-template-columns:minmax(0,1fr) minmax(280px,28%)}
+  .rd-shell .rd-nav-group button {min-height:40px;padding:8px 10px;gap:10px}
+  .rd-shell .rd-sidebar nav {gap:16px}
+  .rd-shell .rd-nav-group {gap:3px}
+  .rd-shell .rd-nav-group p {margin-bottom:6px}
+  .rd-shell .rd-sidebar-info {margin-top:20px}
+}
+@media(min-width:701px) and (max-width:1279px) {
+  .rd-shell .rd-body,.rd-shell .rd-topbar {padding-inline:24px}
+  .rd-shell .rd-topbar {height:80px}
+  .rd-shell .rd-topbar-title {font-size:var(--ds-title)}
+  .rd-overview-layout {grid-template-columns:minmax(0,1fr)}
+  .rd-dashboard-rail {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .rd-quick-actions {grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rd-wide-quick {grid-column:auto}
+  .rd-shell .rd-kpi {padding:20px}
+  .rd-shell .rd-calendar-header h2 {font-size:var(--ds-heading)}
+  .rd-shell .rd-nav-group button {min-height:36px}
+  .rd-shell .rd-sidebar nav {gap:10px}
+  .rd-shell .rd-sidebar-info {display:none}
+}
+@media(min-width:900px) and (max-width:1279px) {
+  .rd-shell .rd-sidebar {flex-basis:190px;padding:20px 10px}
+  .rd-shell.rd-shell-small .rd-sidebar {flex-basis:72px}
+  .rd-shell .rd-sidebar-brand {padding-bottom:20px;font-size:14px}
+  .rd-shell .rd-nav-group button {font-size:var(--ds-small);gap:8px;padding:7px}
+  .rd-shell .rd-nav-group button svg {width:17px;height:17px}
+}
+@media(max-width:700px) {
+  .rd-shell .rd-body {padding-inline:16px}
+  .rd-shell .rd-topbar {padding:8px 16px;min-height:64px}
+  .rd-shell .rd-card,.rd-shell .rd-activity-card,.rd-shell .rd-badge-card {padding:16px}
+  .rd-shell .rd-card h2,.rd-shell .rd-calendar-header h2 {font-size:18px}
+  .rd-shell .rd-kpi {padding:20px;min-height:148px}
+  .rd-overview-layout,.rd-overview-main,.rd-kpis,.rd-dashboard-rail,.rd-shell .gestion {gap:16px}
+  .rd-shell .rd-kpi>div>button {display:grid;width:44px;height:44px}
+  .rd-shell .rd-kpi-detail,.rd-shell .rd-calendar-date button,.rd-shell .rd-calendar-views button {min-height:44px}
+  .rd-shell .rd-calendar-date input {max-width:130px}
+  .rd-shell .rd-quick-actions button {min-height:48px}
+  .rd-shell .rd-detail-dialog {padding:16px}
+}

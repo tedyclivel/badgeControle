@@ -117,16 +117,14 @@ try{
         const stats=rect('.rd-kpis'),rail=rect('.rd-quick-actions'),sidebar=rect('.rd-sidebar'),card=rect('.rd-kpi'),calendar=rect('.rd-calendar'),registry=rect('.rd-passage-preview');
         return {top:stats.top,railTop:rail.top,statsRight:stats.right,railLeft:rail.left,sidebarWidth:sidebar.width,cardWidth:card.width,cardHeight:card.height,calendarTop:calendar.top,registryTop:registry.top,brandTop:rect('.rd-sidebar-brand').top,brandBottom:rect('.rd-sidebar-brand').bottom,activityHeight:rect('.rd-activity-card').height,navTextVisible:getComputedStyle(document.querySelector('.rd-nav-group button span')).display!=='none'};
       });
-      assert(native.navTextVisible,'907 px : navigation complète, pas une barre d’icônes');
-      assert(native.brandTop>=0&&native.brandBottom<=65,'907 px : marque visible en haut de la navigation');
-      assert(native.activityHeight<=250,'907 px : activité récente compacte');
-      assert(native.sidebarWidth>=145&&native.sidebarWidth<=170,'907 px : largeur de navigation proportionnelle');
-      assert(native.top<=75&&Math.abs(native.top-native.railTop)<=10,'907 px : cartes et actions alignées sous l’en-tête');
-      assert(native.statsRight<native.railLeft,'907 px : panneau droit à côté du calendrier, pas en dessous');
-      assert(native.cardWidth>=135&&native.cardWidth<=180,'907 px : largeur des cartes proche de la référence');
-      assert(native.cardHeight>=112&&native.cardHeight<=160,'907 px : hauteur adaptée aux textes de 12 px minimum');
-      assert(native.calendarTop<230&&native.registryTop<560,'907 px : calendrier puis registre dans le premier écran');
-      console.log('OK responsable : composition à la résolution native 907 × 650.');
+      assert(native.navTextVisible,'907 px : navigation avec libellés');
+      assert(native.brandTop>=0&&native.brandBottom<=100,'907 px : marque visible');
+      assert(native.sidebarWidth>=180&&native.sidebarWidth<=205,'907 px : menu lisible');
+      assert(native.railTop>native.registryTop,'907 px : panneau secondaire sous le contenu métier');
+      assert(native.cardWidth>=180,'907 px : cartes suffisamment larges');
+      assert(native.cardHeight>=160,'907 px : cartes avec espace intérieur confortable');
+      assert(native.calendarTop>native.top&&native.registryTop>native.calendarTop,'907 px : ordre des sections métier');
+      console.log('OK responsable : composition aérée à 907 × 650.');
       await page.setViewportSize({width:1440,height:900});
       // La référence impose les trois zones visibles dès le premier écran.
       await page.getByRole('heading',{name:'Passages récents',exact:true}).waitFor();
@@ -139,9 +137,9 @@ try{
       assert(Math.abs(composition.statsTop-composition.railTop)<=10,'Cartes et actions rapides alignées');
       assert(composition.statsRight<composition.railLeft,'Trois colonnes distinctes');
       assert(composition.sidebar>=210&&composition.sidebar<=250,'Proportion de la navigation desktop');
-      assert(composition.cardHeight>=145&&composition.cardHeight<=165,'Hauteur des cartes conforme à la référence transposée');
-      assert(composition.cardWidth>=230&&composition.cardWidth<=290,'Largeur des cartes conforme à la grille de référence');
-      assert(composition.registryTop<700,'Le registre récent doit commencer dans le premier écran');
+      assert(composition.cardHeight>=170&&composition.cardHeight<=230,'Hauteur des cartes conforme à la référence transposée');
+      assert(composition.cardWidth>=220&&composition.cardWidth<=320,'Largeur des cartes conforme à la grille de référence');
+      assert(composition.registryTop<900,'Le registre doit suivre le calendrier sans compression');
       await page.getByRole('button',{name:'Filtres du tableau de bord',exact:true}).click();
       await page.getByLabel('Période des événements').selectOption('14');
       await page.getByRole('button',{name:'Terminer',exact:true}).click();

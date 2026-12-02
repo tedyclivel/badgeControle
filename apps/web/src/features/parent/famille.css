@@ -2,3 +2,12 @@
 .family-timeline .ds-status{flex:0 0 auto;max-width:100%}
 .family-app .family-latest strong{color:var(--ds-action)}
 .family-app .family-top button{min-width:var(--ds-target-touch)}
+
+.family-content {gap:24px}
+.family-children {padding:20px}
+.family-children nav {gap:6px}
+.family-children button {padding:14px 10px}
+.family-latest {padding:24px;gap:8px}
+.family-panel {padding:0 24px 20px}
+.family-timeline li {padding:20px 0}
+@media(max-width:760px){.family-content{gap:16px}.family-children,.family-latest{padding:16px}.family-panel{padding:0 16px 16px}}

@@ -2,3 +2,13 @@
 .control-network {display:inline-flex;align-items:center;gap:var(--ds-space-1);font-size:var(--ds-small)}
 .control-app .control-brand svg{stroke-width:var(--ds-icon-stroke)}
 .control-app .control-location span,.control-app .control-section-head span{font-size:var(--ds-caption)}
+
+/* Confort tactile et séparation des zones opérationnelles. */
+.control-main {margin-block:32px 48px}
+.control-heading {margin-bottom:24px}
+.control-grid {gap:24px}
+.control-side {gap:24px}
+.control-scanner,.control-side section,.control-setup {padding:24px}
+.control-actions,.control-app form {gap:16px}
+.control-app h2 {margin-bottom:16px;font-size:var(--ds-heading)}
+@media(max-width:760px){.control-main{margin-top:20px}.control-scanner,.control-side section,.control-setup{padding:16px}.control-grid,.control-side{gap:16px}}
