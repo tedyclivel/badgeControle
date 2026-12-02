@@ -701,8 +701,9 @@
    couvre également les anciens composants de gestion et leurs dialogues.
    Les champs restent identifiables ; le focus clavier n'est jamais supprimé. */
 .rd-shell {
-  --rd-border-neutral:#e6e6e6;
-  --rd-border-soft:#eeeeee;
+  --rd-border-neutral:#aaaaaa;
+  --rd-border-soft:#b8b8b8;
+  --rd-border-grid:#a3a3a3;
   --rd-border-control:#767676;
   --rd-focus-neutral:#343434;
   --edge:var(--rd-border-neutral);
@@ -748,5 +749,25 @@
   .rd-shell .rd-pop {box-shadow:0 8px 24px #00000012}
   .rd-shell .rd-detail-dialog {border-color:var(--rd-border-neutral) !important}
   .rd-shell .rd-detail-dialog::backdrop {background:#00000045}
-  .rd-shell .rd-activity-card,.rd-shell .rd-badge-card {border-color:transparent !important}
+   .rd-shell .rd-activity-card,.rd-shell .rd-badge-card {border-color:var(--rd-border-soft) !important}
+}
+
+/* Lisibilité sur les écrans très lumineux : contours opaques, grille
+   légèrement plus marquée que les cartes. Ne change ni la disposition
+   du tableau de bord ni les couleurs pastel des indicateurs. */
+@media (forced-colors:none) {
+  .rd-shell :is(.rd-card,.gestion-bloc,.gestion-fiche,.rd-registry,.rd-activity-card,.rd-badge-card) {
+    border-color:var(--rd-border-soft) !important;
+  }
+  .rd-shell :is(.rd-calendar-scroll,.rd-table-scroll,.rd-schedule-table th,.rd-schedule-table td,
+    .rd-passage-preview th,.rd-passage-preview td,.rd-registry th,.rd-registry td) {
+    border-color:var(--rd-border-grid) !important;
+  }
+}
+@media (prefers-contrast:more) and (forced-colors:none) {
+  .rd-shell {
+    --rd-border-neutral:#767676;
+    --rd-border-soft:#888888;
+    --rd-border-grid:#767676;
+  }
 }

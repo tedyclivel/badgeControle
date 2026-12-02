@@ -118,3 +118,14 @@
 .rd-secondary .rd-activation-batch>header p {margin:4px 0;color:var(--ds-muted)}
 .rd-secondary .rd-batch-buttons {display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
 .rd-secondary .rd-activation-batch [hidden] {display:none!important}
+
+/* Les cartes secondaires conservent un contour lisible sans couleur. */
+@media (forced-colors:none) {
+  .rd-shell.rd-secondary :is(.gestion-intro,.rd-section-heading,.rd-registry,.gestion-bloc,.gestion-fiche) {
+    border-color:var(--rd-border-soft) !important;
+  }
+  .rd-shell.rd-secondary :is(.rd-registry .rd-table-scroll,.rd-registry th,.rd-registry td,
+    .rd-record-details div,.rd-notification-list li) {
+    border-color:var(--rd-border-grid) !important;
+  }
+}
