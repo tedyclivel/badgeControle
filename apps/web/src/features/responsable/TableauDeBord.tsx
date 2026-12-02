@@ -61,7 +61,7 @@ export default function ResponsableLayout({
           >
             <Bell size={18} />
           </button>
-          {actif==='accueil'&&<><button aria-label="Filtres du tableau de bord" title="Filtres du tableau de bord" aria-expanded={menu==='filters'} onClick={()=>ouvrir(menu==='filters'?'':'filters')}><SlidersHorizontal size={18}/></button><button aria-label="Actualiser les données" title="Actualiser les données" disabled={refreshing} onClick={()=>reessayer(x=>x+1)}><RefreshCw size={17}/></button></>}
+          {actif==='accueil'&&<><button aria-label="Filtres du tableau de bord" title="Filtres du tableau de bord" aria-expanded={menu==='filters'} onClick={()=>ouvrir(menu==='filters'?'':'filters')}><SlidersHorizontal size={18}/>{(classe||jours!==7)&&<span className="rd-filter-active">{d?.classes.find(c=>c.id===classe)?.name??jours+" j."}</span>}</button><button aria-label="Actualiser les données" title="Actualiser les données" disabled={refreshing} onClick={()=>reessayer(x=>x+1)}><RefreshCw size={17}/></button></>}
           <button
             aria-label="Profil"
             aria-expanded={menu === "profil"}

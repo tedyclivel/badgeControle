@@ -276,3 +276,6 @@
   .rd-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
   .rd-kpi:last-child {grid-column:1/-1}
 }
+
+.rd-filter-active {font-size:11px;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px) {.rd-filter-active {max-width:32px;font-size:10px}}

@@ -82,6 +82,21 @@ try{
     await verifier(page,label);
     if(label==='responsable'){
       await page.setViewportSize({width:1440,height:900});
+      // La référence impose les trois zones visibles dès le premier écran.
+      await page.getByRole('heading',{name:'Passages récents',exact:true}).waitFor();
+      const composition=await page.evaluate(()=>{
+        const r=selector=>document.querySelector(selector).getBoundingClientRect();
+        const stats=r('.rd-kpis'),rail=r('.rd-quick-actions'),registry=r('.rd-passage-preview'),sidebar=r('.rd-sidebar');
+        return {statsTop:stats.top+scrollY,railTop:rail.top+scrollY,registryTop:registry.top+scrollY,sidebar:sidebar.width,statsRight:stats.right,railLeft:rail.left}
+      });
+      assert(composition.statsTop<=105,'Les cartes doivent commencer immédiatement sous l’en-tête');
+      assert(Math.abs(composition.statsTop-composition.railTop)<=4,'Cartes et actions rapides alignées');
+      assert(composition.statsRight<composition.railLeft,'Trois colonnes distinctes');
+      assert(composition.sidebar>=210&&composition.sidebar<=250,'Proportion de la navigation desktop');
+      assert(composition.registryTop<650,'Le registre récent doit commencer dans le premier écran');
+      await page.getByRole('button',{name:'Filtres du tableau de bord',exact:true}).click();
+      await page.getByLabel('Période des événements').selectOption('14');
+      await page.getByRole('button',{name:'Terminer',exact:true}).click();
       await page.getByRole('button',{name:'Ajouter un élève',exact:true}).click();
       await page.waitForURL(u=>u.pathname==='/responsable/eleves');
       await page.getByRole('dialog',{name:'Inscrire un élève'}).waitFor();
