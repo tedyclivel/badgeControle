@@ -13,13 +13,13 @@ export function DashboardRail({data,studentIds,passages,anomalies,jours,openCoun
   const covered=active.filter(s=>equipped.has(s.id)).length
   return <aside className="rd-dashboard-rail">
     <section className="rd-quick-actions" aria-label="Actions rapides">
-      <button className="rd-primary-quick" onClick={()=>onPage('eleves','Inscrire un élève')}>Ajouter un élève <Plus size={16}/></button>
-      <button onClick={()=>onPage('agents','Inviter un agent')}>Inviter un agent <Plus size={16}/></button>
+      <button className="rd-primary-quick" aria-label="Ajouter un élève" onClick={()=>onPage('eleves','Inscrire un élève')}>Nouvel élève <Plus size={16}/></button>
+      <button aria-label="Inviter un agent" onClick={()=>onPage('agents','Inviter un agent')}>Inviter agent <Plus size={16}/></button>
       <button className="rd-wide-quick" onClick={()=>onPage('parents','Inviter un parent')}>Inviter un parent <Plus size={16}/></button>
     </section>
     <section className="rd-card rd-activity-card">
       <div className="rd-card-head"><h2>Activité récente</h2><small>{jours} j.</small></div>
-      <ul className="rd-recent-events">{events.map(e=>{const Icon=e.type==='ACCEPTED'?CheckCircle:e.type==='ANOMALIE'?CircleAlert:e.type==='REJECTED'?ScanLine:Clock;return <li key={e.key}><span className={'rd-event-dot rd-event-'+e.type}><Icon size={15}/></span><div><strong>{e.label}</strong><span>{data.eleves.find(s=>s.id===e.student)?.full_name??'Élève'}</span><time dateTime={e.time} title={new Date(e.time).toLocaleString('fr-FR',{timeZone:data.ecole.timezone,dateStyle:'short',timeStyle:'short'})}>{new Date(e.time).toLocaleTimeString('fr-FR',{timeZone:data.ecole.timezone,hour:'2-digit',minute:'2-digit'})}</time></div></li>})}</ul>
+      <ul className="rd-recent-events">{events.map(e=>{const Icon=e.type==='ACCEPTED'?CheckCircle:e.type==='ANOMALIE'?CircleAlert:e.type==='REJECTED'?ScanLine:Clock;const name=data.eleves.find(s=>s.id===e.student)?.full_name??'Élève';return <li key={e.key}><span className={'rd-event-dot rd-event-'+e.type} aria-hidden="true"><Icon size={15}/></span><div><span className="rd-event-text" title={e.label+' · '+name}><strong>{name}</strong><span> · {e.label}</span></span><time dateTime={e.time} title={new Date(e.time).toLocaleString('fr-FR',{timeZone:data.ecole.timezone,dateStyle:'short',timeStyle:'short'})}>{new Date(e.time).toLocaleTimeString('fr-FR',{timeZone:data.ecole.timezone,hour:'2-digit',minute:'2-digit'})}</time></div></li>})}</ul>
       {!events.length&&<p className="rd-rail-empty">Aucun événement sur la période.</p>}
       <button className="rd-rail-link" onClick={()=>onPage('anomalies')}><span>{openCount} anomalies ouvertes · {jours} j.</span><ArrowRight size={14}/></button>
     </section>
