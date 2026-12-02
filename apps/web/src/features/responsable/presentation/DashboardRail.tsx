@@ -13,8 +13,8 @@ export function DashboardRail({data,studentIds,passages,anomalies,jours,openCoun
   const covered=active.filter(s=>equipped.has(s.id)).length
   return <aside className="rd-dashboard-rail">
     <section className="rd-quick-actions" aria-label="Actions rapides">
-      <button className="rd-primary-quick" aria-label="Ajouter un élève" onClick={()=>onPage('eleves','Inscrire un élève')}>Nouvel élève <Plus size={16}/></button>
-      <button aria-label="Inviter un agent" onClick={()=>onPage('agents','Inviter un agent')}>Inviter agent <Plus size={16}/></button>
+      <button className="rd-primary-quick" aria-label="Ajouter un élève" onClick={()=>onPage('eleves','Inscrire un élève')}>Ajouter un élève <Plus size={16}/></button>
+      <button aria-label="Inviter un agent" onClick={()=>onPage('agents','Inviter un agent')}>Inviter un agent <Plus size={16}/></button>
       <button className="rd-wide-quick" onClick={()=>onPage('parents','Inviter un parent')}>Inviter un parent <Plus size={16}/></button>
     </section>
     <section className="rd-card rd-activity-card">
