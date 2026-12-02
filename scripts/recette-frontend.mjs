@@ -226,6 +226,15 @@ try{
         await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:parentLabel??rubrique,exact:true}).click();
         if(parentLabel)await page.getByRole('navigation',{name:'Sous-rubriques'}).getByRole('button',{name:rubrique,exact:true}).click();
         await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
+        if(['agents','terminaux','itineraires','controles','exceptions','syntheses','rapports'].includes(slug)){
+          const tabs=page.getByRole('navigation',{name:'Sous-rubriques'});
+          assert.equal(await tabs.locator('button[aria-current="page"]').count(),1,'Une seule sous-rubrique active');
+          const contrast=await tabs.getByRole('button').evaluateAll(buttons=>{
+            const luminance=rgb=>{const values=rgb.match(/\d+(?:\.\d+)?/g).slice(0,3).map(x=>{const n=Number(x)/255;return n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4});return 0.2126*values[0]+0.7152*values[1]+0.0722*values[2]};
+            return buttons.map(b=>{const css=getComputedStyle(b),fg=luminance(css.color),bg=luminance(css.backgroundColor);return {label:b.textContent,ratio:(Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05)}})
+          });
+          assert(contrast.every(c=>c.ratio>=4.5),'Sous-rubriques : contraste texte insuffisant '+JSON.stringify(contrast));
+        }
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
         else await page.locator('.gestion-intro h2').waitFor();
         if(!['passages','anomalies','parametres','terminaux'].includes(slug)){

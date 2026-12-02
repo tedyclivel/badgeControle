@@ -143,9 +143,29 @@
 .rd-message-body {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:0}
 @media(max-width:900px){.rd-shell.rd-secondary .rd-settings {grid-template-columns:1fr}}
 
-.rd-context-nav {display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid var(--rd-border-neutral)}
-.rd-context-nav button {background:white;border:1px solid var(--rd-border-neutral);padding:10px 16px;border-radius:8px;min-height:44px;cursor:pointer}
-.rd-context-nav button[aria-current=page] {background:#e9eef5;font-weight:600}
+/* Sous-rubriques : isoler des anciens styles .rd nav (texte blanc, barre fixe). */
+.rd-shell.rd-secondary nav.rd-context-nav {
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;
+  position:static;z-index:auto;height:auto;min-height:0;width:100%;
+  margin:0 0 20px;padding:0 0 12px;background:transparent;color:#303b49;
+  border:0;border-bottom:1px solid var(--rd-border-neutral);
+}
+.rd-shell.rd-secondary nav.rd-context-nav button {
+  display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;
+  background:#fff;color:#303b49;border:1px solid #b8b8b8!important;
+  padding:10px 16px;border-radius:8px;min-height:44px;
+  font:inherit;font-size:13px;font-weight:500;line-height:1.4;
+  white-space:normal;text-align:center;cursor:pointer;box-shadow:none!important;
+}
+.rd-shell.rd-secondary nav.rd-context-nav button:hover {background:#f3f5f8;color:#303b49}
+.rd-shell.rd-secondary nav.rd-context-nav button[aria-current=page] {
+  background:#e9eef5;color:#202633;font-weight:600;
+}
+.rd-shell.rd-secondary nav.rd-context-nav button:active {border-color:#b8b8b8!important;box-shadow:none!important}
+@media(max-width:560px){
+  .rd-shell.rd-secondary nav.rd-context-nav {gap:8px;margin-bottom:16px}
+  .rd-shell.rd-secondary nav.rd-context-nav button {flex:1 1 120px;padding:10px 12px}
+}
 .rd-selection-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0}
 .rd-selection-toolbar strong {font-size:13px;margin-right:auto}
 .rd-selection-toolbar button {min-height:40px;padding:8px 12px}
