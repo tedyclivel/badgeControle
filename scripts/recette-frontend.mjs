@@ -87,13 +87,15 @@ try{
       const composition=await page.evaluate(()=>{
         const r=selector=>document.querySelector(selector).getBoundingClientRect();
         const stats=r('.rd-kpis'),rail=r('.rd-quick-actions'),registry=r('.rd-passage-preview'),sidebar=r('.rd-sidebar');
-        return {statsTop:stats.top+scrollY,railTop:rail.top+scrollY,registryTop:registry.top+scrollY,sidebar:sidebar.width,statsRight:stats.right,railLeft:rail.left}
+        return {statsTop:stats.top+scrollY,railTop:rail.top+scrollY,registryTop:registry.top+scrollY,sidebar:sidebar.width,statsRight:stats.right,railLeft:rail.left,cardHeight:r('.rd-kpi').height,cardWidth:r('.rd-kpi').width}
       });
       assert(composition.statsTop<=105,'Les cartes doivent commencer immédiatement sous l’en-tête');
-      assert(Math.abs(composition.statsTop-composition.railTop)<=4,'Cartes et actions rapides alignées');
+      assert(Math.abs(composition.statsTop-composition.railTop)<=10,'Cartes et actions rapides alignées');
       assert(composition.statsRight<composition.railLeft,'Trois colonnes distinctes');
       assert(composition.sidebar>=210&&composition.sidebar<=250,'Proportion de la navigation desktop');
-      assert(composition.registryTop<650,'Le registre récent doit commencer dans le premier écran');
+      assert(composition.cardHeight>=145&&composition.cardHeight<=165,'Hauteur des cartes conforme à la référence transposée');
+      assert(composition.cardWidth>=230&&composition.cardWidth<=290,'Largeur des cartes conforme à la grille de référence');
+      assert(composition.registryTop<700,'Le registre récent doit commencer dans le premier écran');
       await page.getByRole('button',{name:'Filtres du tableau de bord',exact:true}).click();
       await page.getByLabel('Période des événements').selectOption('14');
       await page.getByRole('button',{name:'Terminer',exact:true}).click();

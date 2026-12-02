@@ -1,10 +1,11 @@
 /* Passage Responsable — grille compacte inspirée de la référence Schooling.
    Les styles de cet espace sont isolés du reste de l'application. */
 .rd-shell {
-  --nav:#fff; --hero:#f4f6fb; --green:#647cb3; --ink:#202124;
-  --muted:#616974; --edge:#e8eaee; --gap:14px; --radius:10px;
-  display:flex; min-height:100dvh; background:#f4f6fb; color:var(--ink);
-  font:13px/1.45 "Inter Variable",Inter,sans-serif;
+  --nav:#fff; --hero:#f5f8ff; --green:#647cb3; --ink:#17181b;
+  --reference-pink:#ffb2e7; --reference-yellow:#ffd168; --reference-blue:#c9dffe;
+  --muted:#5e636c; --edge:#e9eaed; --gap:16px; --radius:12px;
+  display:flex; min-height:100dvh; background:var(--hero); color:var(--ink);
+  font:13px/1.45 "Inter Variable",Inter,sans-serif; font-optical-sizing:auto; font-weight:400; -webkit-font-smoothing:antialiased;
 }
 .rd-shell *, .rd-detail-dialog * {box-sizing:border-box}
 .rd-shell .rd-sidebar {
@@ -12,25 +13,25 @@
   height:100dvh; overflow:auto; background:#fff;
   border-right:1px solid var(--edge); padding:17px 11px; z-index:5; display:flex;flex-direction:column;
 }
-.rd-sidebar-brand {display:flex;align-items:center;gap:8px;padding:0 8px 20px;color:var(--ink);font-size:14px;letter-spacing:-.035em}
+.rd-sidebar-brand {display:flex;align-items:center;gap:8px;padding:0 8px 20px;color:var(--ink);font-size:14px;letter-spacing:-.015em}
 .rd-sidebar-brand>svg {color:#a67baa;flex-shrink:0}
-.rd-sidebar-brand strong {margin-right:auto;font-weight:680}
+.rd-sidebar-brand strong {margin-right:auto;font-weight:650}
 .rd-shell .rd-sidebar-toggle {display:grid;place-items:center;min-width:32px;min-height:34px;border-radius:6px;color:var(--muted)}
 .rd-shell .rd-sidebar nav {height:auto;display:grid;align-items:stretch;gap:10px;background:transparent;border:0;padding:0;color:var(--ink)}
 .rd-nav-group {display:grid;gap:2px}
 .rd-nav-group p {margin:0 8px 3px;color:var(--muted);font-size:10px;font-weight:550}
-.rd-shell .rd-nav-group button {display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:33px;padding:6px 10px;border:0;border-radius:6px;color:#414751;font-size:12px;font-weight:500;text-align:left}
-.rd-nav-group button svg {flex-shrink:0;width:16px;height:16px}
+.rd-shell .rd-nav-group button {display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:33px;padding:6px 10px;border:0;border-radius:6px;color:#414751;font-size:13px;font-weight:400;text-align:left}
+.rd-nav-group button svg {flex-shrink:0;width:17px;height:17px;stroke-width:1.55}
 .rd-shell .rd-nav-group button:hover {background:#f4f6fb}
-.rd-shell .rd-nav-group button[aria-current=page] {background:#c9dffa;color:#243c5e;font-weight:600}
+.rd-shell .rd-nav-group button[aria-current=page] {background:var(--reference-blue);color:#202633;font-weight:500}
 .rd-shell .rd-sidebar-mobile-close {display:none}
 .rd-shell-small .rd-sidebar {flex-basis:62px}
 .rd-shell-small .rd-sidebar-brand {padding:0 0 18px;justify-content:center;flex-wrap:wrap}
 .rd-shell-small .rd-sidebar-brand strong,.rd-shell-small .rd-nav-group p,.rd-shell-small .rd-nav-group button span {display:none}
 .rd-shell-small .rd-nav-group button {justify-content:center;padding:8px}
 .rd-workspace {min-width:0;flex:1}
-.rd-shell .rd-topbar {height:80px;position:relative;z-index:4;display:flex;align-items:center;gap:14px;padding:0 18px;background:transparent}
-.rd-shell .rd-topbar-title {font-size:24px;font-weight:550;letter-spacing:-.035em;line-height:1.2;margin:0}
+.rd-shell .rd-topbar {height:92px;position:relative;z-index:4;display:flex;align-items:center;gap:14px;padding:0 18px;background:transparent}
+.rd-shell .rd-topbar-title {font-size:25px;font-weight:500;letter-spacing:-.025em;line-height:1.2;margin:0}
 .rd-shell .rd-tools {margin-left:auto;gap:7px}
 .rd-shell .rd-tools label {border:0;border-radius:999px;box-shadow:none;background:white;padding:6px 12px;gap:5px}
 .rd-shell .rd-tools input,.rd-shell .rd-tools label:focus-within input {width:190px;background:transparent;font-size:12px;padding:4px}
@@ -43,23 +44,23 @@
 .rd-shell button:disabled {opacity:.5;cursor:not-allowed}
 .rd-shell .rd-card,.rd-shell .gestion-bloc,.rd-shell .gestion-fiche {background:#fff;border:1px solid var(--edge);border-radius:10px;box-shadow:0 2px 9px #20212405;min-width:0}
 .rd-shell .rd-card {padding:14px}
-.rd-shell .rd-card h2 {font-size:14px;font-weight:600;letter-spacing:-.015em;margin:0}
+.rd-shell .rd-card h2 {font-size:15px;font-weight:500;letter-spacing:-.01em;margin:0}
 .rd-shell .rd-card-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px}
 .rd-shell .rd-card-head small,.rd-shell .rd-card-head span {font-size:11px;color:var(--muted)}
 .rd-shell .rd-card-head button {font-size:12px;color:#465974;font-weight:550;white-space:nowrap;padding:6px 0}
 .rd-visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .rd-overview-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,29%);gap:16px;align-items:start}
 .rd-overview-main {display:grid;gap:16px;min-width:0}
-.rd-kpis {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.rd-kpi {min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px 17px;border-radius:13px;min-height:130px;color:#252326}
-.rd-kpi-pink {background:#f8b3df}
-.rd-kpi-yellow {background:#ffd779}
-.rd-kpi-blue {background:#c9dffa}
+.rd-kpis {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.rd-kpi {min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px 18px;border-radius:15px;min-height:148px;color:#252326}
+.rd-kpi-pink {background:var(--reference-pink)}
+.rd-kpi-yellow {background:var(--reference-yellow)}
+.rd-kpi-blue {background:var(--reference-blue)}
 .rd-kpi>div {display:flex;align-items:center;justify-content:space-between;gap:4px}
-.rd-kpi h2 {font-size:13px;font-weight:500;line-height:1.25;margin:0}
-.rd-shell .rd-kpi>div>button {flex-shrink:0;background:#ffffffdd;border:0;border-radius:6px;display:grid;place-items:center;width:26px;height:26px;padding:3px}
-.rd-kpi strong {font-size:clamp(25px,2.4vw,34px);font-weight:550;letter-spacing:-.045em;line-height:1.05;font-variant-numeric:tabular-nums}
-.rd-kpi small {font-size:11px;color:#41434c}
+.rd-kpi h2 {font-size:14px;font-weight:450;line-height:1.25;margin:0}
+.rd-shell .rd-kpi>div>button {flex-shrink:0;background:#ffffffed;border:0;border-radius:7px;display:grid;place-items:center;width:26px;height:26px;padding:3px}
+.rd-kpi strong {font-size:clamp(25px,2.4vw,34px);font-weight:450;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums}
+.rd-kpi small {font-size:12px;color:#33363d}
 .rd-calendar-header {flex-wrap:wrap}
 .rd-calendar-header>div:first-child {min-width:0;display:grid;gap:3px}
 .rd-calendar-date,.rd-calendar-views {display:flex;align-items:center;gap:3px}
@@ -86,27 +87,27 @@
  .rd-slot strong {font-size:10px;font-weight:550}
 .rd-slot span {font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rd-shell .rd-calendar-note,.rd-shell .rd-preview-note {font-size:10px;line-height:1.45;color:var(--muted);margin:8px 0 0}
-.rd-passage-preview .rd-card-head>div {display:grid;gap:2px}
+.rd-passage-preview .rd-card-head>div {display:flex;align-items:center;gap:14px}
 .rd-shell .rd-passage-preview table {font-size:11px}
  .rd-shell .rd-passage-preview th,.rd-shell .rd-passage-preview td {padding:9px 9px;border-bottom:1px solid var(--edge);white-space:nowrap}
-.rd-shell .rd-passage-preview th {background:#f8f9fb;font-size:10px;text-transform:none;letter-spacing:0;font-weight:550;color:#555b65}
-.rd-shell .rd-passage-preview td {font-size:11px}
+.rd-shell .rd-passage-preview th {background:#f7f9fa;font-size:11px;text-transform:none;letter-spacing:0;font-weight:550;color:#555b65}
+.rd-shell .rd-passage-preview td {font-size:12px}
 .rd-person-cell {display:flex;gap:8px;align-items:center}
 .rd-person-initial {display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#eae5f2;color:#534967;font-weight:600;flex-shrink:0}
 .rd-person-cell>div {display:grid;gap:2px}
-.rd-person-cell strong {font-size:11px;font-weight:550}
-.rd-person-cell small {color:var(--muted);font-size:10px}
-.rd-shell .rd-tag {font-size:10px;font-weight:550;padding:3px 7px}
+.rd-person-cell strong {font-size:12px;font-weight:500}
+.rd-person-cell small {color:var(--muted);font-size:11px}
+.rd-shell .rd-tag {font-size:11px;font-weight:450;padding:3px 7px}
  .rd-dashboard-rail {display:grid;gap:15px;min-width:0}
 .rd-quick-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.rd-shell .rd-quick-actions button {display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;min-height:46px;padding:9px 11px;border:1px solid var(--edge);border-radius:7px;background:#fff;font-size:11px;font-weight:550;text-align:left}
+.rd-shell .rd-quick-actions button {display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;min-height:55px;padding:9px 11px;border:1px solid var(--edge);border-radius:9px;background:#fff;font-size:12px;font-weight:450;text-align:left}
 .rd-quick-actions button svg {flex-shrink:0}
-.rd-shell .rd-quick-actions .rd-primary-quick {background:#f8b3df}
+.rd-shell .rd-quick-actions .rd-primary-quick {background:var(--reference-pink)}
 .rd-wide-quick {grid-column:1/-1}
 .rd-recent-events {list-style:none;padding:0;margin:0;display:grid;gap:9px}
 .rd-recent-events li {display:flex;gap:8px;align-items:center;font-size:12px;min-width:0}
 .rd-recent-events li>div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;min-width:0;flex:1}
-.rd-recent-events strong {font-weight:500;grid-column:1/-1;line-height:1.15}
+.rd-recent-events strong {font-weight:450;grid-column:1/-1;line-height:1.15}
 .rd-recent-events li>div>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rd-recent-events time {color:var(--muted);font-size:10px;white-space:nowrap}
  .rd-event-dot {display:grid;place-items:center;width:25px;height:25px;flex-shrink:0;border-radius:50%;background:#eef0f3;color:#536176}
@@ -117,7 +118,7 @@
 .rd-shell .rd-rail-empty {font-size:12px;color:var(--muted);margin:10px 0}
 .rd-donut {position:relative;margin:2px 0 6px}
 .rd-donut-total {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-.rd-donut-total strong {font-size:29px;font-weight:550;letter-spacing:-.04em;line-height:1.05}
+.rd-donut-total strong {font-size:32px;font-weight:450;letter-spacing:-.04em;line-height:1.05}
 .rd-donut-total span {font-size:10px;color:var(--muted)}
 .rd-chart-legend {list-style:none;padding:0;margin:0;display:grid;gap:9px;font-size:12px}
 .rd-chart-legend li {display:grid;grid-template-columns:12px minmax(0,1fr) auto 38px;align-items:center;gap:7px}
@@ -130,7 +131,7 @@
 .rd-shell .gestion {min-width:0;max-width:none;gap:12px;padding-bottom:24px}
 .rd-shell .gestion>.gestion-intro,.rd-shell .gestion>.gestion-resume,.rd-shell .gestion>.rd-registry,.rd-shell .gestion>.rd-route-list {grid-column:1/-1}
 .rd-shell .gestion-intro,.rd-shell .rd-section-heading {background:transparent;color:var(--ink);border:0;padding:0;margin:8px 0 10px}
-.rd-shell .gestion-intro h1,.rd-shell .rd-section-heading h1 {font-size:20px;font-weight:600;letter-spacing:-.03em}
+.rd-shell .gestion-intro h1,.rd-shell .rd-section-heading h1 {font-size:20px;font-weight:500;letter-spacing:-.02em}
 .rd-shell .gestion-intro p,.rd-shell .rd-section-heading p {color:var(--muted);font-size:12px;max-width:86ch;margin:5px 0}
 .rd-shell .gestion-resume:empty {display:none}
 .rd-shell .gestion-resume span {border:1px solid var(--edge);padding:9px 12px;border-radius:8px}
@@ -148,7 +149,7 @@
 .rd-registry-filters input,.rd-registry-filters select {min-height:38px;padding:7px 10px;border:1px solid var(--edge);border-radius:6px;background:#fff;max-width:100%;font:inherit}
 .rd-table-scroll {overflow:auto;max-width:100%}
 .rd-shell .rd-registry table {width:100%;border-collapse:collapse;font-size:12px;text-align:left}
-.rd-shell .rd-registry th {font-weight:550;background:#f8f9fb;white-space:nowrap;font-size:11px;text-transform:none;letter-spacing:0}
+.rd-shell .rd-registry th {font-weight:450;background:#f8f9fb;white-space:nowrap;font-size:11px;text-transform:none;letter-spacing:0}
 .rd-shell .rd-registry td,.rd-shell .rd-registry th {padding:10px 9px;border-bottom:1px solid var(--edge)}
 .rd-shell .rd-registry td {vertical-align:middle;font-size:12px}
 .rd-pagination {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;font-size:11px;margin-top:12px}
@@ -236,7 +237,7 @@
 
 /* Composition de référence : cartes immédiatement sous l'en-tête, puis calendrier et registre. */
 .rd-kpi footer {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:auto;min-width:0}
-.rd-shell .rd-kpi-detail {display:inline-flex;align-items:center;justify-content:center;background:#ffffffde;border:0;border-radius:99px;font-size:10px;font-weight:500;line-height:1.25;padding:3px 7px;min-height:23px;text-align:left;white-space:normal}
+.rd-shell .rd-kpi-detail {display:inline-flex;align-items:center;justify-content:center;background:#ffffffde;border:0;border-radius:99px;font-size:11px;font-weight:450;line-height:1.25;padding:3px 8px;min-height:23px;text-align:left;white-space:normal}
 .rd-kpi-detail:hover {background:white}
 .rd-table-heading-tools {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .rd-overview-footer {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:10px}
@@ -244,8 +245,8 @@
 .rd-filter-pop label {display:grid;gap:5px;font-size:12px}
 .rd-filter-pop select {min-height:38px;width:100%;border:1px solid var(--edge);border-radius:6px;background:white;color:var(--ink);padding:6px;font:inherit}
 .rd-shell .rd-filter-pop>button {justify-content:center;background:#c9dffa;border-radius:6px;min-height:36px}
-.rd-sidebar-info {display:grid;gap:8px;margin:18px 3px 0;padding:17px 13px;border-radius:12px;background:#ffd779;color:#302918;align-items:start}
-.rd-sidebar-info strong {font-size:15px;font-weight:600}
+.rd-sidebar-info {display:grid;gap:8px;margin:18px 3px 0;padding:17px 13px;border-radius:14px;background:var(--reference-yellow);color:#302918;align-items:start}
+.rd-sidebar-info strong {font-size:16px;font-weight:550}
 .rd-sidebar-info p {font-size:11px;line-height:1.5;margin:0}
 .rd-shell .rd-sidebar-info button {justify-content:center;gap:7px;background:white;border-radius:99px;padding:8px 9px;min-height:36px;font-size:11px;font-weight:500}
 .rd-shell-small .rd-sidebar-info {display:none}
@@ -279,3 +280,29 @@
 
 .rd-filter-active {font-size:11px;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:700px) {.rd-filter-active {max-width:32px;font-size:10px}}
+
+/* Échelle de référence : image 907 × 650, transposée au bureau 1440 px.
+   Inter reste la police locale de Passage : la capture ne fournit pas son nom d'origine. */
+.rd-shell svg.lucide,.rd-detail-dialog svg.lucide {stroke-width:1.6}
+.rd-shell .rd-sidebar-brand svg.lucide {stroke-width:1.7}
+.rd-shell .rd-card-head button svg.lucide,.rd-shell .rd-kpi svg.lucide {stroke-width:1.75}
+.rd-shell .rd-schedule-table thead th,.rd-shell .rd-schedule-table tbody th {font-weight:400;font-size:11px}
+.rd-slot strong {font-weight:450}
+.rd-shell .rd-calendar-date input {font-size:12px}
+.rd-shell .rd-registry td {font-weight:400}
+@media(min-width:1151px) {
+  .rd-shell .rd-sidebar {padding-inline:10px}
+  .rd-shell .rd-card {border-radius:12px;padding:16px}
+  .rd-shell .rd-dashboard-rail {padding-top:7px}
+  .rd-shell .rd-activity-card,.rd-shell .rd-badge-card {padding:14px 12px}
+  .rd-shell .rd-activity-card .rd-card-head,.rd-shell .rd-badge-card .rd-card-head {margin-bottom:14px}
+  .rd-shell .rd-quick-actions {gap:9px}
+  .rd-shell .rd-calendar-scroll {max-height:292px}
+  .rd-shell .rd-passage-preview .rd-card-head {margin-bottom:15px}
+  .rd-shell .rd-passage-preview td {padding-block:10px}
+}
+@media(max-width:700px) {
+  .rd-shell .rd-nav-group button {font-size:13px}
+  .rd-kpi small {font-size:10px}
+  .rd-shell .rd-quick-actions button {font-size:12px}
+}
