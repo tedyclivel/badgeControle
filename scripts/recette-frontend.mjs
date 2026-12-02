@@ -178,8 +178,14 @@ try{
       const firstRecord=registry.locator('tbody .rd-row-link').first();
       const studentName=(await firstRecord.textContent()).trim();
       await firstRecord.click();
-      await page.getByRole('dialog',{name:studentName,exact:true}).waitFor();
-      await page.getByRole('dialog').getByRole('button',{name:'Fermer le détail'}).click();
+      const pupilDialog=page.getByRole('dialog',{name:studentName,exact:true});
+      await pupilDialog.waitFor();
+      await pupilDialog.getByRole('link',{name:'Associer un parent',exact:true}).click();
+      const parentDialog=page.getByRole('dialog',{name:'Inviter un parent',exact:true});
+      await parentDialog.waitFor();
+      assert(await parentDialog.locator('select[name=student]').inputValue(),'L’élève est présélectionné depuis son dossier');
+      await parentDialog.getByRole('button',{name:'Fermer le détail'}).click();
+      await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Élèves',exact:true}).click();
       await page.getByRole('dialog').waitFor({state:'hidden'});
       await registry.getByRole('checkbox',{name:'Sélectionner cette page'}).check();
       await registry.getByRole('button',{name:'Changer de classe',exact:true}).click();
