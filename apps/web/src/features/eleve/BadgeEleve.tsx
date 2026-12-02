@@ -39,7 +39,7 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
   const [pin,setPin]=useState('')
   const activating=useRef(false)
   async function activer(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(activating.current||!/^\d{16}$/.test(pin))return;
+    e.preventDefault();if(activating.current||!/^(\d{12}|\d{16})$/.test(pin))return;
     activating.current=true;setBusy(true);setError('');
     try{
       const {data,error}=await db.functions.invoke('badge_eleve',{body:{action:'ACTIVER',pin}})
@@ -52,7 +52,7 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
   }
   async function fermer(){if(!acces)return;generation.current++;setBusy(true);let failed=false;try{const {error}=await db.functions.invoke('badge_eleve',{body:{action:'FERMER',token:acces.token}});failed=!!error}catch{failed=true}finally{await enregistrer(null);setBusy(false);if(failed)setError('Accès effacé sur cet appareil. La révocation à distance n’a pas été confirmée : contactez votre établissement.')}}
   const code=acces&&Date.parse(acces.expiresAt)>now?codeCourant(acces.codes,now):undefined
-  if(!ready||!acces)return <AuthLayout scene="badge" title="Activer mon badge" description="Saisissez le PIN remis par votre établissement." nav={<Link to="/">Accueil</Link>}>{!ready?<p role="status">Ouverture…</p>:<form onSubmit={activer}><label>Code PIN<input name="pin" type="text" inputMode="numeric" value={pin.match(/.{1,4}/g)?.join(' ')??''} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,16))} placeholder="0000 0000 0000 0000" autoComplete="one-time-code" required/></label><AuthSubmit busy={busy} disabled={!online||pin.length!==16}>Activer mon badge</AuthSubmit>{!online&&<p role="status">Connectez-vous à Internet pour activer votre badge.</p>}</form>}{error&&<p role="alert">{error}</p>}</AuthLayout>
+  if(!ready||!acces)return <AuthLayout scene="badge" title="Activer mon badge" description="Saisissez le PIN remis par votre établissement." nav={<Link to="/">Accueil</Link>}>{!ready?<p role="status">Ouverture…</p>:<form onSubmit={activer}><label>Code PIN<input name="pin" type="text" inputMode="numeric" value={pin.match(/.{1,4}/g)?.join(' ')??''} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,16))} placeholder="0000 0000 0000" autoComplete="one-time-code" required/></label><AuthSubmit busy={busy} disabled={!online||![12,16].includes(pin.length)}>Activer mon badge</AuthSubmit>{!online&&<p role="status">Connectez-vous à Internet pour activer votre badge.</p>}</form>}{error&&<p role="alert">{error}</p>}</AuthLayout>
   return <div className="student-badge"><header><Link to="/">Passage</Link><span>Mon badge</span></header><main><>
     <h1>Mon badge</h1><InstallPWAPrompt/><p className="badge-network" role="status"><StatusBadge tone={online?'success':'warning'}>{online?'Connexion disponible':'Hors ligne'}</StatusBadge></p>
     {code?<><div className="badge-qr"><QRCodeSVG title="Badge numérique personnel à présenter à un agent" value={JSON.stringify({donnees:code.donnees_signees,signatureBase64:code.signature_base64})} size={280} level="L" marginSize={4}/></div><p><strong>Présentez votre badge à l’agent.</strong></p><p className="badge-countdown">Renouvellement dans <strong>{Math.max(0,Math.ceil((Date.parse(code.valable_jusqu_a)-now)/1000))} s</strong></p></>:<p role="status">Aucun badge valable disponible. Connectez-vous pour actualiser ou contactez votre établissement.</p>}

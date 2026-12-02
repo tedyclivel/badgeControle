@@ -46,7 +46,7 @@ export default function ResponsableLayout({
         <button className="rd-mobile" aria-label="Ouvrir la navigation" aria-expanded={menu==='nav'} onClick={()=>ouvrir(menu==='nav'?'':'nav')}><Menu size={20}/></button>
         <h1 className="rd-topbar-title">{rubriques.find(r=>r.id===actif)?.label}</h1>
         <div className="rd-tools">
-          <label>
+          <label className="rd-top-search">
             <Search size={15} />
             <input
               aria-label="Rechercher une rubrique"
@@ -73,7 +73,7 @@ export default function ResponsableLayout({
           </button>
         </div>
         {recherche && (
-          <div className="rd-pop">
+          <div className="rd-pop rd-search-results">
             {rubriques
               .filter(r=>r.label.toLocaleLowerCase().includes(recherche.toLocaleLowerCase()))
               .map(r => (

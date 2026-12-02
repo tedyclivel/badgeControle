@@ -14,7 +14,7 @@ Deno.serve(async(req)=>{
     if(!['ACTIVER','BADGE','FERMER'].includes(String(v.action)))return json({erreur:'Accès indisponible'},403);
     const db=createClient(url,service);
     if(v.action==='ACTIVER'){
-      if(typeof v.pin!=='string'||!/^[0-9]{16}$/.test(v.pin))return json({erreur:'Code invalide'},400);
+      if(typeof v.pin!=='string'||!/^([0-9]{12}|[0-9]{16})$/.test(v.pin))return json({erreur:'Code invalide'},400);
       const {data,error}=await db.rpc('activer_acces_eleve',{p_pin:v.pin});
       if(error)return json({erreur:'Activation temporairement indisponible'},503);
       if(data?.rateLimited)return json({erreur:'Trop de tentatives. Réessayez dans une minute.'},429);

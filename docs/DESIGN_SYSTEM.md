@@ -93,7 +93,7 @@ Les registres secondaires permettent d'ouvrir les détails en cliquant sur
 une ligne ou son premier champ au clavier. Les fiches générées sont présentées
 dans un registre paginé (20 par page), avec une seule fiche visible à la fois
 et l'impression de tout le lot. Les secrets restent en mémoire de la page,
-pas dans le registre visible. Le PIN de 16 chiffres est l'unique code demandé à l'élève. Les fiches
+pas dans le registre visible. Le PIN de 12 chiffres est l'unique code demandé à l'élève (les anciens PIN de 16 chiffres restent acceptés jusqu'à expiration). Les fiches
 n'affichent plus de second secret, lien ni QR d'activation. Le PIN est
 à usage unique, expire après 24 heures et le serveur applique une limite
 globale persistante de 300 tentatives par minute. Les anciennes fiches non
