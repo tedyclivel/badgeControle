@@ -93,8 +93,7 @@ aucune école existante n'est modifiée automatiquement.
 Les sélections de dossiers actifs alimentent les formulaires collectifs
 (jusqu'à 100 élèves par transaction), sans sauvegarder les PIN dans
 le navigateur. Les itinéraires collectifs réutilisent la validation serveur
-et sont atomiques. L'inscription automatique d'appareils et l'héritage
-automatique des horaires de classe ne sont pas encore implémentés.
+et sont atomiques. L'inscription automatique d'appareils et l'héritage automatique des horaires de classe sont détaillés ci-dessous.
 
 
 ### Appareils et horaires de classe

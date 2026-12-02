@@ -153,3 +153,7 @@
 
 .rd-class-schedules {grid-column:1/-1;min-width:0}
 .rd-class-schedules .rd-registry {width:100%}
+
+.rd-shell .rd-device-summary {grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 20px}
+.rd-device-summary strong {font-size:22px;margin-right:5px}
+.rd-device-summary button {min-height:40px}

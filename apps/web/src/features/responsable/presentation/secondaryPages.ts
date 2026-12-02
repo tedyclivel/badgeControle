@@ -7,7 +7,7 @@ export const secondaryPages:Partial<Record<PageResponsable,PageIntro>>={
   agents:{description:'Ajoutez les agents et gérez leurs accès.',action:'Inviter un agent',button:'Nouvel agent',otherActions:['Désactiver un agent']},
   badges:{description:'Générez les badges et remettez les accès aux élèves.',action:'Préparer des fiches d’activation',button:'Générer les badges',otherActions:['Portrait de référence','État d’un badge','Révoquer l’accès élève','Supprimer un portrait']},
   controles:{description:'Définissez les points de contrôle de votre établissement.',action:'Créer un point de contrôle',button:'Nouveau point'},
-  terminaux:{description:'Gérez les appareils autorisés à enregistrer les passages.',action:'Enregistrer un terminal',button:'Nouveau terminal'},
+  terminaux:{description:'Autorisez les appareils demandés par les agents. Révoquez les accès inutilisés ou perdus.'},
   itineraires:{description:'Configurez les horaires d’une classe ou d’un groupe d’élèves, les lieux de passage et les exceptions.',action:'Configurer un itinéraire',button:'Configurer les horaires',otherActions:['Désactiver un itinéraire','Vérifier la chronologie']},
   exceptions:{description:'Ajustez le planning attendu pour les situations particulières.',action:'Déclarer une exception',button:'Nouvelle exception'},
   rapports:{description:'Consultez les notifications simulées : aucun SMS réel n’est envoyé.',action:'Plafond quotidien des notifications',button:'Configurer le plafond'},

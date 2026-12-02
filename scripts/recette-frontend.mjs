@@ -228,7 +228,7 @@ try{
         await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
         else await page.locator('.gestion-intro h2').waitFor();
-        if(!['passages','anomalies','parametres'].includes(slug)){
+        if(!['passages','anomalies','parametres','terminaux'].includes(slug)){
           const actions=page.getByRole('group',{name:'Actions de la rubrique'});
           assert(await actions.getByRole('button').count()>0,slug+' : actions disponibles en haut');
           assert.equal(await page.locator('.rd-form-trigger').count(),0,slug+' : aucun doublon en bas');
@@ -249,6 +249,11 @@ try{
             await dialog.getByRole('button',{name:'Fermer le détail'}).click();
             await dialog.waitFor({state:'hidden'});
           }
+        }
+        if(slug==='terminaux'){
+          await page.getByRole('button',{name:'Actualiser les demandes',exact:true}).waitFor();
+          await page.getByRole('combobox',{name:'Autorisation',exact:true}).selectOption('pending');
+          await page.getByRole('combobox',{name:'Autorisation',exact:true}).selectOption('');
         }
         if(slug==='parametres'){
           await page.getByRole('button',{name:'Modifier le plafond',exact:true}).click();
