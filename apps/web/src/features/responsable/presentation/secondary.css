@@ -102,3 +102,19 @@
   .rd-shell.rd-secondary .gestion .rd-page-actions button {flex:1 1 140px}
   .rd-shell.rd-secondary .gestion .rd-page-actions .rd-page-primary {flex-basis:100%;width:100%}
 }
+
+/* Détails et lots : un clic sur le nom ou la ligne, une seule fiche ouverte. */
+.rd-shell.rd-secondary .rd-clickable-row {cursor:pointer}
+.rd-shell.rd-secondary .rd-registry td .rd-row-link,
+.rd-shell.rd-secondary .rd-route-list .rd-row-link {
+  border:0!important;background:transparent;padding:0;color:var(--ds-text);
+  font-weight:550;text-align:left;text-decoration:underline;text-underline-offset:3px;
+  min-height:32px;white-space:normal;
+}
+.rd-secondary .rd-record-details {display:grid;gap:16px}
+.rd-secondary .rd-record-details div {padding-bottom:12px;border-bottom:1px solid var(--rd-border-soft)}
+.rd-secondary .rd-activation-batch {grid-column:1/-1;min-width:0;display:grid;gap:16px}
+.rd-secondary .rd-activation-batch>header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.rd-secondary .rd-activation-batch>header p {margin:4px 0;color:var(--ds-muted)}
+.rd-secondary .rd-batch-buttons {display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.rd-secondary .rd-activation-batch [hidden] {display:none!important}
