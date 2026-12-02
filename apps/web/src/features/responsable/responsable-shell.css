@@ -771,3 +771,20 @@
     --rd-border-grid:#767676;
   }
 }
+
+/* Aucun halo de couleur au clic. Le focus clavier reste neutre et visible. */
+@media (forced-colors:none) {
+  .rd-shell :is(button,a,input,select,textarea,[tabindex]):focus:not(:focus-visible) {
+    outline:none!important;
+    box-shadow:none!important;
+  }
+  .rd-shell :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+    outline:2px solid var(--rd-focus-neutral)!important;
+    outline-offset:2px;
+    box-shadow:none!important;
+  }
+  .rd-shell :is(input,select,textarea,.rd-registry-search-field):focus-within {
+    border-color:var(--rd-border-control)!important;
+    box-shadow:none!important;
+  }
+}
