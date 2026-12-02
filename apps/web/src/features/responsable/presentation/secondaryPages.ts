@@ -12,7 +12,7 @@ export const secondaryPages:Partial<Record<PageResponsable,PageIntro>>={
   exceptions:{description:'Ajustez le planning attendu pour les situations particulières.',action:'Déclarer une exception',button:'Nouvelle exception'},
   rapports:{description:'Consultez les notifications simulées : aucun SMS réel n’est envoyé.',action:'Plafond quotidien des notifications',button:'Configurer le plafond'},
   syntheses:{description:'Consultez les synthèses et générez un bilan par classe et journée.',action:'Produire une synthèse',button:'Nouvelle synthèse'},
-  parametres:{description:'Consultez les informations de votre établissement et les paramètres de sécurité.',otherActions:['Activer le contrôle visuel']}
+  parametres:{description:'Configurez votre établissement, la sécurité des contrôles et les notifications.'}
 }
 
 export const actionLabels:Record<string,string>={
