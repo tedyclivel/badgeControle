@@ -83,7 +83,7 @@ Après la première installation et l'application des migrations, lancer
 `npm run demo:start` enchaîne le démarrage sécurisé et cette préparation.
 Aucune création manuelle de classe, d'élève, de portrait ou de badge n'est
 nécessaire. Le script agit uniquement sur les 75 élèves identifiés du seed
-fictif, vérifie l'école et les comptes et utilise la RPC normale de génération.
+fictif, vérifie l'école et les comptes et utilise la RPC normale de génération. Une ancienne base à cinq élèves est complétée de manière additive, sans réinitialisation ni suppression des imports. Les dossiers désactivés et les badges suspendus ou perdus sont préservés et exclus de la génération de PIN ; le nombre réel de PIN est affiché. Les anciens passages manquants ne sont pas recréés.
 
 - Les PIN de 12 chiffres sont dans `supabase/.temp/demo-pins.csv` (ignoré par Git).
   Ils expirent après 24 h et sont à usage unique. Relancer la préparation
