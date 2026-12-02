@@ -7,7 +7,7 @@ import {DashboardOverview} from './presentation/DashboardOverview'
 import {Gestion} from './presentation/Gestion'
 import {EventRegistry} from './presentation/EventRegistry'
 import {NavigationResponsable} from './presentation/NavigationResponsable'
-import {rubriques,type PageResponsable} from './presentation/navigationResponsable'
+import {rubriques,sousRubriques,type PageResponsable} from './presentation/navigationResponsable'
 import './responsable.css'
 import './responsable-shell.css'
 import './presentation/secondary.css'
@@ -109,6 +109,7 @@ export default function ResponsableLayout({
         )}
       </header>
       <div className="rd-body">
+        {sousRubriques.find(g=>g.includes(actif))&&<nav className="rd-context-nav" aria-label="Sous-rubriques">{sousRubriques.find(g=>g.includes(actif))?.map(id=><button type="button" key={id} aria-current={actif===id?'page':undefined} onClick={()=>aller(id)}>{rubriques.find(r=>r.id===id)?.label}</button>)}</nav>}
         {erreur ? (
           <article role="alert" className="rd-card">
             <strong>Impossible de charger l’espace responsable.</strong>
