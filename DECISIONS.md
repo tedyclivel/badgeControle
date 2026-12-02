@@ -95,3 +95,10 @@ Les sélections de dossiers actifs alimentent les formulaires collectifs
 le navigateur. Les itinéraires collectifs réutilisent la validation serveur
 et sont atomiques. L'inscription automatique d'appareils et l'héritage
 automatique des horaires de classe ne sont pas encore implémentés.
+
+
+### Appareils et horaires de classe
+
+- Un navigateur agent crée une demande idempotente liée à son compte et à son installation. Un responsable doit l'autoriser une fois. Une révocation est définitive pour cette installation. L'identifiant local n'est pas une attestation matérielle ; le compte, la session et les contrôles serveur demeurent obligatoires. Les appareils historiques déjà préparés conservent leur identifiant lors de la reprise du service.
+- Les modèles horaires sont permanents par classe. Les inscriptions (y compris CSV) et changements de classe déclenchent leur héritage. Un modèle modifié ferme les anciennes versions héritées, préserve les itinéraires manuels actuels ou futurs et matérialise les nouvelles fenêtres à partir de la date locale. Les anciens événements restent associés à leurs versions historiques. Les lots restent atomiques.
+- Les agents et les responsables doivent être en ligne pour la demande/autorisation d'un appareil et la configuration d'un modèle. Une autorisation serveur révoquée n'est connue hors ligne qu'au renouvellement du service ; le serveur vérifie les opérations à la reconnexion.

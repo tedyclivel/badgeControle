@@ -17,7 +17,7 @@ export function ClassSchedules({db,school,data,onSaved}:{db:SupabaseClient;schoo
  const [templates,setTemplates]=useState<Template[]>([]),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[retry,setRetry]=useState(0)
  const [draft,setDraft]=useState<Window[]>([]),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState(''),[failed,setFailed]=useState(false)
  const lock=useRef(false)
- useEffect(()=>{let live=true;setLoading(true);setLoadError('');void db.from('class_schedule_templates').select('class_id,windows,updated_at').eq('school_id',school).then(({data,error})=>{if(!live)return;if(error){setLoadError('Impossible de charger les horaires de classe.');return}const parsed=templateSchema.array().safeParse(data);if(parsed.success)setTemplates(parsed.data);else setLoadError('Horaires de classe indisponibles.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[db,school,retry])
+ useEffect(()=>{let live=true;setLoading(true);setLoadError('');void (async()=>{try{const {data,error}=await db.from('class_schedule_templates').select('class_id,windows,updated_at').eq('school_id',school);if(error)throw error;if(live)setTemplates(templateSchema.array().parse(data))}catch{if(live)setLoadError('Impossible de charger les horaires de classe.')}finally{if(live)setLoading(false)}})();return()=>{live=false}},[db,school,retry])
  const selected=data.classes.find(c=>c.id===target)
  const active=templates.find(t=>t.class_id===target)
  useEffect(()=>{if(!loading&&selected){setDraft(active?active.windows.map(w=>({...w,weekdays:[...w.weekdays]})):[emptyWindow()]);setFeedback('');setFailed(false)}},[target,loading,active,selected?.id])
