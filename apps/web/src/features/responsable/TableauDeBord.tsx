@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {useLocation,useNavigate} from 'react-router-dom'
 import type {SupabaseClient} from '@supabase/supabase-js'
-import {Bell,ChevronDown,LogOut,Menu,Search,Settings} from 'lucide-react'
+import {Bell,ChevronDown,LogOut,Menu,Search,SlidersHorizontal,RefreshCw} from 'lucide-react'
 import {useDashboard} from './useDashboard'
 import {DashboardOverview} from './presentation/DashboardOverview'
 import {Gestion} from './presentation/Gestion'
@@ -29,6 +29,7 @@ export default function ResponsableLayout({
   const [recherche, chercher] = useState(""),
     [menu, ouvrir] = useState(""),
     [navigationReduite,reduireNavigation]=useState(false);
+  const [classe,setClasse]=useState(""),[jours,setJours]=useState(7);
   function aller(id: PageResponsable, action?: string) {
     const path=id==='accueil'?'/responsable':`/responsable/${id}`;
     navigate(action?path+'?'+new URLSearchParams({action}):path);
@@ -38,7 +39,7 @@ export default function ResponsableLayout({
   }
   return (
     <div className={`rd rd-shell${navigationReduite?' rd-shell-small':''}`} id="accueil">
-      <NavigationResponsable actif={actif} ouverte={menu==='nav'} reduite={navigationReduite} onPage={aller} onOuvrir={()=>ouvrir(menu==='nav'?'':'nav')} onReduire={()=>reduireNavigation(x=>!x)}/>
+      <NavigationResponsable actif={actif} ouverte={menu==='nav'} reduite={navigationReduite} onPage={aller} onOuvrir={()=>ouvrir(menu==='nav'?'':'nav')} onReduire={()=>reduireNavigation(x=>!x)} school={d?.ecole.name} visualRequired={d?.ecole.visual_control_required}/>
       <div className="rd-workspace">
       <header className="rd-topbar">
         <button className="rd-mobile" aria-label="Ouvrir la navigation" aria-expanded={menu==='nav'} onClick={()=>ouvrir(menu==='nav'?'':'nav')}><Menu size={20}/></button>
@@ -60,12 +61,7 @@ export default function ResponsableLayout({
           >
             <Bell size={18} />
           </button>
-          <button
-            aria-label="Paramètres"
-            onClick={() => aller("parametres")}
-          >
-            <Settings size={18} />
-          </button>
+          {actif==='accueil'&&<><button aria-label="Filtres du tableau de bord" title="Filtres du tableau de bord" aria-expanded={menu==='filters'} onClick={()=>ouvrir(menu==='filters'?'':'filters')}><SlidersHorizontal size={18}/></button><button aria-label="Actualiser les données" title="Actualiser les données" disabled={refreshing} onClick={()=>reessayer(x=>x+1)}><RefreshCw size={17}/></button></>}
           <button
             aria-label="Profil"
             aria-expanded={menu === "profil"}
@@ -92,6 +88,7 @@ export default function ResponsableLayout({
 
           </div>
         )}
+        {menu==='filters'&&d&&actif==='accueil'&&<div className="rd-pop rd-filter-pop"><strong>Filtres du tableau de bord</strong><label>Classe<select value={classe} onChange={e=>setClasse(e.target.value)}><option value="">Toutes les classes</option>{d.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Période des événements<select value={jours} onChange={e=>setJours(Number(e.target.value))}>{[7,14,30].map(n=><option key={n} value={n}>{n} derniers jours</option>)}</select></label><button onClick={()=>ouvrir('')}>Terminer</button></div>}
         {menu === "messages" && (
           <div className="rd-pop">
             <strong>Notifications sortantes</strong>
@@ -125,7 +122,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<DashboardOverview data={d} onPage={aller} updatedAt={updatedAt} refreshing={refreshing} onRefresh={()=>reessayer(x=>x+1)}/>}</>
+          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<DashboardOverview data={d} onPage={aller} updatedAt={updatedAt} refreshing={refreshing} classe={classe} jours={jours}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…
