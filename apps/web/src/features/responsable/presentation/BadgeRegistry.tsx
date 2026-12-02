@@ -1,0 +1,54 @@
+import {useCallback,useEffect,useRef,useState} from 'react'
+import type {SupabaseClient} from '@supabase/supabase-js'
+import type {Donnees} from '../depot'
+import {readBadgeActivations,renewBadgePin,type ActivationState,type IssuedPin} from '../infrastructure/badgeActivation'
+import {StatusBadge,type StatusTone} from '../../../design-system/StatusBadge'
+import {RegistryTable} from './RegistryTable'
+import {DetailDialog} from './DetailDialog'
+import {messageErreurGestion} from '../erreurGestion'
+
+const labels:Record<ActivationState['activation_status'],{label:string;tone:StatusTone}>={
+  BLOCKED:{label:'Bloqué',tone:'error'},
+  ACTIVATED:{label:'Activé',tone:'success'},
+  NOT_ISSUED:{label:'PIN non généré',tone:'neutral'},
+  CANCELLED:{label:'PIN annulé',tone:'warning'},
+  SESSION_CLOSED:{label:'Accès fermé ou expiré',tone:'warning'},
+  EXPIRED:{label:'PIN expiré',tone:'warning'},
+  PENDING:{label:'En attente d’activation',tone:'info'}
+}
+const badgeLabels:Record<string,string>={ACTIVE:'Actif',SUSPENDED:'Suspendu',LOST:'Perdu',REVOKED:'Révoqué'}
+export function BadgeRegistry({db,school,data,onIssued,disabled}:{db:SupabaseClient;school:string;data:Donnees;onIssued:(pin:IssuedPin)=>void;disabled:boolean}){
+  const [states,setStates]=useState<ActivationState[]|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState<string|null>(null),[filter,setFilter]=useState(''),[busy,setBusy]=useState(false)
+  const lock=useRef(false),sequence=useRef(0)
+  const refresh=useCallback(async()=>{
+    const request=++sequence.current
+    setLoading(true)
+    try{const result=await readBadgeActivations(db,school);if(request===sequence.current){setStates(result);setError('')}}
+    catch{if(request===sequence.current){setStates(null);setError('Impossible de lire les états d’activation. Réessayez.')}}
+    finally{if(request===sequence.current)setLoading(false)}
+  },[db,school])
+  useEffect(()=>{void refresh();return()=>{sequence.current++}},[refresh,data])
+  const byId=new Map(states?.map(s=>[s.badge_id,s]))
+  const badge=data.badges.find(b=>b.id===selected),state=badge?byId.get(badge.id):undefined
+  const student=(id:string)=>data.eleves.find(s=>s.id===id)
+  const name=(id:string)=>student(id)?.full_name??'Élève'
+  const className=(id:string)=>data.classes.find(c=>c.id===student(id)?.class_id)?.name??'Sans classe'
+  const date=(value:string|null|undefined)=>value?new Date(value).toLocaleString('fr-FR',{timeZone:data.ecole.timezone,dateStyle:'short',timeStyle:'short'}):'—'
+  function status(id:string){
+    const value=byId.get(id)
+    return value?<StatusBadge tone={labels[value.activation_status].tone}>{labels[value.activation_status].label}</StatusBadge>:<StatusBadge>{loading?'Chargement…':'Non disponible'}</StatusBadge>
+  }
+  async function renew(){
+    if(!badge||lock.current||disabled||badge.status!=='ACTIVE'||!student(badge.student_id)?.active)return
+    if(!window.confirm('Générer un nouveau PIN ? L’ancien PIN et l’accès actuel de cet élève seront annulés.'))return
+    lock.current=true;setBusy(true);setError('')
+    try{const pin=await renewBadgePin(db,badge.id);onIssued(pin);setSelected(null);void refresh()}
+    catch(e){setError(messageErreurGestion(e))}
+    finally{setBusy(false);lock.current=false}
+  }
+  return <>
+    {error&&!selected&&<p role="alert" className="gestion-feedback erreur">{error}</p>}
+    <RegistryTable title="Registre des badges" columns={['Élève','Classe','État du badge','Activation','Expiration du PIN','Actions']} filters={<><label>Activation<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Tous les états</option>{Object.entries(labels).map(([key,value])=><option key={key} value={key}>{value.label}</option>)}</select></label><button type="button" disabled={loading||busy} onClick={()=>void refresh()}>{loading?'Actualisation…':'Actualiser les états'}</button></>} rows={data.badges.filter(b=>!filter||byId.get(b.id)?.activation_status===filter).map(b=>({id:b.id,onOpen:()=>setSelected(b.id),search:name(b.student_id)+' '+className(b.student_id)+' '+(student(b.student_id)?.school_reference??'')+' '+(labels[byId.get(b.id)?.activation_status??'NOT_ISSUED'].label),cells:[name(b.student_id),className(b.student_id),<StatusBadge tone={b.status==='ACTIVE'?'success':'neutral'}>{badgeLabels[b.status]??'À vérifier'}</StatusBadge>,status(b.id),date(byId.get(b.id)?.pin_expires_at),<button key="view" type="button" onClick={()=>setSelected(b.id)}>Voir le badge</button>]}))}/>
+    {badge&&<DetailDialog title={'Badge de '+name(badge.student_id)} onClose={()=>{if(!busy)setSelected(null)}}><dl className="rd-record-details"><div><dt>Élève</dt><dd>{name(badge.student_id)}</dd></div><div><dt>Classe</dt><dd>{className(badge.student_id)}</dd></div><div><dt>État du badge</dt><dd>{badgeLabels[badge.status]??'À vérifier'}</dd></div><div><dt>Activation</dt><dd>{status(badge.id)}</dd></div><div><dt>Expiration du PIN</dt><dd>{date(state?.pin_expires_at)}</dd></div><div><dt>Activé le</dt><dd>{date(state?.activated_at)}</dd></div><div><dt>Accès valable jusqu’au</dt><dd>{date(state?.session_expires_at)}</dd></div></dl><p>Le PIN n’est affiché qu’à sa génération. S’il est perdu, créez-en un nouveau.</p>{error&&<p role="alert">{error}</p>}<button type="button" disabled={busy||disabled||badge.status!=='ACTIVE'||!student(badge.student_id)?.active} onClick={()=>void renew()}>{busy?'Génération…':'Générer un nouveau PIN'}</button></DetailDialog>}
+  </>
+}

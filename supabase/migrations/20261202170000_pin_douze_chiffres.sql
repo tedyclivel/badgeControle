@@ -56,7 +56,34 @@ returns jsonb language plpgsql security definer set search_path=pg_catalog as $f
 declare a public.student_badge_activations%rowtype; b public.badges%rowtype;
   v_hash text; v_token text; v_expires timestamptz; v_window timestamptz;
 begin
-  if p_pin is null or p_pin !~ '^([0-9]{12}|[0-9]{16}) then return null;end if;
+  if p_pin is null or p_pin !~ '^([0-9]{12}|[0-9]{16}) return null;end if;
+  v_window:=date_trunc('minute',clock_timestamp());
+  insert into public.student_pin_rate_limit as lim(id,window_start,attempts)
+    values(true,v_window,1)
+    on conflict(id) do update set window_start=excluded.window_start,
+      attempts=case when lim.window_start<excluded.window_start then 1 else lim.attempts+1 end
+    where lim.window_start<excluded.window_start or (lim.window_start=excluded.window_start and lim.attempts<300);
+  if not found then return jsonb_build_object('rateLimited',true);end if;
+  v_hash:=encode(extensions.digest('passage-pin-v2:'||p_pin,'sha256'),'hex');
+  select * into a from public.student_badge_activations where token_hash=v_hash and pin_hash is null;
+  if not found then return null;end if;
+  -- Même ordre de verrouillage que la génération/révocation : badge, puis fiche.
+  select * into b from public.badges where id=a.badge_id for update;
+  select * into a from public.student_badge_activations where id=a.id for update;
+  if a.used_at is not null or a.revoked_at is not null or a.expires_at<=now() or b.status<>'ACTIVE'
+    or not exists(select 1 from public.students where id=b.student_id and school_id=b.school_id and active)
+    or not exists(select 1 from public.profiles where id=a.issued_by and school_id=a.school_id and role='MANAGER' and active)
+    then return null;end if;
+  update public.student_badge_activations set used_at=now() where id=a.id;
+  update public.student_badge_sessions set revoked_at=now() where badge_id=b.id and revoked_at is null;
+  v_token:=encode(extensions.gen_random_bytes(32),'hex');v_expires:=now()+interval '30 days';
+  insert into public.student_badge_sessions(school_id,badge_id,token_hash,expires_at)
+    values(b.school_id,b.id,encode(extensions.digest(v_token,'sha256'),'hex'),v_expires);
+  insert into public.audit_logs(school_id,action,resource_type,resource_id)
+    values(b.school_id,'STUDENT_BADGE_ACTIVATED','badge',b.id);
+  return jsonb_build_object('sessionToken',v_token,'expiresAt',v_expires);
+end;
+$fn$; then return null;end if;
   v_window:=date_trunc('minute',clock_timestamp());
   insert into public.student_pin_rate_limit as lim(id,window_start,attempts)
     values(true,v_window,1)
@@ -84,32 +111,3 @@ begin
   return jsonb_build_object('sessionToken',v_token,'expiresAt',v_expires);
 end;
 $fn$;
- then return null;end if;
-  v_window:=date_trunc('minute',clock_timestamp());
-  insert into public.student_pin_rate_limit as lim(id,window_start,attempts)
-    values(true,v_window,1)
-    on conflict(id) do update set window_start=excluded.window_start,
-      attempts=case when lim.window_start<excluded.window_start then 1 else lim.attempts+1 end
-    where lim.window_start<excluded.window_start or (lim.window_start=excluded.window_start and lim.attempts<300);
-  if not found then return jsonb_build_object('rateLimited',true);end if;
-  v_hash:=encode(extensions.digest('passage-pin-v2:'||p_pin,'sha256'),'hex');
-  select * into a from public.student_badge_activations where token_hash=v_hash and pin_hash is null;
-  if not found then return null;end if;
-  -- Même ordre de verrouillage que la génération/révocation : badge, puis fiche.
-  select * into b from public.badges where id=a.badge_id for update;
-  select * into a from public.student_badge_activations where id=a.id for update;
-  if a.used_at is not null or a.revoked_at is not null or a.expires_at<=now() or b.status<>'ACTIVE'
-    or not exists(select 1 from public.students where id=b.student_id and school_id=b.school_id and active)
-    or not exists(select 1 from public.profiles where id=a.issued_by and school_id=a.school_id and role='MANAGER' and active)
-    then return null;end if;
-  update public.student_badge_activations set used_at=now() where id=a.id;
-  update public.student_badge_sessions set revoked_at=now() where badge_id=b.id and revoked_at is null;
-  v_token:=encode(extensions.gen_random_bytes(32),'hex');v_expires:=now()+interval '30 days';
-  insert into public.student_badge_sessions(school_id,badge_id,token_hash,expires_at)
-    values(b.school_id,b.id,encode(extensions.digest(v_token,'sha256'),'hex'),v_expires);
-  insert into public.audit_logs(school_id,action,resource_type,resource_id)
-    values(b.school_id,'STUDENT_BADGE_ACTIVATED','badge',b.id);
-  return jsonb_build_object('sessionToken',v_token,'expiresAt',v_expires);
-end;
-$fn$;
-
