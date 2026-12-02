@@ -21,6 +21,5 @@ export const actionLabels:Record<string,string>={
   'Retirer un lien parental':'Retirer un parent d’un élève',
   'Portrait de référence':'Ajouter une photo',
   'État d’un badge':'Modifier un badge',
-  'Révoquer l’accès élève':'Bloquer l’accès au badge',
-  'Activer le contrôle visuel':'Activer la vérification par photo'
+  'Révoquer l’accès élève':'Bloquer l’accès au badge'
 }

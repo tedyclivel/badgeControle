@@ -106,3 +106,18 @@ et sont atomiques. L'inscription automatique d'appareils et l'héritage automati
 ### Connexions entre rubriques et valeurs initiales (énoncé §3.1–3.5)
 
 Les identifiants des enregistrements réels servent à ouvrir les fiches depuis les rubriques liées ; les formulaires lancés depuis un élève ou le calendrier reprennent l'élève et le jour. Les horaires donnés comme exemples dans le sujet (07:00–07:45 et 15:30–16:15) sont proposés dans le modèle de classe, sans imposer ces horaires à une école réelle. Le choix du lundi au vendredi est une valeur initiale modifiable. Lorsqu'un seul point de chaque type existe il est présélectionné, sinon le responsable choisit. Les tâches pg_cron existantes détectent les passages manquants et traitent les notifications simulées sans intervention. Le bouton manuel de simulation disparaît du parcours normal. L'interface de suivi se rafraîchit chaque minute lorsqu'elle est visible et qu'aucune fiche modale n'est ouverte. Les synthèses restent produites à la demande pour une classe et une date, conformément à la contrainte de coût ; l'énoncé n'impose pas leur génération planifiée.
+
+
+### Recentrage du périmètre du responsable
+
+Option retenue : huit rubriques principales, dossiers liés et actions du
+cycle de vie du badge directement dans sa fiche. Les comptes agents/parents,
+les points de contrôle et les appareils autorisés restent nécessaires au
+fonctionnement sécurisé et sont accessibles par sous-rubrique.
+Option écartée : multiplier les modules de gestion scolaire, les diagnostics
+manuels et les formulaires génériques pour les mêmes opérations. Le sujet ne
+les demande pas et ils complexifient la démonstration. L'import CSV et les
+horaires collectifs sont conservés comme raccourcis d'administration, non comme
+critères de conformité. Le contrôle visuel est obligatoire et ne possède plus
+d'action d'activation manuelle dans les paramètres. Les migrations et historiques
+existants ne sont pas supprimés.

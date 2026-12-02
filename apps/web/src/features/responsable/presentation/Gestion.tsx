@@ -140,7 +140,6 @@ export function Gestion({db,d,ecole,page,recharger,nom,deconnecter}:{db:Supabase
       <Bloc title="Supprimer un portrait" busy={busy} submit={run(async f=>{confirm();await rpc('supprimer_photo_controle',{p_student:str(f,'student')})})}>{student}</Bloc>
     </>}
     {page==='parametres'&&<><SettingsPanel data={d} name={nom} onAction={ouvrirAction} onLogout={deconnecter}/>
-      <Bloc title="Activer le contrôle visuel" busy={busy} submit={run(async()=>{confirm();await rpc('activer_controle_visuel')})}><p>Activer après avoir préparé les portraits et les terminaux. La confirmation visuelle devient obligatoire.</p></Bloc>
     </>}
     {page==='controles'&&<>
       <Bloc title="Créer un point de contrôle" busy={busy} submit={run(async f=>{await rpc('creer_point_controle',{p_label:str(f,'name'),p_type:str(f,'type')})})}>{field('name','Libellé')}<Choix name="type" label="Type" options={[{id:'ENTRY',label:'Entrée'},{id:'EXIT',label:'Sortie'},{id:'BUS',label:'Autobus'}]}/></Bloc>

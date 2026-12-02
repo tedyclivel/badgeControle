@@ -141,3 +141,37 @@ Tests ajoutés : file persistante de rejeux distincts sans confirmation visuelle
 ## Recette de durcissement — PR 66
 
 Sur une pile fictive locale uniquement : après démarrage de Supabase, lancer node scripts/securiser-passerelle-locale.mjs. La CI vérifie le démarrage de Kong, les migrations, pgTAP et la recette HTTP/Chromium. Le test final redémarre Kong pour isoler son quota, réapplique la règle et vérifie les erreurs d'authentification identiques, deux sessions concurrentes avec déconnexion isolée, le rejet 429 des tentatives répétées et la résistance aux en-têtes IP falsifiés. Ne pas épuiser volontairement un quota sur une instance partagée. Le test navigateur simule uniquement une réponse 202 pour vérifier l'état « synthèse en cours » et l'absence de double soumission ; le test HTTP distinct appelle réellement la fonction sans clé. Le test de décodage logiciel emploie une matrice QR fictive convertie en pixels RGBA, pas une caméra physique. Le verdict de la révision finale est celui des trois jobs de sa CI.
+
+
+## Recentrage sur la recette officielle — 2 décembre 2026
+
+Source de référence : Afric'Éduc, sujet B Passage, §§2.2–2.4 et 3.1–3.6.
+Les huit rubriques principales suivent la préparation et le suivi des
+contrôles. Les fonctions de gestion annexes sont accessibles en contexte.
+Les données et les contrôles serveur sont conservés ; les écrans de
+diagnostic manuel de chronologie et d'historique d'affectation indépendant
+sont retirés du parcours. Le contrôle visuel obligatoire n'est plus présenté
+comme une option.
+
+Dernière exécution terminée avant cette refonte : [46953290702](https://github.com/tedyclivel/badgeControle/actions/runs/46953290702).
+Frontend et Deno verts ; 384 assertions pgTAP sur 33 fichiers réussies.
+Le job d'intégration a cependant échoué dans Chromium sur la sous-navigation.
+Ce résultat ne constitue pas une validation globale de la nouvelle révision.
+
+| §3.4 | Preuve à obtenir avant livraison |
+|---|---|
+| S01 | 20 badges scannés hors réseau, 20 événements locaux puis 20 passages uniques en base. |
+| S02 | Interruption de la réponse pendant la synchronisation, reprise du même lot, mêmes identifiants. |
+| S03 | Présentation d'une photo depuis un autre appareil ; refus par contrôle visuel, puis test de rejeu et invalidation serveur. |
+| S04 | Fenêtre fermée sans application ouverte ; une anomalie manquante et son message enregistré automatiquement. |
+| S05 | Décalage réel de +2 h, heure brute conservée, correction fiable ou mise en revue. |
+| S06 | Parent A tente de lire un élève de B par URL/API ; aucune donnée d'autrui retournée. |
+| S07 | Clé IA absente, synthèse exacte issue des données calculées et origine TEMPLATE enregistrée. |
+
+La recette HTTP, les tests SQL et Chromium fournissent des preuves partielles.
+Une capture vidéo d'un vrai appareil et les essais physiques de caméra,
+photo, réseau et horloge restent à produire. Aucun scénario n'est déclaré
+validé sur la seule base de la présence d'un écran ou d'un script.
+La réémission depuis la fiche d'un badge et le renouvellement de son PIN
+sont deux actions distinctes, testées séparément. Les secrets d'activation
+restent temporaires et ne sont pas stockés dans le navigateur.
