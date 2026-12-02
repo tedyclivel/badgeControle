@@ -12,3 +12,17 @@
 .control-actions,.control-app form {gap:16px}
 .control-app h2 {margin-bottom:16px;font-size:var(--ds-heading)}
 @media(max-width:760px){.control-main{margin-top:20px}.control-scanner,.control-side section,.control-setup{padding:16px}.control-grid,.control-side{gap:16px}}
+
+/* Poste de contrôle : actions explicites et zones séparées. */
+.control-heading h1 {font-weight:550;letter-spacing:-.025em}
+.control-setup {max-width:640px;width:100%;padding:32px;gap:24px}
+.control-setup label {gap:8px}
+.control-setup select {min-height:48px}
+.control-setup .control-primary {min-height:52px}
+.control-count {padding:20px;background:var(--ds-blue);border-radius:var(--ds-radius-card);align-items:center}
+.control-count strong {font-size:var(--ds-metric);font-variant-numeric:tabular-nums;font-weight:550}
+.control-side section>button {width:100%}
+.control-section-head h2 {font-weight:550}
+.control-app .control-reject {background:var(--ds-error-bg);color:var(--ds-error)}
+.control-app .control-camera-empty .control-primary {min-height:48px}
+@media(max-width:760px){.control-setup{padding:20px;gap:20px}.control-top{padding:16px}.control-count{padding:16px}.control-heading h1{font-size:24px}}

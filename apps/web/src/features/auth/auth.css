@@ -34,3 +34,11 @@
 
 .auth-content label,.auth-field-help{font-size:var(--ds-caption)}
 .auth-content .auth-submit{border-radius:var(--ds-radius-control)}
+
+/* Conserver l'illustration et rendre les formulaires plus confortables. */
+.auth-content form {gap:20px}
+.auth-content label {gap:8px;letter-spacing:.02em}
+.auth-content .auth-submit {min-height:48px;padding:12px 24px}
+.auth-password button {min-width:64px}
+.auth-content .public-links a {min-height:44px}
+@media(max-width:680px){.auth-content form{gap:18px}.auth-content label{gap:6px}}

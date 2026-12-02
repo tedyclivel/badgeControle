@@ -75,3 +75,14 @@ Les cartes visent 24 px de marge intérieure sur bureau, 16 px sur mobile
 (20 px pour les KPI), 24 px entre sections sur bureau et 16 px sur mobile.
 Les tests de géométrie vérifient cette nouvelle organisation plutôt que
 la reproduction stricte de la miniature Schooling à 907 px.
+
+## Refonte des interfaces secondaires
+
+Le tableau de bord du responsable est gelé pour cette itération. Les styles
+de ses quatorze rubriques secondaires sont isolés par `.rd-secondary`.
+Chaque rubrique de gestion possède une introduction spécifique et, lorsque
+le service existe, un raccourci vers son formulaire principal. Les formulaires
+et leurs RPC existants sont conservés. Les registres partagent la recherche,
+les filtres, la pagination et les statuts sémantiques. Les vues agent, parent,
+élève et authentification reçoivent des ajustements propres à leurs usages.
+La CI doit confirmer l'absence de régression avant fusion.

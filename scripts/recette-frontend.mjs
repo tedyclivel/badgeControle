@@ -150,6 +150,10 @@ try{
       await page.screenshot({path:resolve(folder,'responsable-formulaire-eleve-1440x900.png')});
       await page.getByRole('button',{name:'Fermer le détail'}).click();
       await page.getByRole('dialog').waitFor({state:'hidden'});
+      await page.getByRole('button',{name:'Nouvel élève',exact:true}).click();
+      await page.getByRole('dialog',{name:'Inscrire un élève'}).waitFor();
+      await page.getByRole('button',{name:'Fermer le détail'}).click();
+      await page.getByRole('dialog').waitFor({state:'hidden'});
       const registry=page.locator('.rd-registry').filter({has:page.getByRole('heading',{name:'Registre des élèves',exact:true})});
       const search=registry.getByRole('searchbox');
       await search.fill('aucun-resultat-'+randomUUID());
@@ -181,7 +185,12 @@ try{
         await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:rubrique,exact:true}).click();
         await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
-        else await page.locator('.gestion-intro h1').waitFor();
+        else await page.locator('.gestion-intro h2').waitFor();
+        if(slug==='passages'){
+          await page.getByLabel('Mode',{exact:true}).selectOption('MANUAL');
+          await page.getByRole('button',{name:'Réinitialiser',exact:true}).click();
+          assert.equal(await page.getByLabel('Mode',{exact:true}).inputValue(),'','Réinitialisation des filtres');
+        }
         for(const [width,height] of [[1440,900],[375,812]]){
           await page.setViewportSize({width,height});
           await page.evaluate(()=>document.fonts.ready);
