@@ -175,6 +175,12 @@ try{
       await page.getByRole('button',{name:'Fermer le détail'}).click();
       await page.getByRole('dialog').waitFor({state:'hidden'});
       const registry=page.locator('.rd-registry').filter({has:page.getByRole('heading',{name:'Registre des élèves',exact:true})});
+      const firstRecord=registry.locator('tbody .rd-row-link').first();
+      const studentName=(await firstRecord.textContent()).trim();
+      await firstRecord.click();
+      await page.getByRole('dialog',{name:studentName,exact:true}).waitFor();
+      await page.getByRole('dialog').getByRole('button',{name:'Fermer le détail'}).click();
+      await page.getByRole('dialog').waitFor({state:'hidden'});
       const search=registry.getByRole('searchbox');
       await search.fill('aucun-resultat-'+randomUUID());
       await registry.getByText('Aucun résultat à afficher.',{exact:true}).waitFor();
@@ -219,7 +225,8 @@ try{
           const titles=await actions.getByRole('button').allTextContents();
           const primaryTitles={eleves:'Inscrire un élève',classes:'Créer une classe',parents:'Inviter un parent',agents:'Inviter un agent',badges:'Préparer des fiches d’activation',controles:'Créer un point de contrôle',terminaux:'Enregistrer un terminal',itineraires:'Configurer un itinéraire',exceptions:'Déclarer une exception',rapports:'Plafond quotidien des notifications',syntheses:'Produire une synthèse'};
           for(let i=0;i<titles.length;i++){
-            const title=i===0&&primaryTitles[slug]?primaryTitles[slug]:titles[i].trim();
+            const labels={'Changer la classe de plusieurs élèves':'Affecter plusieurs élèves','Historique des classes':'Historique des affectations','Importer des élèves (CSV)':'Import CSV','Retirer un parent d’un élève':'Retirer un lien parental','Ajouter une photo':'Portrait de référence','Modifier un badge':'État d’un badge','Bloquer l’accès au badge':'Révoquer l’accès élève','Vérifier les passages':'Vérifier la chronologie','Activer la vérification par photo':'Activer le contrôle visuel'};
+            const title=i===0&&primaryTitles[slug]?primaryTitles[slug]:labels[titles[i].trim()]??titles[i].trim();
             await actions.getByRole('button').nth(i).click();
             const dialog=page.getByRole('dialog',{name:title,exact:true});
             await dialog.waitFor();
@@ -327,8 +334,10 @@ try{
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
       const studentContext=await newContext();
       try{
-        const badge=await studentContext.newPage();await badge.goto(new URL('/badge/activation',base).href);
-        await badge.locator('input[name=token]').fill(activations[0].activation_token);
+        const badge=await studentContext.newPage();await badge.goto(new URL('/badge#activation='+activations[0].activation_token,base).href);
+        await badge.locator('input[name=pin]').waitFor();
+        assert.equal(await badge.locator('input[name=token]:visible').count(),0,'Lien personnel : seul le PIN est demandé');
+        assert.equal(new URL(badge.url()).hash,'','Le secret est retiré de la barre d’adresse');
         await badge.locator('input[name=pin]').fill(activations[0].activation_pin);
         await badge.getByRole('button',{name:'Activer mon badge',exact:true}).click();
         await badge.locator('.badge-qr svg').waitFor();

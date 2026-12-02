@@ -86,3 +86,16 @@ et leurs RPC existants sont conservés. Les registres partagent la recherche,
 les filtres, la pagination et les statuts sémantiques. Les vues agent, parent,
 élève et authentification reçoivent des ajustements propres à leurs usages.
 La CI doit confirmer l'absence de régression avant fusion.
+
+## Consultation et distribution des badges
+
+Les registres secondaires permettent d'ouvrir les détails en cliquant sur
+une ligne ou son premier champ au clavier. Les fiches générées sont présentées
+dans un registre paginé (20 par page), avec une seule fiche visible à la fois
+et l'impression de tout le lot. Les secrets restent en mémoire de la page,
+pas dans le registre visible. Le lien personnel `/badge#activation=…` fournit
+la capacité de 256 bits ; l'élève saisit uniquement son PIN à quatre chiffres.
+Le fragment est retiré de l'adresse après lecture. Les anciennes fiches
+restent utilisables via le scanner ou la saisie manuelle. Le serveur continue
+de vérifier la capacité et le PIN, avec expiration, usage unique et limite
+d'essais. Pas d'accès public à un badge à partir d'un PIN seul.
