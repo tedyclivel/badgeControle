@@ -339,6 +339,19 @@ try{
       }finally{await page.unroute(pattern)}
       console.log('OK interface : synthèse en cours et double soumission (réponse 202 simulée)');
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
+      await page.goto(new URL('/responsable/badges',base).href);
+      const badgeRegistry=page.locator('.rd-registry').filter({has:page.getByRole('heading',{name:'Registre des badges',exact:true})});
+      await badgeRegistry.getByRole('searchbox').fill(payload);
+      const generated=badgeRegistry.locator('tbody tr').filter({hasText:payload});
+      await generated.getByText('En attente d’activation',{exact:true}).waitFor();
+      await page.reload();
+      await badgeRegistry.getByRole('searchbox').fill(payload);
+      await generated.getByText('En attente d’activation',{exact:true}).waitFor();
+      assert.equal(await generated.count(),1,'Badge toujours enregistré après rechargement');
+      await generated.getByRole('button',{name:'Voir le badge'}).click();
+      await page.getByRole('button',{name:'Générer un nouveau PIN',exact:true}).waitFor();
+      assert.equal(await page.locator('.gestion-pin').count(),0,'Aucun PIN récupérable après rechargement');
+      await page.getByRole('button',{name:'Fermer le détail'}).click();
       const studentContext=await newContext();
       try{
         const badge=await studentContext.newPage();await badge.goto(new URL('/badge',base).href);

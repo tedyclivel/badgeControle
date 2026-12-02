@@ -109,3 +109,8 @@ après génération. Le responsable peut renouveler le PIN d'un badge actif
 depuis ses détails après confirmation ; l'ancien PIN et l'accès précédent
 sont invalidés sans créer de nouveau badge. Une actualisation du navigateur
 efface les fiches temporaires, mais pas les badges ni leurs états.
+
+Les fiches et badges sont désormais présentés dans un seul registre permanent.
+Le lot temporaire n'ajoute aucune ligne séparée : il permet l'impression
+groupée et affiche les PIN disponibles dans le détail du badge. Après un
+rechargement, seuls les PIN disparaissent ; les badges et leur état restent.
