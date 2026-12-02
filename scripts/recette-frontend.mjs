@@ -206,6 +206,27 @@ try{
         await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
         else await page.locator('.gestion-intro h2').waitFor();
+        if(!['passages','anomalies'].includes(slug)){
+          const actions=page.getByRole('group',{name:'Actions de la rubrique'});
+          assert(await actions.getByRole('button').count()>0,slug+' : actions disponibles en haut');
+          assert.equal(await page.locator('.rd-form-trigger').count(),0,slug+' : aucun doublon en bas');
+          const before=await page.evaluate(()=>{
+            const actions=document.querySelector('.rd-page-actions');
+            const registry=document.querySelector('.rd-registry,.rd-route-list');
+            return !registry||!!(actions.compareDocumentPosition(registry)&Node.DOCUMENT_POSITION_FOLLOWING);
+          });
+          assert(before,slug+' : actions avant le registre dans le DOM');
+          const titles=await actions.getByRole('button').allTextContents();
+          const primaryTitles={eleves:'Inscrire un élève',classes:'Créer une classe',parents:'Inviter un parent',agents:'Inviter un agent',badges:'Préparer des fiches d’activation',controles:'Créer un point de contrôle',terminaux:'Enregistrer un terminal',itineraires:'Configurer un itinéraire',exceptions:'Déclarer une exception',rapports:'Plafond quotidien des notifications',syntheses:'Produire une synthèse'};
+          for(let i=0;i<titles.length;i++){
+            const title=i===0&&primaryTitles[slug]?primaryTitles[slug]:titles[i].trim();
+            await actions.getByRole('button').nth(i).click();
+            const dialog=page.getByRole('dialog',{name:title,exact:true});
+            await dialog.waitFor();
+            await dialog.getByRole('button',{name:'Fermer le détail'}).click();
+            await dialog.waitFor({state:'hidden'});
+          }
+        }
         if(slug==='passages'){
           await page.getByRole('combobox',{name:'Mode',exact:true}).selectOption('MANUAL');
           await page.getByRole('button',{name:'Réinitialiser',exact:true}).click();
@@ -286,7 +307,7 @@ try{
       console.log('OK XSS : charge réellement affichée comme texte dans la liste des élèves');
       // La réponse 202 est simulée ici uniquement pour tester le comportement UI.
       await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Synthèses IA',exact:true}).click();
-      await page.getByRole('button',{name:'Produire une synthèse',exact:true}).click();
+      await page.getByRole('button',{name:'Nouvelle synthèse',exact:true}).click();
       const form=page.getByRole('dialog').locator('form');
       await form.locator('select[name=class]').selectOption(cls);
       await form.locator('input[name=day]').fill('2026-11-27');

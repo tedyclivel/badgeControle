@@ -78,3 +78,27 @@
   .rd-shell.rd-secondary .rd-page-primary {border:0 !important}
   .rd-shell.rd-secondary .rd-reset-filters {border-color:var(--rd-border-control) !important}
 }
+
+/* Actions de rubrique avant les registres, dans l'ordre du DOM.
+   Aucun doublon de formulaire en bas de page. */
+.rd-shell.rd-secondary .gestion-intro>div:first-child {flex:1 1 100%}
+.rd-shell.rd-secondary .gestion-intro>.rd-page-actions {
+  display:flex;flex:1 1 100%;align-items:center;justify-content:flex-end;
+  flex-wrap:wrap;gap:12px;min-width:0;
+}
+.rd-shell.rd-secondary .gestion .rd-page-actions button {
+  min-height:44px;padding:10px 16px;max-width:100%;
+  border-radius:var(--ds-radius-control);font-size:var(--ds-small);
+  white-space:normal;line-height:1.4;box-shadow:none;
+}
+.rd-shell.rd-secondary .gestion .rd-page-actions .rd-page-action {
+  background:var(--ds-surface);color:var(--ds-text);
+  border:1px solid var(--rd-border-neutral);
+}
+.rd-shell.rd-secondary .gestion .rd-page-actions .rd-page-action:hover {background:#f5f8ff}
+.rd-shell.rd-secondary .rd-action-dialog-host {display:contents}
+@media(max-width:760px){
+  .rd-shell.rd-secondary .gestion-intro>.rd-page-actions {justify-content:flex-start;gap:8px}
+  .rd-shell.rd-secondary .gestion .rd-page-actions button {flex:1 1 140px}
+  .rd-shell.rd-secondary .gestion .rd-page-actions .rd-page-primary {flex-basis:100%;width:100%}
+}
