@@ -841,3 +841,26 @@
 @media(prefers-reduced-motion:reduce) {
   .rd-shell .rd-tools .rd-top-search {transition:none}
 }
+
+/* Details: shared neutral layout, without changing dashboard card dimensions. */
+.rd-shell .rd-clickable-row {cursor:pointer}
+.rd-shell .rd-detail-link,.rd-shell .rd-kpi-value {
+  appearance:none;border:0!important;background:transparent;box-shadow:none!important;color:inherit;
+  font:inherit;padding:0;text-align:left;cursor:pointer;max-width:100%;
+}
+.rd-shell .rd-detail-link:hover {text-decoration:underline;text-underline-offset:3px}
+.rd-shell .rd-kpi-value {display:block;width:fit-content}
+.rd-shell .rd-kpi-value strong {display:block}
+.rd-shell .rd-slot {display:flex;flex-direction:column;text-align:left;width:100%;font:inherit;cursor:pointer;min-width:0}
+.rd-shell .rd-detail-dialog {width:min(680px,calc(100vw - 32px));max-height:90dvh;overflow:auto}
+.rd-shell .rd-detail-content {display:grid;gap:20px;min-width:0}
+.rd-shell .rd-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin:0}
+.rd-shell .rd-facts>div {min-width:0;padding:12px 0;border-bottom:1px solid var(--rd-border-soft)}
+.rd-shell .rd-facts dt {font-size:12px;color:var(--ds-muted);margin-bottom:5px}
+.rd-shell .rd-facts dd {margin:0;overflow-wrap:anywhere;font-weight:500}
+.rd-shell .rd-related {display:grid;gap:8px}
+.rd-shell .rd-related h3 {margin:0;font-size:15px}
+.rd-shell .rd-related ul {list-style:none;padding:0;margin:0;max-height:320px;overflow:auto}
+.rd-shell .rd-related li {padding:10px 0;border-bottom:1px solid var(--rd-border-soft);line-height:1.5}
+.rd-shell .rd-detail-note,.rd-shell .rd-detail-empty {color:var(--ds-muted);font-size:13px;line-height:1.5}
+@media(max-width:560px){.rd-shell .rd-facts {grid-template-columns:1fr}}
