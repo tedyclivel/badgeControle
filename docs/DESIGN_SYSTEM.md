@@ -98,3 +98,14 @@ n'affichent plus de second secret, lien ni QR d'activation. Le PIN est
 à usage unique, expire après 24 heures et le serveur applique une limite
 globale persistante de 300 tentatives par minute. Les anciennes fiches non
 utilisées sont invalidées ; les sessions déjà ouvertes restent valides.
+
+### Registre des badges et récupération du PIN
+
+Le registre distingue l'état du badge (actif, suspendu, perdu, révoqué)
+de l'état d'activation. Une RPC réservée au responsable de l'établissement
+retourne uniquement les états et dates ; aucun PIN, hash ou jeton de
+session n'est envoyé. Le PIN est affiché dans le lot temporaire uniquement
+après génération. Le responsable peut renouveler le PIN d'un badge actif
+depuis ses détails après confirmation ; l'ancien PIN et l'accès précédent
+sont invalidés sans créer de nouveau badge. Une actualisation du navigateur
+efface les fiches temporaires, mais pas les badges ni leurs états.
