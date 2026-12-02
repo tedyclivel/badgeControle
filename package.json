@@ -12,7 +12,9 @@
     "build": "npm run build -w apps/web",
     "lint": "npm run lint -w apps/web",
     "test": "npm run test -w apps/web",
-    "supabase:start": "node scripts/demarrer-supabase.mjs"
+    "supabase:start": "node scripts/demarrer-supabase.mjs",
+    "demo:prepare": "node scripts/preparer-env-local.mjs && node scripts/preparer-demo.mjs",
+    "demo:start": "npm run supabase:start && npm run demo:prepare"
   },
   "repository": {
     "type": "git",

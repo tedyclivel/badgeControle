@@ -76,6 +76,35 @@ Seed local : un responsable, un agent, deux parents, 75 élèves fictifs, classe
 | Parent A | parent.a@demo.passage.test |
 | Parent B | parent.b@demo.passage.test |
 
+### Démonstration prête à l'emploi
+
+Après la première installation et l'application des migrations, lancer
+`npm run demo:prepare`. Pour démarrer une pile locale déjà initialisée,
+`npm run demo:start` enchaîne le démarrage sécurisé et cette préparation.
+Aucune création manuelle de classe, d'élève, de portrait ou de badge n'est
+nécessaire. Le script agit uniquement sur les 75 élèves identifiés du seed
+fictif, vérifie l'école et les comptes et utilise la RPC normale de génération.
+
+- Les PIN de 12 chiffres sont dans `supabase/.temp/demo-pins.csv` (ignoré par Git).
+  Ils expirent après 24 h et sont à usage unique. Relancer la préparation
+  renouvelle les PIN et révoque les sessions précédentes des élèves fictifs.
+- L'agent de démonstration retrouve le terminal préautorisé en mode Vite
+  développement après redémarrage de Vite ; le serveur contrôle toujours
+  l'autorisation. Un second appareil indépendant nécessite une autorisation
+  distincte pour le scénario d'usurpation.
+- Les 75 élèves ont des portraits dessinés, des badges et deux créneaux
+  quotidiens. Les portraits permettent de tester l'interface, pas de démontrer
+  la comparaison avec une personne réelle. Pour S3, utiliser des adultes
+  volontaires ou des supports de simulation identifiés.
+- Les codes QR signés sont produits lors de l'activation normale avec le PIN ;
+  les anciens QR du seed restent des fixtures historiques non scannables.
+- Les passages historiques et anomalies de référence datent du 27 novembre
+  2026. Les nouveaux contrôles utilisent l'heure réelle. Aucun passage
+  actuel n'est inventé. La synthèse sans clé utilise le gabarit normal.
+
+Ne jamais utiliser la commande sur une base de production. Elle n'effectue
+aucun `db reset`. Les données hors seed sont conservées.
+
 ## Tests
 
 ```bash
