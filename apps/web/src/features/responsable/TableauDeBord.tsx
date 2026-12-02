@@ -124,7 +124,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(essai+1)}/>:<DashboardOverview data={d} onPage={aller} updatedAt={updatedAt} refreshing={refreshing} classe={classe} jours={jours}/>}</>
+          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(n=>n+1)}/>:<DashboardOverview data={d} onPage={aller} updatedAt={updatedAt} refreshing={refreshing} classe={classe} jours={jours}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…

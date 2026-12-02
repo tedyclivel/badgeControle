@@ -204,6 +204,21 @@ try{
       await registry.getByText(/^Page 2 sur /).waitFor();
       await registry.getByRole('button',{name:'Précédent',exact:true}).click();
       await registry.getByText(/^Page 1 sur /).waitFor();
+      // Import réel depuis le formulaire : l'aperçu ne doit pas créer de dossier.
+      const csvRef='NAV-CSV-'+randomUUID();
+      await page.getByRole('button',{name:'Importer des élèves (CSV)',exact:true}).click();
+      const csvDialog=page.getByRole('dialog',{name:'Import CSV',exact:true});
+      await csvDialog.getByLabel('Fichier CSV').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from('matricule;nom;classe\n'+csvRef+';Élève CSV recette;Classe CSV recette')});
+      await csvDialog.getByRole('button',{name:'Vérifier le fichier',exact:true}).click();
+      await csvDialog.getByRole('button',{name:'Importer 1 élèves',exact:true}).waitFor();
+      await csvDialog.getByRole('button',{name:'Importer 1 élèves',exact:true}).click();
+      await csvDialog.waitFor({state:'hidden'});
+      await registry.getByRole('searchbox').fill(csvRef);
+      await registry.getByText(csvRef,{exact:true}).waitFor();
+      await page.reload();
+      await registry.getByRole('searchbox').fill(csvRef);
+      await registry.getByText(csvRef,{exact:true}).waitFor();
+      await registry.getByRole('button',{name:'Effacer la recherche'}).click();
       // Captures et débordements des registres, sur bureau et téléphone.
       for(const [rubrique,slug,titre] of [
         ['Élèves','eleves','Registre des élèves'],
