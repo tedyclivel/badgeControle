@@ -1,8 +1,9 @@
-import {useState,type ReactNode} from 'react'
+import {useId,useState,type ReactNode} from 'react'
 import {ChevronLeft,ChevronRight,Search,X} from 'lucide-react'
 
 export type RegistryRow={id:string;search:string;cells:ReactNode[]}
 export function RegistryTable({title,columns,rows,filters}:{title:string;columns:string[];rows:RegistryRow[];filters?:ReactNode}){
+  const searchId=useId()
   const [query,setQuery]=useState(''),[page,setPage]=useState(0)
   const filtered=rows.filter(r=>r.search.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')))
   const last=Math.max(0,Math.ceil(filtered.length/20)-1),current=Math.min(page,last)
@@ -11,7 +12,7 @@ export function RegistryTable({title,columns,rows,filters}:{title:string;columns
   return <section className="rd-card rd-registry">
     <div className="rd-card-head"><h2>{title}</h2><span className="rd-registry-count" role="status">{filtered.length} résultat(s)</span></div>
     <div className="rd-registry-filters">
-      <label className="rd-registry-search">Rechercher<span className="rd-registry-search-field"><Search size={16} aria-hidden="true"/><input type="search" placeholder="Nom, classe…" value={query} onChange={e=>search(e.target.value)}/>{query&&<button type="button" aria-label="Effacer la recherche" onClick={()=>search('')}><X size={14}/></button>}</span></label>
+      <div className="rd-registry-search"><label htmlFor={searchId}>Rechercher</label><span className="rd-registry-search-field"><Search size={16} aria-hidden="true"/><input id={searchId} type="search" placeholder="Nom, classe…" value={query} onChange={e=>search(e.target.value)}/>{query&&<button type="button" aria-label="Effacer la recherche" onClick={()=>search('')}><X size={14}/></button>}</span></div>
       {filters}
     </div>
     <div className="rd-table-scroll" tabIndex={0} role="region" aria-label={title}>

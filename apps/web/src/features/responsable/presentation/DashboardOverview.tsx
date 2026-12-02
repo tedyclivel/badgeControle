@@ -1,4 +1,5 @@
 import {useMemo} from 'react'
+import {StatusBadge} from '../../../design-system/StatusBadge'
 import {ArrowRight,Ellipsis} from 'lucide-react'
 import type {Donnees} from '../depot'
 import {indicateurs} from '../indicateurs'
@@ -9,8 +10,8 @@ import type {PageResponsable} from './navigationResponsable'
 export type OuvrirRubrique=(page:PageResponsable,action?:string)=>void
 const labels:Record<string,string>={ACCEPTED:'Validé',REJECTED:'Refusé',REVIEW:'À vérifier',RECEIVED:'Reçu',PROCESSED:'Traité'}
 function Statut({value}:{value:string}){
-  const tone=['ACCEPTED','PROCESSED'].includes(value)?'ok':value==='REJECTED'?'alerte':'attente'
-  return <span className={'rd-tag '+tone}>{labels[value]??'À vérifier'}</span>
+  const tone=['ACCEPTED','PROCESSED'].includes(value)?'success':value==='REJECTED'?'error':value==='RECEIVED'?'info':'warning'
+  return <StatusBadge tone={tone}>{labels[value]??'À vérifier'}</StatusBadge>
 }
 export function DashboardOverview({data,onPage,updatedAt,refreshing,classe,jours}:{data:Donnees;onPage:OuvrirRubrique;updatedAt:Date|null;refreshing:boolean;classe:string;jours:number}){
   const v=useMemo(()=>indicateurs(data,classe,jours,updatedAt??new Date()),[data,classe,jours,updatedAt])

@@ -8,7 +8,6 @@ import {Gestion} from './presentation/Gestion'
 import {EventRegistry} from './presentation/EventRegistry'
 import {NavigationResponsable} from './presentation/NavigationResponsable'
 import {rubriques,type PageResponsable} from './presentation/navigationResponsable'
-import '@fontsource-variable/inter'
 import './responsable.css'
 import './responsable-shell.css'
 

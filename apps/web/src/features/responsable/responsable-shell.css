@@ -1,11 +1,11 @@
 /* Passage Responsable — grille compacte inspirée de la référence Schooling.
    Les styles de cet espace sont isolés du reste de l'application. */
 .rd-shell {
-  --nav:#fff; --hero:#f5f8ff; --green:#647cb3; --ink:#17181b;
-  --reference-pink:#feb1e8; --reference-yellow:#ffd369; --reference-blue:#c7e0fc;
-  --muted:#5e636c; --edge:#e9eaed; --gap:16px; --radius:12px;
+  --nav:var(--ds-surface); --hero:var(--ds-canvas); --green:#647cb3; --ink:var(--ds-text);
+  --reference-pink:var(--ds-pink); --reference-yellow:var(--ds-yellow); --reference-blue:var(--ds-blue);
+  --muted:var(--ds-muted); --edge:var(--ds-border); --gap:var(--ds-space-4); --radius:var(--ds-radius-card);
   display:flex; min-height:100dvh; background:var(--hero); color:var(--ink);
-  font:13px/1.45 "Inter Variable",Inter,sans-serif; font-optical-sizing:auto; font-weight:400; -webkit-font-smoothing:antialiased;
+  font:var(--ds-small)/1.45 var(--ds-font); font-optical-sizing:auto; font-weight:400; -webkit-font-smoothing:antialiased;
 }
 .rd-shell *, .rd-detail-dialog * {box-sizing:border-box}
 .rd-shell .rd-sidebar {
@@ -161,7 +161,7 @@
 .rd-route-steps li {padding:8px 0 12px 10px;border-left:1px solid var(--edge)}
 .rd-route-steps li>* {display:block;margin-bottom:4px}
 .rd-route-steps span,.rd-route-steps small {color:var(--muted)}
-.rd-detail-dialog {position:fixed;inset:0 0 0 auto;margin:0;width:min(520px,100%);max-width:100%;height:100dvh;max-height:100dvh;padding:22px;border:1px solid #e8eaee;background:#fff;color:#202124;font:13px/1.5 "Inter Variable",Inter,sans-serif}
+.rd-detail-dialog {position:fixed;inset:0 0 0 auto;margin:0;width:min(520px,100%);max-width:100%;height:100dvh;max-height:100dvh;padding:22px;border:1px solid #e8eaee;background:#fff;color:#202124;font:var(--ds-small)/1.5 var(--ds-font)}
 .rd-detail-dialog::backdrop {background:#20212455}
 .rd-detail-dialog header {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .rd-detail-dialog h2 {font-size:20px;font-weight:600}
@@ -284,7 +284,7 @@
 
 /* Échelle de référence : image 907 × 650, transposée au bureau 1440 px.
    Inter reste la police locale de Passage : la capture ne fournit pas son nom d'origine. */
-.rd-shell svg.lucide,.rd-detail-dialog svg.lucide {stroke-width:1.6}
+.rd-shell svg.lucide,.rd-detail-dialog svg.lucide {stroke-width:var(--ds-icon-stroke)}
 .rd-shell .rd-sidebar-brand svg.lucide {stroke-width:1.7}
 .rd-shell .rd-card-head button svg.lucide,.rd-shell .rd-kpi svg.lucide {stroke-width:1.75}
 .rd-shell .rd-schedule-table thead th,.rd-shell .rd-schedule-table tbody th {font-weight:400;font-size:11px}
@@ -520,4 +520,55 @@
   .rd-shell .rd-registry-filters select,.rd-shell .rd-registry-filters input,.rd-shell .rd-registry-search-field button {min-height:44px}
   .rd-shell .rd-registry td button,.rd-shell .rd-pagination button {min-height:44px}
   .rd-shell .rd-pagination-range {flex-basis:100%}
+}
+
+/* Garde-fous d'accessibilité : la densité Schooling ne doit pas réduire
+   les informations métier à 9 px ni les cibles à moins de 24 px. */
+.rd-shell .rd-kpi h2,.rd-shell .rd-nav-group button {font-size:var(--ds-small)}
+.rd-shell .rd-kpi small,.rd-shell .rd-kpi-detail,.rd-shell .rd-recent-events li,
+.rd-shell .rd-recent-events time,.rd-shell .rd-chart-legend,.rd-shell .rd-chart-legend small,
+.rd-shell .rd-card-head small,.rd-shell .rd-card-head span,.rd-shell .rd-card-head button,
+.rd-shell .rd-calendar-note,.rd-shell .rd-preview-note,.rd-shell .rd-overview-footer,
+.rd-shell .rd-slot strong,.rd-shell .rd-slot span,.rd-shell .rd-rail-link,
+.rd-shell .rd-schedule-table thead th,.rd-shell .rd-schedule-table tbody th,
+.rd-shell .rd-registry-filters label,.rd-shell .rd-registry-count,.rd-shell .rd-pagination,
+.rd-shell .rd-person-cell small,.rd-shell .rd-sidebar-info p {font-size:var(--ds-caption)}
+.rd-shell .rd-nav-group p {font-size:var(--ds-caption)}
+.rd-shell .rd-passage-preview td,.rd-shell .rd-registry td,.rd-shell .rd-person-cell strong {font-size:var(--ds-small)}
+.rd-shell .rd-passage-preview th,.rd-shell .rd-registry th {font-size:var(--ds-caption)}
+.rd-shell .rd-quick-actions button,.rd-shell .rd-tools input,.rd-shell .rd-filter-pop label {font-size:var(--ds-small)}
+.rd-shell .rd-kpi-detail,.rd-shell .rd-kpi>div>button,.rd-shell .rd-calendar-date button,
+.rd-shell .rd-calendar-views button,.rd-shell .rd-nav-group button,.rd-shell .rd-card-head button,
+.rd-shell .rd-rail-link,.rd-shell .rd-registry-search-field button {min-width:var(--ds-target-min);min-height:var(--ds-target-min)}
+.rd-shell .rd-registry-filters select,.rd-shell .rd-registry-search-field,.rd-shell .rd-filter-pop select,
+.rd-shell .rd-detail-dialog input:not([type=checkbox]):not([type=hidden]),.rd-shell .rd-detail-dialog select {
+  border-color:var(--ds-control-border);
+}
+.rd-shell .rd-registry-search-field input {border:0}
+.rd-shell .rd-detail-dialog .rd-form-actions button {border-radius:var(--ds-radius-control);min-height:var(--ds-target-touch)}
+.rd-shell .rd-detail-dialog .rd-form-actions button[type=submit] {color:var(--ds-text);background:var(--ds-blue)}
+.rd-shell .rd-tag.ok {color:var(--ds-success);background:var(--ds-success-bg)}
+.rd-shell .rd-tag.alerte {color:var(--ds-error);background:var(--ds-error-bg)}
+.rd-shell .rd-tag.attente {color:var(--ds-warning);background:var(--ds-warning-bg)}
+.rd-shell .rd-table-scroll:focus-visible,.rd-shell .rd-calendar-scroll:focus-visible {outline-offset:-3px}
+@media(min-width:900px) and (max-width:1150px) {
+  .rd-shell .rd-kpi h2,.rd-shell .rd-nav-group button,.rd-shell .rd-quick-actions button {font-size:var(--ds-caption)}
+  .rd-shell .rd-nav-group button {min-height:26px}
+  .rd-shell .rd-kpi {min-height:112px}
+  .rd-shell .rd-kpi>div>button {width:24px;height:24px}
+  .rd-shell .rd-calendar-date input,.rd-shell .rd-calendar-views button,.rd-shell .rd-calendar-date button {font-size:var(--ds-caption)}
+  .rd-shell .rd-calendar-header h2 {font-size:var(--ds-small)}
+  .rd-shell .rd-schedule-table tbody th,.rd-shell .rd-schedule-table thead th:first-child {width:44px}
+}
+@media(max-width:700px) {
+  .rd-shell .rd-kpis {grid-template-columns:1fr;gap:var(--ds-space-2)}
+  .rd-shell .rd-kpi:last-child {grid-column:auto}
+  .rd-shell .rd-kpi {min-height:100px;padding:var(--ds-space-3)}
+  .rd-shell .rd-kpi>div>button {display:grid;width:44px;height:44px}
+  .rd-shell .rd-kpi-detail,.rd-shell .rd-tools button,.rd-shell .rd-mobile,
+  .rd-shell .rd-nav-group button,.rd-shell .rd-rail-link,.rd-shell .rd-card-head button {min-height:var(--ds-target-touch)}
+  .rd-shell .rd-tools button,.rd-shell .rd-mobile {min-width:var(--ds-target-touch)}
+  .rd-shell .rd-topbar-title {font-size:var(--ds-small)}
+  .rd-shell .rd-filter-active {display:none}
+  .rd-shell .rd-kpi footer {margin-top:0}
 }

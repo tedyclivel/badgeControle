@@ -1,0 +1,46 @@
+/* Passage : source unique des fondations visuelles. Pas de logique métier. */
+:root {
+  --ds-font: "Inter Variable", Inter, system-ui, sans-serif;
+  --ds-text: #17181b;
+  --ds-muted: #4b5563;
+  --ds-surface: #ffffff;
+  --ds-canvas: #f5f8ff;
+  --ds-border: #e9eaed;
+  --ds-control-border: #747b85;
+  --ds-focus: #243143;
+  --ds-pink: #feb1e8;
+  --ds-yellow: #ffd369;
+  --ds-blue: #c7e0fc;
+  --ds-purple: #cdb6f5;
+  --ds-success: #166534;
+  --ds-success-bg: #dcfce7;
+  --ds-warning: #92400e;
+  --ds-warning-bg: #fef3c7;
+  --ds-error: #991b1b;
+  --ds-error-bg: #fee2e2;
+  --ds-info: #1e40af;
+  --ds-info-bg: #dbeafe;
+  --ds-neutral: #374151;
+  --ds-neutral-bg: #f0f2f5;
+  --ds-action: #176046;
+  --ds-action-text: #ffffff;
+  --ds-space-1: .25rem;
+  --ds-space-2: .5rem;
+  --ds-space-3: .75rem;
+  --ds-space-4: 1rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-8: 2rem;
+  --ds-caption: .75rem;
+  --ds-small: .875rem;
+  --ds-body: 1rem;
+  --ds-heading: 1.25rem;
+  --ds-title: 1.5rem;
+  --ds-metric: 2rem;
+  --ds-radius-control: .5rem;
+  --ds-radius-card: .75rem;
+  --ds-radius-pill: 999px;
+  --ds-target-min: 24px;
+  --ds-target-desktop: 40px;
+  --ds-target-touch: 44px;
+  --ds-icon-stroke: 1.6;
+}
