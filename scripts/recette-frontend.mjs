@@ -80,6 +80,19 @@ try{
       assert.equal(await page.getByRole('navigation',{name:'Choisir un enfant'}).getByRole('button').count(),label==='parent-a'?2:3,'Nombre d’enfants autorisés');
     }
     await verifier(page,label);
+    if(label==='responsable'){
+      await page.setViewportSize({width:1440,height:900});
+      await page.getByRole('button',{name:'Ajouter un élève',exact:true}).click();
+      await page.waitForURL(u=>u.pathname==='/responsable/eleves');
+      await page.getByRole('dialog',{name:'Inscrire un élève'}).waitFor();
+      await page.getByRole('button',{name:'Fermer le détail'}).click();
+      await page.getByRole('dialog').waitFor({state:'hidden'});
+      await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Tableau de bord',exact:true}).click();
+      await page.getByRole('heading',{name:'Calendrier des passages'}).waitFor();
+      await page.getByRole('button',{name:'Jour',exact:true}).click();
+      await page.getByRole('button',{name:'Semaine',exact:true}).click();
+      console.log('OK responsable : action rapide et vues du calendrier.');
+    }
     if(label.startsWith('parent')){
       await page.goto(new URL('/parent?enfant=ffffffff-ffff-4fff-8fff-ffffffffffff',base).href);
       await page.getByRole('heading',{name:'Enfant indisponible'}).waitFor();
