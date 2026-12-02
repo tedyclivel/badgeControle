@@ -334,10 +334,10 @@ try{
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
       const studentContext=await newContext();
       try{
-        const badge=await studentContext.newPage();await badge.goto(new URL('/badge#activation='+activations[0].activation_token,base).href);
+        const badge=await studentContext.newPage();await badge.goto(new URL('/badge',base).href);
         await badge.locator('input[name=pin]').waitFor();
-        assert.equal(await badge.locator('input[name=token]:visible').count(),0,'Lien personnel : seul le PIN est demandé');
-        assert.equal(new URL(badge.url()).hash,'','Le secret est retiré de la barre d’adresse');
+        assert.equal(await badge.locator('form input').count(),1,'Seul le champ PIN existe');
+        assert.equal('activation_token' in activations[0],false,'Le responsable ne reçoit aucun second secret');
         await badge.locator('input[name=pin]').fill(activations[0].activation_pin);
         await badge.getByRole('button',{name:'Activer mon badge',exact:true}).click();
         await badge.locator('.badge-qr svg').waitFor();

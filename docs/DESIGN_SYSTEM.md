@@ -93,9 +93,8 @@ Les registres secondaires permettent d'ouvrir les détails en cliquant sur
 une ligne ou son premier champ au clavier. Les fiches générées sont présentées
 dans un registre paginé (20 par page), avec une seule fiche visible à la fois
 et l'impression de tout le lot. Les secrets restent en mémoire de la page,
-pas dans le registre visible. Le lien personnel `/badge#activation=…` fournit
-la capacité de 256 bits ; l'élève saisit uniquement son PIN à quatre chiffres.
-Le fragment est retiré de l'adresse après lecture. Les anciennes fiches
-restent utilisables via le scanner ou la saisie manuelle. Le serveur continue
-de vérifier la capacité et le PIN, avec expiration, usage unique et limite
-d'essais. Pas d'accès public à un badge à partir d'un PIN seul.
+pas dans le registre visible. Le PIN de 16 chiffres est l'unique code demandé à l'élève. Les fiches
+n'affichent plus de second secret, lien ni QR d'activation. Le PIN est
+à usage unique, expire après 24 heures et le serveur applique une limite
+globale persistante de 300 tentatives par minute. Les anciennes fiches non
+utilisées sont invalidées ; les sessions déjà ouvertes restent valides.
