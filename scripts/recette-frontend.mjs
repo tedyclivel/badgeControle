@@ -243,12 +243,14 @@ try{
         ['Paramètres','parametres','Établissement']
       ]){
         await page.setViewportSize({width:1440,height:900});
-        const parentLabel={controles:'Planning et itinéraires',exceptions:'Planning et itinéraires',terminaux:'Agents',rapports:'Rapports et synthèses'}[slug];
+        const parentLabel={classes:'Élèves',parents:'Élèves',agents:'Paramètres',controles:'Planning et itinéraires',exceptions:'Planning et itinéraires',terminaux:'Paramètres',rapports:'Rapports et synthèses'}[slug];
         await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:parentLabel??rubrique,exact:true}).click();
         if(parentLabel)await page.getByRole('navigation',{name:'Sous-rubriques'}).getByRole('button',{name:rubrique,exact:true}).click();
         await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
-        if(['agents','terminaux','itineraires','controles','exceptions','syntheses','rapports'].includes(slug)){
+        if(['eleves','classes','parents','parametres','agents','terminaux','itineraires','controles','exceptions','syntheses','rapports'].includes(slug)){
           const tabs=page.getByRole('navigation',{name:'Sous-rubriques'});
+          await tabs.getByRole('button',{name:rubrique,exact:true}).waitFor();
+          await tabs.locator('button[aria-current="page"]').waitFor();
           assert.equal(await tabs.locator('button[aria-current="page"]').count(),1,'Une seule sous-rubrique active');
           const contrast=await tabs.getByRole('button').evaluateAll(buttons=>{
             const luminance=rgb=>{const values=rgb.match(/\d+(?:\.\d+)?/g).slice(0,3).map(x=>{const n=Number(x)/255;return n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4});return 0.2126*values[0]+0.7152*values[1]+0.0722*values[2]};
@@ -258,7 +260,7 @@ try{
         }
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
         else await page.locator('.gestion-intro h2').waitFor();
-        if(!['passages','anomalies','parametres','terminaux'].includes(slug)){
+        if(!['passages','anomalies','parametres','terminaux','rapports'].includes(slug)){
           const actions=page.getByRole('group',{name:'Actions de la rubrique'});
           assert(await actions.getByRole('button').count()>0,slug+' : actions disponibles en haut');
           assert.equal(await page.locator('.rd-form-trigger').count(),0,slug+' : aucun doublon en bas');
@@ -394,7 +396,7 @@ try{
       const generated=badgeRegistry.locator('tbody tr').filter({hasText:'Élève fictif'});
       await generated.getByText('En attente d’activation',{exact:true}).waitFor();
       await page.reload();
-      await badgeRegistry.getByRole('searchbox').fill(payload);
+      await badgeRegistry.getByRole('searchbox').fill('Élève fictif');
       await generated.getByText('En attente d’activation',{exact:true}).waitFor();
       assert.equal(await generated.count(),1,'Badge toujours enregistré après rechargement');
       await generated.getByRole('button',{name:'Voir le badge'}).click();

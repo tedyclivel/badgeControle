@@ -32,7 +32,7 @@ export default function ResponsableLayout({
   const [interaction,setInteraction]=useState<'keyboard'|'pointer'>('keyboard');
   const [classe,setClasse]=useState(""),[jours,setJours]=useState(7);
   useEffect(()=>{reessayer(n=>n+1)},[actif,reessayer])
-  useEffect(()=>{if(!['accueil','passages','anomalies','rapports'].includes(actif))return;const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&!document.querySelector('.rd-detail-dialog[open]'))reessayer(n=>n+1)};const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[actif,reessayer])
+  useEffect(()=>{if(!['accueil','passages','anomalies','rapports','terminaux','badges'].includes(actif))return;const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&!document.querySelector('.rd-detail-dialog[open]'))reessayer(n=>n+1)};const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[actif,reessayer])
   function aller(id: PageResponsable, action?: string) {
     const path=id==='accueil'?'/responsable':`/responsable/${id}`;
     navigate(action?path+'?'+new URLSearchParams({action}):path);
@@ -111,7 +111,7 @@ export default function ResponsableLayout({
         )}
       </header>
       <div className="rd-body">
-        {sousRubriques.find(g=>g.includes(actif))&&<nav className="rd-context-nav" aria-label="Sous-rubriques">{sousRubriques.find(g=>g.includes(actif))?.map(id=><button type="button" key={id} aria-current={actif===id?'page':undefined} onClick={()=>aller(id)}>{rubriques.find(r=>r.id===id)?.label}</button>)}</nav>}
+        {sousRubriques.find(g=>g.includes(actif))&&<nav className="rd-context-nav" aria-label="Sous-rubriques" key={actif}>{sousRubriques.find(g=>g.includes(actif))?.map(id=><button type="button" key={id} aria-current={actif===id?'page':undefined} onClick={()=>aller(id)}>{rubriques.find(r=>r.id===id)?.label}</button>)}</nav>}
         {erreur ? (
           <article role="alert" className="rd-card">
             <strong>Impossible de charger l’espace responsable.</strong>
