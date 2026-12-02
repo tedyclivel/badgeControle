@@ -38,6 +38,10 @@ begin
  end if;
 end;
 $check$;
+-- Même RPC de génération que le responsable, session locale éphémère.
+insert into auth.sessions(id,user_id,created_at,updated_at) values('${sid}','${manager}',now(),now());
+set local request.jwt.claim.sub='${manager}';
+set local request.jwt.claims='{"sub":"${manager}","role":"authenticated","session_id":"${sid}"}';
 -- Rattrapage additif des anciens seeds à cinq élèves. Ne jamais réinitialiser
 -- la base, déplacer un élève existant, ni réactiver un dossier désactivé.
 insert into public.classes(id,school_id,name)
@@ -83,10 +87,6 @@ select i.school_id,i.id,'00000000-0000-4000-8000-000000000202',2,'15:30','16:15'
 from public.itineraries i where i.school_id='${school}' and i.id in (select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid from generate_series(2001,2070) n)
 and i.active and not exists(select 1 from public.time_windows w where w.itinerary_id=i.id and w.position=2)
 on conflict(itinerary_id,position) do nothing;
--- Même RPC de génération que le responsable, session locale éphémère.
-insert into auth.sessions(id,user_id,created_at,updated_at) values('${sid}','${manager}',now(),now());
-set local request.jwt.claim.sub='${manager}';
-set local request.jwt.claims='{"sub":"${manager}","role":"authenticated","session_id":"${sid}"}';
 -- Crée uniquement les itinéraires manquants. Les itinéraires personnels
 -- et les versions historiques existantes restent intacts.
 do $planning$
