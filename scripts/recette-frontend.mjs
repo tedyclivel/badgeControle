@@ -126,8 +126,39 @@ try{
       await page.getByRole('button',{name:'Ajouter un élève',exact:true}).click();
       await page.waitForURL(u=>u.pathname==='/responsable/eleves');
       await page.getByRole('dialog',{name:'Inscrire un élève'}).waitFor();
+      await page.screenshot({path:resolve(folder,'responsable-formulaire-eleve-1440x900.png')});
       await page.getByRole('button',{name:'Fermer le détail'}).click();
       await page.getByRole('dialog').waitFor({state:'hidden'});
+      const registry=page.locator('.rd-registry').filter({has:page.getByRole('heading',{name:'Registre des élèves',exact:true})});
+      const search=registry.getByRole('searchbox');
+      await search.fill('aucun-resultat-'+randomUUID());
+      await registry.getByText('Aucun résultat à afficher.',{exact:true}).waitFor();
+      await registry.getByRole('button',{name:'Effacer la recherche'}).click();
+      assert.equal(await search.inputValue(),'','Effacement de la recherche');
+      await registry.getByRole('button',{name:'Suivant',exact:true}).click();
+      await registry.getByText(/^Page 2 sur /).waitFor();
+      await registry.getByRole('button',{name:'Précédent',exact:true}).click();
+      await registry.getByText(/^Page 1 sur /).waitFor();
+      // Captures et débordements des registres, sur bureau et téléphone.
+      for(const [rubrique,slug,titre] of [
+        ['Élèves','eleves','Registre des élèves'],
+        ['Classes','classes','Classes de l’établissement'],
+        ['Badges','badges','Registre des badges'],
+        ['Passages','passages','Passages reçus'],
+        ['Anomalies','anomalies','Anomalies détectées']
+      ]){
+        await page.setViewportSize({width:1440,height:900});
+        await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:rubrique,exact:true}).click();
+        await page.getByRole('heading',{name:titre,exact:true}).waitFor();
+        for(const [width,height] of [[1440,900],[375,812]]){
+          await page.setViewportSize({width,height});
+          await page.evaluate(()=>document.fonts.ready);
+          await page.evaluate(()=>window.scrollTo(0,0));
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),slug+' : pas de débordement horizontal à '+width+' px');
+          await page.screenshot({path:resolve(folder,'responsable-'+slug+'-'+width+'x'+height+'.png')});
+        }
+      }
+      await page.setViewportSize({width:1440,height:900});
       await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Tableau de bord',exact:true}).click();
       await page.getByRole('heading',{name:'Calendrier des passages'}).waitFor();
       await page.getByRole('button',{name:'Jour',exact:true}).click();
