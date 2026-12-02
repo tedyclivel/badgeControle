@@ -22,6 +22,10 @@ async function verifier(page,label){
   for(const [width,height] of dimensions){
     await page.setViewportSize({width,height});
     await page.evaluate(()=>document.fonts.ready);
+    if(label==='responsable'){
+      await page.evaluate(()=>{window.scrollTo(0,0);const sidebar=document.querySelector('.rd-sidebar');if(sidebar)sidebar.scrollTop=0;const nav=document.querySelector('.rd-sidebar nav');if(nav)nav.scrollTop=0;});
+      await page.mouse.move(Math.floor(width/2),10);
+    }
     const result=await page.evaluate(()=>{
       const overflows=document.documentElement.scrollWidth>innerWidth+1;
       const colored=[];
@@ -89,14 +93,16 @@ try{
       const native=await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
         const stats=rect('.rd-kpis'),rail=rect('.rd-quick-actions'),sidebar=rect('.rd-sidebar'),card=rect('.rd-kpi'),calendar=rect('.rd-calendar'),registry=rect('.rd-passage-preview');
-        return {top:stats.top,railTop:rail.top,statsRight:stats.right,railLeft:rail.left,sidebarWidth:sidebar.width,cardWidth:card.width,cardHeight:card.height,calendarTop:calendar.top,registryTop:registry.top,navTextVisible:getComputedStyle(document.querySelector('.rd-nav-group button span')).display!=='none'};
+        return {top:stats.top,railTop:rail.top,statsRight:stats.right,railLeft:rail.left,sidebarWidth:sidebar.width,cardWidth:card.width,cardHeight:card.height,calendarTop:calendar.top,registryTop:registry.top,brandTop:rect('.rd-sidebar-brand').top,brandBottom:rect('.rd-sidebar-brand').bottom,activityHeight:rect('.rd-activity-card').height,navTextVisible:getComputedStyle(document.querySelector('.rd-nav-group button span')).display!=='none'};
       });
       assert(native.navTextVisible,'907 px : navigation complète, pas une barre d’icônes');
+      assert(native.brandTop>=0&&native.brandBottom<=65,'907 px : marque visible en haut de la navigation');
+      assert(native.activityHeight<=250,'907 px : activité récente compacte');
       assert(native.sidebarWidth>=145&&native.sidebarWidth<=170,'907 px : largeur de navigation proportionnelle');
       assert(native.top<=75&&Math.abs(native.top-native.railTop)<=10,'907 px : cartes et actions alignées sous l’en-tête');
       assert(native.statsRight<native.railLeft,'907 px : panneau droit à côté du calendrier, pas en dessous');
       assert(native.cardWidth>=135&&native.cardWidth<=180,'907 px : largeur des cartes proche de la référence');
-      assert(native.cardHeight>=90&&native.cardHeight<=135,'907 px : hauteur des cartes proche de la référence');
+      assert(native.cardHeight>=90&&native.cardHeight<=115,'907 px : hauteur des cartes proche de la référence');
       assert(native.calendarTop<230&&native.registryTop<500,'907 px : calendrier puis registre dans le premier écran');
       console.log('OK responsable : composition à la résolution native 907 × 650.');
       await page.setViewportSize({width:1440,height:900});
