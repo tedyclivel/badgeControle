@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import {useLocation,useNavigate} from 'react-router-dom'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {Bell,ChevronDown,LogOut,Menu,Search,SlidersHorizontal,RefreshCw} from 'lucide-react'
@@ -31,6 +31,8 @@ export default function ResponsableLayout({
     [navigationReduite,reduireNavigation]=useState(false);
   const [interaction,setInteraction]=useState<'keyboard'|'pointer'>('keyboard');
   const [classe,setClasse]=useState(""),[jours,setJours]=useState(7);
+  useEffect(()=>{reessayer(n=>n+1)},[actif,reessayer])
+  useEffect(()=>{if(!['accueil','passages','anomalies','rapports'].includes(actif))return;const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&!document.querySelector('.rd-detail-dialog[open]'))reessayer(n=>n+1)};const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[actif,reessayer])
   function aller(id: PageResponsable, action?: string) {
     const path=id==='accueil'?'/responsable':`/responsable/${id}`;
     navigate(action?path+'?'+new URLSearchParams({action}):path);

@@ -185,3 +185,5 @@
 .rd-shell .rd-csv-metrics span {font-size:12px;color:#414751}
 .rd-shell .rd-csv-preview ul {max-height:200px;overflow:auto;margin:0}
 .rd-shell .gestion .rd-csv-confirm {background:#c7e0fc;color:#202633;min-height:44px}
+
+.rd-shell a.rd-detail-link {color:#303b49;text-decoration:underline;text-underline-offset:3px;font-weight:500;display:inline-block}

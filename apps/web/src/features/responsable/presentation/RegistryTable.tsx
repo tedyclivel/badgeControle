@@ -1,14 +1,19 @@
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react'
 import {ChevronLeft,ChevronRight,Search,X,Inbox} from 'lucide-react'
+import {useSearchParams} from 'react-router-dom'
 import {DetailDialog} from './DetailDialog'
 
 export type RegistryRow={id:string;search:string;cells:ReactNode[];onOpen?:()=>void;detailTitle?:string;detail?:ReactNode;selectable?:boolean}
 export type SelectionAction={label:string;run:(ids:string[])=>void;disabled?:boolean}
 export function RegistryTable({title,columns,rows,filters,selectionActions,selectionUniverse}:{title:string;columns:string[];rows:RegistryRow[];filters?:ReactNode;selectionActions?:SelectionAction[];selectionUniverse?:string[]}){
   const searchId=useId()
+  const [params,setParams]=useSearchParams()
+  const target=params.get('record')
+  const handled=useRef<string|null>(null)
   const [selectedId,setSelected]=useState<string|null>(null)
   const selected=rows.find(r=>r.id===selectedId)
   function open(row:RegistryRow){if(row.onOpen)row.onOpen();else setSelected(row.id)}
+  useEffect(()=>{if(!target){handled.current=null;return}if(handled.current===target)return;const row=rows.find(r=>r.id===target);if(!row)return;handled.current=target;if(row.onOpen)row.onOpen();else setSelected(row.id);const next=new URLSearchParams(params);next.delete('record');setParams(next,{replace:true})},[target,rows,params,setParams])
   const [query,setQuery]=useState(''),[page,setPage]=useState(0)
   const filtered=rows.filter(r=>r.search.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')))
   const last=Math.max(0,Math.ceil(filtered.length/20)-1),current=Math.min(page,last)

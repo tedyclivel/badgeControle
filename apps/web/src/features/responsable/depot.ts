@@ -77,6 +77,7 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
     lire(
       "anomalies",
       z.object({
+        id: s,
         student_id: s,
         passage_id: s.nullable(),
         time_window_id: s.nullable(),
@@ -86,7 +87,7 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         detected_at: s,
         resolved_at: s.nullable(),
       }),
-      "student_id,passage_id,time_window_id,type,status,day,detected_at,resolved_at",
+      "id,student_id,passage_id,time_window_id,type,status,day,detected_at,resolved_at",
       "day",
     ),
     lire("checkpoints", z.object({ id: s, label: s, type: s }), "id,label,type"),
