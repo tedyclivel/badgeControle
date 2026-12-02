@@ -107,8 +107,8 @@
 .rd-wide-quick {grid-column:1/-1}
 .rd-recent-events {list-style:none;padding:0;margin:0;display:grid;gap:9px}
 .rd-recent-events li {display:flex;gap:8px;align-items:center;font-size:12px;min-width:0}
-.rd-recent-events li>div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;min-width:0;flex:1}
-.rd-recent-events strong {font-weight:450;grid-column:1/-1;line-height:1.15}
+.rd-recent-events li>div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;min-width:0;flex:1;align-items:center}
+.rd-recent-events strong {font-weight:450;line-height:1.2}
 .rd-recent-events li>div>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rd-recent-events time {color:var(--muted);font-size:10px;white-space:nowrap}
  .rd-event-dot {display:grid;place-items:center;width:25px;height:25px;flex-shrink:0;border-radius:50%;background:#eef0f3;color:#536176}
@@ -392,4 +392,76 @@
   .rd-shell .rd-calendar-header {align-items:flex-start}
   .rd-shell .rd-calendar-date input {min-height:44px}
   .rd-shell .rd-card-head {flex-wrap:wrap}
+}
+
+/* Deuxième passe, après lecture des captures CI du 2 décembre :
+   garder les quinze rubriques accessibles, sans faire défiler la marque,
+   et rapprocher la densité des cartes de la référence. */
+.rd-shell .rd-sidebar-brand {flex-shrink:0}
+.rd-shell .rd-sidebar-info {flex-shrink:0}
+.rd-shell .rd-recent-events .rd-event-text {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35;color:var(--ink)}
+.rd-shell .rd-event-text>span {color:var(--muted)}
+.rd-shell .rd-event-text strong {font-weight:500}
+.rd-shell .rd-recent-events time {font-variant-numeric:tabular-nums}
+.rd-shell .rd-quick-actions button {line-height:1.2}
+.rd-shell .rd-quick-actions button svg {width:15px;height:15px}
+.rd-shell .rd-schedule-table thead th:first-child {white-space:nowrap;overflow-wrap:normal}
+.rd-shell .rd-card h2 {font-weight:450}
+.rd-shell .rd-topbar-title {font-weight:450}
+.rd-shell .rd-passage-preview .rd-card-head button {font-weight:450}
+@media(min-width:900px) {
+  .rd-shell .rd-sidebar {overflow:hidden}
+  .rd-shell .rd-sidebar nav {min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;align-content:start;flex:0 1 auto}
+  .rd-shell .rd-nav-group button {min-width:0}
+  .rd-shell .rd-nav-group button span {overflow-wrap:anywhere}
+  .rd-shell .rd-sidebar-info {margin-top:auto;margin-bottom:0}
+  .rd-shell .rd-sidebar-brand {padding-bottom:clamp(10px,1.1vw,16px)}
+  .rd-shell .rd-recent-events {gap:clamp(5px,.5vw,7px)}
+  .rd-shell .rd-event-dot {width:clamp(17px,1.55vw,23px);height:clamp(17px,1.55vw,23px)}
+  .rd-event-dot svg {width:13px;height:13px}
+  .rd-shell .rd-activity-card .rd-card-head,.rd-shell .rd-badge-card .rd-card-head {margin-bottom:clamp(9px,.9vw,13px)}
+  .rd-shell .rd-activity-card .rd-rail-link {padding-top:7px;margin-top:8px}
+  .rd-shell .rd-donut-total {gap:1px}
+  .rd-shell .rd-chart-legend {gap:clamp(5px,.5vw,7px)}
+  .rd-shell .rd-calendar-note {margin-top:5px}
+  .rd-shell .rd-schedule-table thead th {padding-block:5px}
+  .rd-shell .rd-calendar-scroll {scrollbar-width:thin}
+  .rd-shell .rd-kpi footer {column-gap:5px;row-gap:2px}
+  .rd-shell .rd-kpi-detail {min-height:19px;line-height:1.15}
+}
+@media(min-width:900px) and (max-width:1150px) {
+  .rd-shell .rd-sidebar {padding-block:9px}
+  .rd-shell .rd-sidebar-brand {padding:0 5px 9px;min-height:30px}
+  .rd-shell .rd-sidebar nav {gap:3px}
+  .rd-nav-group {gap:0}
+  .rd-nav-group p {line-height:1.1;margin-bottom:2px;margin-top:1px}
+  .rd-shell .rd-nav-group button {min-height:23px;padding:3px 5px;line-height:1.2}
+  .rd-shell .rd-sidebar-info {padding:9px 8px;gap:4px}
+  .rd-shell .rd-sidebar-info>svg {width:17px;height:17px}
+  .rd-shell .rd-sidebar-info p {line-height:1.35}
+  .rd-shell .rd-sidebar-info button {min-height:26px}
+  .rd-shell .rd-kpi {padding:9px 11px;gap:3px}
+  .rd-shell .rd-kpi footer {flex-wrap:wrap}
+  .rd-shell .rd-kpi small {font-size:10px;white-space:nowrap}
+  .rd-shell .rd-kpi-detail {font-size:9px;padding:2px 5px}
+  .rd-shell .rd-kpi h2 {font-size:11px;letter-spacing:-.01em}
+  .rd-shell .rd-quick-actions button {font-size:10px;padding:5px 6px;min-height:36px}
+  .rd-shell .rd-quick-actions button svg {width:13px;height:13px}
+  .rd-shell .rd-calendar {padding:9px 10px}
+  .rd-shell .rd-calendar-header {margin-bottom:7px}
+  .rd-shell .rd-calendar-header h2 {font-size:11px}
+  .rd-shell .rd-calendar-date button,.rd-shell .rd-calendar-views button {min-height:23px}
+  .rd-shell .rd-schedule-table thead th:first-child,.rd-shell .rd-schedule-table tbody th {width:39px;font-size:9px}
+  .rd-shell .rd-calendar-note {font-size:10px}
+  .rd-shell .rd-recent-events li {font-size:10px}
+  .rd-shell .rd-recent-events time {font-size:9px}
+  .rd-shell .rd-activity-card,.rd-shell .rd-badge-card {padding:9px}
+  .rd-shell .rd-rail-link {font-size:10px}
+}
+@media(min-width:1151px) {
+  .rd-shell .rd-sidebar nav {gap:7px}
+  .rd-shell .rd-nav-group button {min-height:30px}
+}
+@media(max-width:899px) {
+  .rd-shell .rd-event-text {white-space:normal;overflow-wrap:anywhere}
 }
