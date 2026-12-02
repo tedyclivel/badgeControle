@@ -579,3 +579,15 @@
   .rd-shell .rd-topbar-title {flex:1 1 110px}
   .rd-shell .rd-tools {flex-shrink:0}
 }
+
+/* Une colonne de statut ne doit jamais casser les mots lettre par lettre.
+   Le registre est une région défilable ; son contenu reste intact. */
+.rd-shell .rd-passage-preview table {min-width:600px;table-layout:auto}
+.rd-shell .rd-passage-preview .ds-status {white-space:nowrap;overflow-wrap:normal;min-width:max-content}
+.rd-shell .rd-preview-scroll-note {display:none;font-size:var(--ds-caption);color:var(--ds-muted);margin:var(--ds-space-2) 0 0}
+.rd-shell .rd-tools input::placeholder {color:var(--ds-muted);opacity:1}
+.rd-shell .rd-route-list,.rd-shell .gestion-bloc,.rd-shell .gestion-fiche {min-width:0;overflow-wrap:anywhere}
+.rd-shell .rd-sidebar nav {scroll-padding-block:5px}
+@media(max-width:1150px) {
+  .rd-shell .rd-preview-scroll-note {display:block}
+}

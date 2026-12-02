@@ -35,6 +35,7 @@ async function auditAccessibility(page,label){
   });
   await writeFile(resolve(folder,'a11y-'+label+'.json'),JSON.stringify(result,null,2));
   console.log('Accessibilité '+label+' : '+result.violations.length+' règle(s) en échec, '+result.incomplete.length+' à vérifier manuellement.');
+  if(result.violations.length)failures.push('Accessibilité '+label+' : '+result.violations.map(v=>v.id+' ('+v.count+')').join(', '));
 }
 async function verifier(page,label){
   const dimensions=[[320,640],[375,812],[768,1024],[1024,768],[1440,900],[640,320],[812,375]];
@@ -167,11 +168,22 @@ try{
         ['Classes','classes','Classes de l’établissement'],
         ['Badges','badges','Registre des badges'],
         ['Passages','passages','Passages reçus'],
-        ['Anomalies','anomalies','Anomalies détectées']
+        ['Anomalies','anomalies','Anomalies détectées'],
+        ['Parents','parents','Parents rattachés à l’établissement'],
+        ['Agents','agents','Agents de contrôle'],
+        ['Points de contrôle','controles',null],
+        ['Terminaux','terminaux','Terminaux enregistrés'],
+        ['Itinéraires','itineraires',null],
+        ['Exceptions','exceptions','Exceptions des 32 derniers jours'],
+        ['Notifications','rapports',null],
+        ['Synthèses IA','syntheses','Historique des synthèses des 32 derniers jours'],
+        ['Paramètres','parametres','Informations de l’établissement']
       ]){
         await page.setViewportSize({width:1440,height:900});
         await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:rubrique,exact:true}).click();
-        await page.getByRole('heading',{name:titre,exact:true}).waitFor();
+        await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
+        if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
+        else await page.locator('.gestion-intro h1').waitFor();
         for(const [width,height] of [[1440,900],[375,812]]){
           await page.setViewportSize({width,height});
           await page.evaluate(()=>document.fonts.ready);
@@ -271,6 +283,7 @@ try{
         await badge.locator('input[name=pin]').fill(activations[0].activation_pin);
         await badge.getByRole('button',{name:'Activer mon badge',exact:true}).click();
         await badge.locator('.badge-qr svg').waitFor();
+        assert.equal(await badge.getByRole('img',{name:'Badge numérique personnel à présenter à un agent'}).count(),1,'Le QR doit disposer d’un nom accessible');
         await auditAccessibility(badge,'eleve-badge-actif');
         await badge.getByRole('button',{name:'Fermer mon accès'}).click();
         await badge.getByRole('heading',{name:'Activer mon badge'}).waitFor();

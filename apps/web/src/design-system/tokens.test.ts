@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest'
-import css from './tokens.css?raw'
+import {readFileSync} from 'node:fs'
+const css=readFileSync(new URL('./tokens.css',import.meta.url),'utf8')
 const color=(name:string)=>{
   const match=css.match(new RegExp('--ds-'+name+':\\s*(#[0-9a-f]{6})\\s*;','i'))
   if(!match)throw Error('Token absent : '+name)

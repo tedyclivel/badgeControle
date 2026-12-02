@@ -52,12 +52,13 @@ sans justification.
 - Playwright : navigation, absence de débordement, captures et interactions.
 - Axe-core 4.10.3 : audit Chromium des écrans de démonstration, via
   `PASSAGE_A11Y=1`, avec résultats JSON dans `PASSAGE_SCREENSHOTS`.
-  Les violations sont **rapportées, pas encore bloquantes** ; une erreur
-  d'exécution de l'audit est bloquante. Après lecture de la première baseline,
-  corriger les violations puis instaurer une règle de non-régression.
+  Les violations automatiques sont **bloquantes** dans la recette Chromium,
+  comme les erreurs d'exécution de l'audit. Les résultats incomplets exigent
+  toujours une vérification humaine. La première baseline a identifié un QR
+  sans texte alternatif ; la correction est soumise à la prochaine CI.
 - Les captures sont des preuves de rendu, pas encore des snapshots de référence
   avec comparaison pixel à pixel. La validation humaine demeure requise.
-- À compléter : audit des quinze rubriques, zoom à 200 %, clavier et lecteur
+- À compléter : validation humaine des quinze rubriques (captures automatisées étendues), zoom à 200 %, clavier et lecteur
   d'écran, contraste sur illustrations, états hors ligne sur appareils réels,
   Storybook ou catalogue équivalent si utile. Aucune conformité AA déclarée.
 

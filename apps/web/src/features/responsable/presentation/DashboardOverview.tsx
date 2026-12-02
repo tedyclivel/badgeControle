@@ -37,7 +37,7 @@ export function DashboardOverview({data,onPage,updatedAt,refreshing,classe,jours
             return <tr key={p.id}><td><div className="rd-person-cell"><span className="rd-person-initial" aria-hidden="true">{name.slice(0,1)}</span><div><strong>{name}</strong><small>{classes.get(s?.class_id??'')??'Sans classe'}</small></div></div></td><td>{points.get(p.checkpoint_id)??'—'}</td><td>{p.effective_time?date.format(new Date(p.effective_time)):'Non établie'}</td><td><Statut value={p.validation_status}/></td><td><Statut value={p.sync_status}/></td></tr>
           })}</tbody></table></div>
           {!v.passages.length&&<p className="rd-empty">Aucun passage reçu pour cette sélection.</p>}
-          <p className="rd-preview-note">Un passage ne prouve pas une présence toute la journée.</p>
+          <p className="rd-preview-scroll-note">Faites défiler le tableau pour consulter toutes les colonnes.</p><p className="rd-preview-note">Un passage ne prouve pas une présence toute la journée.</p>
         </section>
       </div>
       <DashboardRail data={data} studentIds={scoped} passages={v.passages} anomalies={v.anomalies} jours={jours} openCount={v.anomaliesOuvertes} onPage={onPage}/>
