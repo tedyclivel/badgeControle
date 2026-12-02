@@ -418,7 +418,29 @@ try{
         await badge.getByRole('heading',{name:'Activer mon badge'}).waitFor();
       }catch{throw Error('Activation, affichage du QR ou fermeture élève dans le navigateur impossible')}
       finally{await studentContext.close()}
-      console.log('OK navigateur : activation anonyme, QR réellement rendu, fermeture.');
+      // Exercice du cycle de vie depuis la fiche, sans formulaire générique.
+      await page.reload();
+      await badgeRegistry.getByRole('searchbox').fill('Élève fictif');
+      const currentBadge=generated.filter({has:page.getByText('Actif',{exact:true})});
+      await currentBadge.getByRole('button',{name:'Voir le badge'}).click();
+      const detail=page.getByRole('dialog',{name:'Badge de Élève fictif',exact:true});
+      await detail.waitFor();
+      page.once('dialog',d=>d.accept());
+      await detail.getByRole('button',{name:'Suspendre',exact:true}).click();
+      await detail.waitFor({state:'hidden'});
+      await generated.getByText('Suspendu',{exact:true}).waitFor();
+      await generated.getByRole('button',{name:'Voir le badge'}).click();
+      page.once('dialog',d=>d.accept());
+      await detail.getByRole('button',{name:'Réémettre le badge',exact:true}).click();
+      await detail.waitFor({state:'hidden'});
+      await generated.getByText('Révoqué',{exact:true}).waitFor();
+      await generated.getByText('Actif',{exact:true}).waitFor();
+      await page.reload();
+      await badgeRegistry.getByRole('searchbox').fill('Élève fictif');
+      await generated.getByText('Révoqué',{exact:true}).waitFor();
+      await generated.getByText('En attente d’activation',{exact:true}).waitFor();
+      assert.equal(await generated.count(),2,'Ancien badge révoqué, nouveau badge persistant');
+      console.log('OK navigateur : activation, suspension, réémission, historique persistant.');
     }finally{if(token)await request('/auth/v1/logout?scope=local',{token,method:'POST',allowError:true}).catch(()=>{});await ctx.close()}
   }
 }finally{await browser.close()}

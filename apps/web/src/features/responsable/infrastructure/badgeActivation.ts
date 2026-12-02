@@ -18,3 +18,9 @@ export async function renewBadgePin(db:SupabaseClient,badge:string){
   if(error)throw error
   return issuedPin.parse(z.array(issuedPin).length(1).parse(data)[0])
 }
+
+export async function replaceBadge(db:SupabaseClient,student:string){
+  const {data,error}=await db.rpc('generer_activations_badges',{p_eleves:[student],p_reemission:true})
+  if(error)throw error
+  return issuedPin.parse(z.array(issuedPin).length(1).parse(data)[0])
+}

@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {RecordLink} from './RecordLink'
 import {DetailDialog} from './DetailDialog'
 import {Facts,Related,studentName,readable} from './RecordDetails'
 import type {EventSelection} from './EventDetails'
@@ -12,7 +13,7 @@ export function DashboardRail({data,studentIds,passages,anomalies,jours,openCoun
   const [badgeState,setBadgeState]=useState<string|null>(null)
   const badges=data.badges.filter(b=>studentIds.has(b.student_id))
   const distribution=badgeStates.map(s=>({...s,value:badges.filter(b=>b.status===s.status).length}))
-  const events=[...passages.map(p=>({key:'p'+p.id,time:p.server_received_at,label:p.validation_status==='ACCEPTED'?'Passage validé':p.validation_status==='REJECTED'?'Passage refusé':'Passage à vérifier',student:p.student_id,type:p.validation_status,page:'passages' as const,selection:{kind:'passage' as const,value:p}})),...anomalies.map((a,i)=>({key:'a'+i,time:a.detected_at,label:'Anomalie détectée',student:a.student_id,type:'ANOMALIE',page:'anomalies' as const,selection:{kind:'anomaly' as const,value:a}}))].sort((a,b)=>b.time.localeCompare(a.time)).slice(0,6)
+  const events=[...passages.map(p=>({key:'p'+p.id,time:p.server_received_at,label:p.validation_status==='ACCEPTED'?'Passage validé':p.validation_status==='REJECTED'?'Passage refusé':'Passage à vérifier',student:p.student_id,type:p.validation_status,page:'passages' as const,selection:{kind:'passage' as const,value:p}})),...anomalies.map(a=>({key:'a'+a.id,time:a.detected_at,label:'Anomalie détectée',student:a.student_id,type:'ANOMALIE',page:'anomalies' as const,selection:{kind:'anomaly' as const,value:a}}))].sort((a,b)=>b.time.localeCompare(a.time)).slice(0,6)
   const active=data.eleves.filter(s=>s.active&&studentIds.has(s.id))
   const equipped=new Set(badges.filter(b=>b.status==='ACTIVE').map(b=>b.student_id))
   const covered=active.filter(s=>equipped.has(s.id)).length
@@ -32,6 +33,6 @@ export function DashboardRail({data,studentIds,passages,anomalies,jours,openCoun
       {badges.length?<><div className="rd-donut"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie isAnimationActive={false} data={distribution} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="94%" paddingAngle={3} cornerRadius={5} stroke="none" onClick={(_,index)=>setBadgeState(distribution[index]?.status??null)}>{distribution.map(d=><Cell key={d.status} fill={d.color}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer><div className="rd-donut-total"><strong>{badges.length}</strong><span>badges</span></div></div><ul className="rd-chart-legend">{distribution.map(d=><li key={d.status} className="rd-clickable-row" onClick={()=>setBadgeState(d.status)}><span style={{background:d.color}}/><button className="rd-detail-link" onClick={e=>{e.stopPropagation();setBadgeState(d.status)}}>{d.name}</button><strong>{d.value}</strong><small>{Math.round(d.value*100/badges.length)} %</small></li>)}</ul></>:<p className="rd-rail-empty">Aucun badge enregistré.</p>}
       <p className="rd-coverage"><strong>{covered}/{active.length}</strong> élèves actifs équipés</p><button className="rd-rail-link" onClick={()=>onPage('badges')}>Gérer les badges <ArrowRight size={14}/></button>
     </section>
-    {badgeState&&<DetailDialog title={'Badges · '+readable(badgeState)} onClose={()=>setBadgeState(null)}><Facts items={[["Total",badges.filter(b=>b.status===badgeState).length]]}/><Related title="Élèves concernés">{badges.filter(b=>b.status===badgeState).map(b=><li key={b.id}>{studentName(data,b.student_id)}</li>)}</Related><button onClick={()=>onPage('badges')}>Ouvrir le registre des badges</button></DetailDialog>}
+    {badgeState&&<DetailDialog title={'Badges · '+readable(badgeState)} onClose={()=>setBadgeState(null)}><Facts items={[["Total",badges.filter(b=>b.status===badgeState).length]]}/><Related title="Élèves concernés">{badges.filter(b=>b.status===badgeState).map(b=><li key={b.id}><RecordLink page="badges" id={b.id}>{studentName(data,b.student_id)}</RecordLink></li>)}</Related><button onClick={()=>onPage('badges')}>Ouvrir le registre des badges</button></DetailDialog>}
   </aside>
 }
