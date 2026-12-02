@@ -4,7 +4,7 @@ import {DetailDialog} from './DetailDialog'
 
 export type RegistryRow={id:string;search:string;cells:ReactNode[];onOpen?:()=>void;detailTitle?:string;detail?:ReactNode;selectable?:boolean}
 export type SelectionAction={label:string;run:(ids:string[])=>void;disabled?:boolean}
-export function RegistryTable({title,columns,rows,filters,selectionActions}:{title:string;columns:string[];rows:RegistryRow[];filters?:ReactNode;selectionActions?:SelectionAction[]}){
+export function RegistryTable({title,columns,rows,filters,selectionActions,selectionUniverse}:{title:string;columns:string[];rows:RegistryRow[];filters?:ReactNode;selectionActions?:SelectionAction[];selectionUniverse?:string[]}){
   const searchId=useId()
   const [selectedId,setSelected]=useState<string|null>(null)
   const selected=rows.find(r=>r.id===selectedId)
@@ -13,7 +13,7 @@ export function RegistryTable({title,columns,rows,filters,selectionActions}:{tit
   const filtered=rows.filter(r=>r.search.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')))
   const last=Math.max(0,Math.ceil(filtered.length/20)-1),current=Math.min(page,last)
   const [checked,setChecked]=useState<string[]>([])
-  const allowed=new Set(rows.filter(r=>r.selectable!==false).map(r=>r.id))
+  const allowed=new Set(selectionUniverse??rows.filter(r=>r.selectable!==false).map(r=>r.id))
   const selection=checked.filter(id=>allowed.has(id))
   const visible=filtered.slice(current*20,current*20+20).filter(r=>r.selectable!==false).map(r=>r.id)
   const matching=filtered.filter(r=>r.selectable!==false).map(r=>r.id)
@@ -30,7 +30,7 @@ export function RegistryTable({title,columns,rows,filters,selectionActions}:{tit
       <div className="rd-registry-search"><label htmlFor={searchId}>Rechercher</label><span className="rd-registry-search-field"><Search size={16} aria-hidden="true"/><input id={searchId} type="search" placeholder="Rechercher…" value={query} onChange={e=>search(e.target.value)}/>{query&&<button type="button" aria-label="Effacer la recherche" onClick={()=>search('')}><X size={14}/></button>}</span></div>
       {filters}
     </div>
-    {selectionActions&&<div className="rd-selection-toolbar"><strong role="status">{selection.length} sélectionné(s)</strong><button type="button" disabled={!matching.length} onClick={()=>toggle(matching,true)}>Sélectionner les {matching.length} résultats</button><button type="button" disabled={!selection.length} onClick={()=>setChecked([])}>Tout désélectionner</button>{selectionActions.map(a=><button type="button" key={a.label} disabled={!selection.length||a.disabled} onClick={()=>a.run(selection)}>{a.label}</button>)}</div>}
+    {selectionActions&&<div className="rd-selection-toolbar"><strong role="status">{selection.length} sélectionné(s){selection.length>100?' · Réduisez à 100 pour une action collective.':''}</strong><button type="button" disabled={!matching.length} onClick={()=>toggle(matching,true)}>Sélectionner les {matching.length} résultats</button><button type="button" disabled={!selection.length} onClick={()=>setChecked([])}>Tout désélectionner</button>{selectionActions.map(a=><button type="button" key={a.label} disabled={!selection.length||a.disabled} onClick={()=>a.run(selection)}>{a.label}</button>)}</div>}
     <div className="rd-table-scroll" tabIndex={0} role="region" aria-label={title}>
       <table><thead><tr>{selectionActions&&<th scope="col"><input ref={headerCheck} type="checkbox" aria-label="Sélectionner cette page" checked={all} disabled={!visible.length} onChange={e=>toggle(visible,e.target.checked)}/></th>}{columns.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{filtered.slice(current*20,current*20+20).map(r=><tr key={r.id} className="rd-clickable-row" onClick={e=>{if(!(e.target as HTMLElement).closest('button,a,input,select,textarea,summary,details'))open(r)}}>{selectionActions&&<td><input type="checkbox" aria-label={'Sélectionner '+(typeof r.cells[0]==='string'?r.cells[0]:r.id)} disabled={r.selectable===false} checked={selection.includes(r.id)} onChange={e=>toggle([r.id],e.target.checked)}/></td>}{r.cells.map((c,i)=><td key={i}>{i===0?<button type="button" className="rd-row-link" onClick={()=>open(r)}>{c}</button>:c}</td>)}</tr>)}</tbody></table>
     </div>

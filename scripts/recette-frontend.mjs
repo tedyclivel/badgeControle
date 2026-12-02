@@ -181,6 +181,13 @@ try{
       await page.getByRole('dialog',{name:studentName,exact:true}).waitFor();
       await page.getByRole('dialog').getByRole('button',{name:'Fermer le détail'}).click();
       await page.getByRole('dialog').waitFor({state:'hidden'});
+      await registry.getByRole('checkbox',{name:'Sélectionner cette page'}).check();
+      await registry.getByRole('button',{name:'Changer de classe',exact:true}).click();
+      const selectionDialog=page.getByRole('dialog',{name:'Affecter plusieurs élèves',exact:true});
+      await selectionDialog.waitFor();
+      assert(await selectionDialog.locator('input[name=students]').count()>0,'La sélection du registre est reprise dans le formulaire');
+      await selectionDialog.getByRole('button',{name:'Fermer le détail'}).click();
+      await registry.getByRole('button',{name:'Tout désélectionner',exact:true}).click();
       const search=registry.getByRole('searchbox');
       const outlineBefore=await search.evaluate(el=>getComputedStyle(el).borderColor);
       await search.click();
@@ -207,15 +214,17 @@ try{
         ['Parents','parents','Parents rattachés à l’établissement'],
         ['Agents','agents','Agents de contrôle'],
         ['Points de contrôle','controles',null],
-        ['Terminaux','terminaux','Terminaux enregistrés'],
-        ['Itinéraires','itineraires',null],
+        ['Appareils des agents','terminaux','Terminaux enregistrés'],
+        ['Planning et itinéraires','itineraires',null],
         ['Exceptions','exceptions','Exceptions des 32 derniers jours'],
         ['Notifications','rapports',null],
-        ['Synthèses IA','syntheses','Historique des synthèses des 32 derniers jours'],
+        ['Rapports et synthèses','syntheses','Historique des synthèses des 32 derniers jours'],
         ['Paramètres','parametres','Établissement']
       ]){
         await page.setViewportSize({width:1440,height:900});
-        await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:rubrique,exact:true}).click();
+        const parentLabel={controles:'Planning et itinéraires',exceptions:'Planning et itinéraires',terminaux:'Agents',rapports:'Rapports et synthèses'}[slug];
+        await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:parentLabel??rubrique,exact:true}).click();
+        if(parentLabel)await page.getByRole('navigation',{name:'Sous-rubriques'}).getByRole('button',{name:rubrique,exact:true}).click();
         await page.waitForURL(u=>u.pathname==='/responsable/'+slug);
         if(titre)await page.getByRole('heading',{name:titre,exact:true}).waitFor();
         else await page.locator('.gestion-intro h2').waitFor();
@@ -325,7 +334,7 @@ try{
       assert.equal(await page.evaluate(()=>window.__passageXss),undefined,'Aucun script injecté exécuté');
       console.log('OK XSS : charge réellement affichée comme texte dans la liste des élèves');
       // La réponse 202 est simulée ici uniquement pour tester le comportement UI.
-      await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Synthèses IA',exact:true}).click();
+      await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Rapports et synthèses',exact:true}).click();
       await page.getByRole('button',{name:'Nouvelle synthèse',exact:true}).click();
       const form=page.getByRole('dialog').locator('form');
       await form.locator('select[name=class]').selectOption(cls);
@@ -346,8 +355,8 @@ try{
       const activations=await rpc(token,'generer_activations_badges',{p_eleves:[student],p_reemission:false});
       await page.goto(new URL('/responsable/badges',base).href);
       const badgeRegistry=page.locator('.rd-registry').filter({has:page.getByRole('heading',{name:'Registre des badges',exact:true})});
-      await badgeRegistry.getByRole('searchbox').fill(payload);
-      const generated=badgeRegistry.locator('tbody tr').filter({hasText:payload});
+      await badgeRegistry.getByRole('searchbox').fill('Élève fictif');
+      const generated=badgeRegistry.locator('tbody tr').filter({hasText:'Élève fictif'});
       await generated.getByText('En attente d’activation',{exact:true}).waitFor();
       await page.reload();
       await badgeRegistry.getByRole('searchbox').fill(payload);

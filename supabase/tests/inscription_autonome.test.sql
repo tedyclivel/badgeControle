@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users(instance_id,id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -23,6 +23,7 @@ select throws_ok($q$select public.creer_etablissement('École autonome','Directe
 select lives_ok($q$select public.creer_etablissement('École autonome','Directeur A')$q$,'Inscription confirmée');
 select is((select role from public.profiles where id=auth.uid()),'MANAGER'::public.user_role,'Rôle attribué par serveur');
 select is(public.creer_etablissement('École autonome','Directeur A'),public.current_user_school_id(),'Retry : même établissement');
+select is((select count(*) from public.checkpoints where school_id=public.current_user_school_id() and type in ('ENTRY','EXIT')),2::bigint,'Entrée et sortie proposées sans doublon');
 select is((select count(*) from public.schools),1::bigint,'Seulement son école visible');
 select throws_ok($q$select public.creer_etablissement('Autre école','Directeur A')$q$,'22023','Inscription déjà réalisée avec des informations différentes','Retry modifié refusé');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);

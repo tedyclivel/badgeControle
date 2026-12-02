@@ -80,3 +80,18 @@ Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ;
 
 
 **Durcissement de la distribution :** conserver les fiches collectives et le PIN à quatre chiffres, mais exiger la capacité secrète aléatoire de la fiche (QR lu dans Passage, ou saisie manuelle). Cinq erreurs de PIN bloquent cette fiche ; aucune activation par PIN seul. Les sessions et fiches antérieures sont révoquées par la migration de correction. Le portrait de référence demeure indispensable à toute acceptation QR ; le cache agent ne contient pas d'annuaire nominatif. Les élèves sans téléphone restent contrôlables manuellement en ligne. Le test S3 physique reste obligatoire.
+
+
+## Organisation métier de l'espace Responsable
+
+La navigation principale regroupe les lieux de passage et exceptions sous le
+planning, les appareils sous les agents, les notifications sous les rapports.
+Les routes historiques restent accessibles. Les points et identifiants
+d'appareils restent obligatoires dans les opérations de scan et d'audit.
+Les nouvelles écoles disposent d'une entrée et d'une sortie par défaut ;
+aucune école existante n'est modifiée automatiquement.
+Les sélections de dossiers actifs alimentent les formulaires collectifs
+(jusqu'à 100 élèves par transaction), sans sauvegarder les PIN dans
+le navigateur. Les itinéraires collectifs réutilisent la validation serveur
+et sont atomiques. L'inscription automatique d'appareils et l'héritage
+automatique des horaires de classe ne sont pas encore implémentés.
