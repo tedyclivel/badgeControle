@@ -46,7 +46,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-charge-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs && node --check scripts/recette-pwa-build.mjs
+        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-charge-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/preparer-demo.mjs && node --check scripts/verifier-demo.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs && node --check scripts/recette-pwa-build.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -90,6 +90,14 @@ jobs:
 
       - name: Run database tests
         run: npx supabase test db
+
+      - name: Verify ready-to-use demonstration fixtures
+        run: |
+          npm run demo:prepare
+          node scripts/verifier-demo.mjs
+          # Réinitialisation exclusive du runner CI jetable, pour isoler les tests historiques.
+          npx supabase db reset
+          rm -f apps/web/.env.local supabase/.temp/demo-pins.csv
 
       # Installation réseau distincte de la recette : les miroirs APT peuvent être lents.
       - name: Install Playwright and browser system dependencies

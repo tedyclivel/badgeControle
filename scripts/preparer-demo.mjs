@@ -70,11 +70,18 @@ const csv=resolve('supabase/.temp/demo-pins.csv');
 const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
 writeFileSync(csv,'eleve;classe;pin;expiration\n'+result.map(r=>[r.eleve,r.classe,r.pin,r.expiration].map(quote).join(';')).join('\n')+'\n',{mode:0o600});
 const env='apps/web/.env.local';
-const original=existsSync(env)?readFileSync(env,'utf8'):'';
-if(!/^VITE_PASSAGE_DEMO_READY=1\s*$/m.test(original)){
- const next=original.replace(/^VITE_PASSAGE_DEMO_READY=.*(?:\r?\n|$)/gm,'');
- writeFileSync(env,next.replace(/\s*$/,'')+'\nVITE_PASSAGE_DEMO_READY=1\n',{mode:0o600});
+let config=existsSync(env)?readFileSync(env,'utf8'):'';
+if(!/^VITE_SUPABASE_URL=.+$/m.test(config)||!/^VITE_SUPABASE_PUBLISHABLE_KEY=.+$/m.test(config)){
+ const cli=process.platform==='win32'?'npx.cmd':'npx';
+ const status=spawnSync(cli,['--no-install','supabase','status','-o','json'],{encoding:'utf8',shell:process.platform==='win32'});
+ if(status.error||status.status!==0)throw Error('Impossible de lire la configuration publique locale.');
+ const values=JSON.parse(status.stdout),url=new URL(values.API_URL),key=values.PUBLISHABLE_KEY||values.ANON_KEY;
+ assert(['localhost','127.0.0.1','[::1]'].includes(url.hostname)&&typeof key==='string'&&key.length>0,'Configuration locale attendue');
+ config=config.replace(/^VITE_SUPABASE_(URL|PUBLISHABLE_KEY)=.*(?:\r?\n|$)/gm,'');
+ config+='\nVITE_SUPABASE_URL='+url.href.replace(/\/$/,'')+'\nVITE_SUPABASE_PUBLISHABLE_KEY='+key+'\n';
 }
+config=config.replace(/^VITE_PASSAGE_DEMO_READY=.*(?:\r?\n|$)/gm,'');
+writeFileSync(env,config.replace(/\s*$/,'')+'\nVITE_PASSAGE_DEMO_READY=1\n',{mode:0o600});
 console.log('Démonstration prête : 75 PIN temporaires, portraits, horaires et appareil local.');
 console.log('PIN (24 h, usage unique) : '+csv);
 console.log('Relancer cette commande invalide les anciennes activations et sessions des élèves fictifs. Redémarrer Vite après la première préparation.');
