@@ -90,7 +90,7 @@ export function Gestion({db,d,ecole,page,recharger,nom,deconnecter}:{db:Supabase
       <Bloc title="Désactiver un agent" busy={busy} submit={run(async f=>{confirm();await rpc('desactiver_agent',{p_agent:str(f,'agent')})})}><Choix name="agent" label="Agent" options={agents.filter(a=>a.active)}/></Bloc>
 
     </>}
-    {page==='badges'&&<><aside className="gestion-notice"><strong>Avant le premier contrôle</strong><p>Ajoutez la photo de l’élève si le contrôle visuel est utilisé. Demandez ensuite à l’agent d’actualiser son application.</p></aside>
+    {page==='badges'&&<>
       <Bloc title="Préparer des fiches d’activation" busy={busy} action="Créer les fiches" submit={run(async f=>{const ids=f.getAll('students').map(String);if(!ids.length||ids.length>100)throw Error('lot');confirm();setActivations(await rpc('generer_activations_badges',{p_eleves:ids,p_reemission:f.has('reissue')}))})}><StudentSelection data={d}/><label><input type="checkbox" name="reissue"/> Remplacer les badges existants</label></Bloc>
       <ActivationBatch items={activations} name={id=>eleves.find(e=>e.id===id)?.label??'Élève'} onHide={id=>setActivations(x=>x.filter(a=>a.student_id!==id))} onMessage={(text,failed)=>{setMessage(text);setError(failed)}}/>
       <Bloc title="État d’un badge" busy={busy} submit={run(async f=>{confirm();await rpc('modifier_etat_badge',{identifiant_badge:str(f,'badge'),nouvel_etat:str(f,'status')})})}><Choix name="badge" label="Badge" options={badges}/><Choix name="status" label="Nouvel état" options={[{id:'ACTIVE',label:'Actif'},{id:'SUSPENDED',label:'Suspendu'},{id:'LOST',label:'Perdu'},{id:'REVOKED',label:'Révoqué'}]}/></Bloc>
