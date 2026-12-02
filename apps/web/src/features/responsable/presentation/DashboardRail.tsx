@@ -3,7 +3,7 @@ import {Plus,ArrowRight,ScanLine,CircleAlert,CheckCircle,Clock} from 'lucide-rea
 import type {Donnees} from '../depot'
 import type {OuvrirRubrique} from './DashboardOverview'
 
-const badgeStates=[{status:'ACTIVE',name:'Actifs',color:'#ffd168'},{status:'SUSPENDED',name:'Suspendus',color:'#f6a8b6'},{status:'LOST',name:'Perdus',color:'#c9dffe'},{status:'REVOKED',name:'Révoqués',color:'#cdb6f5'}]
+const badgeStates=[{status:'ACTIVE',name:'Actifs',color:'#ffd369'},{status:'SUSPENDED',name:'Suspendus',color:'#f6a8b6'},{status:'LOST',name:'Perdus',color:'#c7e0fc'},{status:'REVOKED',name:'Révoqués',color:'#cdb6f5'}]
 export function DashboardRail({data,studentIds,passages,anomalies,jours,openCount,onPage}:{data:Donnees;studentIds:ReadonlySet<string>;passages:Donnees['passages'];anomalies:Donnees['anomalies'];jours:number;openCount:number;onPage:OuvrirRubrique}){
   const badges=data.badges.filter(b=>studentIds.has(b.student_id))
   const distribution=badgeStates.map(s=>({...s,value:badges.filter(b=>b.status===s.status).length}))
@@ -24,7 +24,7 @@ export function DashboardRail({data,studentIds,passages,anomalies,jours,openCoun
       <button className="rd-rail-link" onClick={()=>onPage('anomalies')}><span>{openCount} anomalies ouvertes · {jours} j.</span><ArrowRight size={14}/></button>
     </section>
     <section className="rd-card rd-badge-card"><div className="rd-card-head"><h2>État des badges</h2><small>À ce jour</small></div>
-      {badges.length?<><div className="rd-donut"><ResponsiveContainer width="100%" height={218}><PieChart><Pie isAnimationActive={false} data={distribution} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="94%" paddingAngle={3} cornerRadius={5} stroke="none">{distribution.map(d=><Cell key={d.status} fill={d.color}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer><div className="rd-donut-total"><strong>{badges.length}</strong><span>badges</span></div></div><ul className="rd-chart-legend">{distribution.map(d=><li key={d.status}><span style={{background:d.color}}/>{d.name}<strong>{d.value}</strong><small>{Math.round(d.value*100/badges.length)} %</small></li>)}</ul></>:<p className="rd-rail-empty">Aucun badge enregistré.</p>}
+      {badges.length?<><div className="rd-donut"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie isAnimationActive={false} data={distribution} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="94%" paddingAngle={3} cornerRadius={5} stroke="none">{distribution.map(d=><Cell key={d.status} fill={d.color}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer><div className="rd-donut-total"><strong>{badges.length}</strong><span>badges</span></div></div><ul className="rd-chart-legend">{distribution.map(d=><li key={d.status}><span style={{background:d.color}}/>{d.name}<strong>{d.value}</strong><small>{Math.round(d.value*100/badges.length)} %</small></li>)}</ul></>:<p className="rd-rail-empty">Aucun badge enregistré.</p>}
       <p className="rd-coverage"><strong>{covered}/{active.length}</strong> élèves actifs équipés</p><button className="rd-rail-link" onClick={()=>onPage('badges')}>Gérer les badges <ArrowRight size={14}/></button>
     </section>
   </aside>
