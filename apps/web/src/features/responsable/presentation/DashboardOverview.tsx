@@ -20,14 +20,14 @@ export function DashboardOverview({data,onPage,updatedAt,refreshing,classe,jours
   const activeIds=new Set(data.eleves.filter(e=>e.active&&scoped.has(e.id)).map(e=>e.id))
   const equipped=new Set(data.badges.filter(b=>b.status==='ACTIVE'&&activeIds.has(b.student_id)).map(b=>b.student_id)).size
   const cards=[
-    {label:'Élèves inscrits',value:v.inscrits,scope:'Effectif actif',tone:'pink',page:'eleves',detail:equipped+' équipés',detailPage:'badges'},
-    {label:'Élèves contrôlés',value:v.presents,scope:'Aujourd’hui',tone:'yellow',page:'passages',detail:v.manquantsAujourdhui+' passages manquants',detailPage:'anomalies'},
-    {label:'Passages validés',value:v.passagesValidesAujourdhui,scope:'Aujourd’hui',tone:'blue',page:'passages',detail:v.retardsAujourdhui+' entrées tardives',detailPage:'passages'}
+    {label:'Élèves inscrits',value:v.inscrits,scope:'Effectif actif',tone:'pink',page:'eleves',detail:equipped+' équipés',detailLabel:equipped+' élèves équipés d’un badge actif',detailPage:'badges'},
+    {label:'Élèves contrôlés',value:v.presents,scope:'Aujourd’hui',tone:'yellow',page:'passages',detail:v.manquantsAujourdhui+' manquants',detailLabel:v.manquantsAujourdhui+' passages manquants',detailPage:'anomalies'},
+    {label:'Passages validés',value:v.passagesValidesAujourdhui,scope:'Aujourd’hui',tone:'blue',page:'passages',detail:v.retardsAujourdhui+' retards',detailLabel:v.retardsAujourdhui+' entrées tardives',detailPage:'passages'}
   ] as const
   return <section className="rd-overview" aria-label="Vue opérationnelle">
     <div className="rd-overview-layout">
       <div className="rd-overview-main">
-        <div className="rd-kpis">{cards.map(c=><article key={c.label} className={'rd-kpi rd-kpi-'+c.tone}><div><h2>{c.label}</h2><button type="button" aria-label={'Consulter : '+c.label} onClick={()=>onPage(c.page)}><Ellipsis size={17}/></button></div><strong>{c.value}</strong><footer><small>{c.scope}</small><button className="rd-kpi-detail" type="button" onClick={()=>onPage(c.detailPage)}>{c.detail}</button></footer></article>)}</div>
+        <div className="rd-kpis">{cards.map(c=><article key={c.label} className={'rd-kpi rd-kpi-'+c.tone}><div><h2>{c.label}</h2><button type="button" aria-label={'Consulter : '+c.label} onClick={()=>onPage(c.page)}><Ellipsis size={17}/></button></div><strong>{c.value}</strong><footer><small>{c.scope}</small><button className="rd-kpi-detail" type="button" aria-label={c.detailLabel} title={c.detailLabel} onClick={()=>onPage(c.detailPage)}>{c.detail}</button></footer></article>)}</div>
         <OperationalCalendar data={data} today={v.jourCourant} studentIds={scoped}/>
         <section className="rd-card rd-passage-preview">
           <div className="rd-card-head"><h2>Passages récents</h2><div className="rd-table-heading-tools"><small>{jours} derniers jours</small><button type="button" onClick={()=>onPage('passages')}>Tout voir <ArrowRight size={14}/></button></div></div>
