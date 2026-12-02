@@ -10,6 +10,7 @@ import {NavigationResponsable} from './presentation/NavigationResponsable'
 import {rubriques,type PageResponsable} from './presentation/navigationResponsable'
 import './responsable.css'
 import './responsable-shell.css'
+import './presentation/secondary.css'
 
 export default function ResponsableLayout({
   db,
@@ -37,7 +38,7 @@ export default function ResponsableLayout({
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   return (
-    <div className={`rd rd-shell${navigationReduite?' rd-shell-small':''}`} id="accueil">
+    <div className={`rd rd-shell${actif!=='accueil'?' rd-secondary':''}${navigationReduite?' rd-shell-small':''}`} id="accueil">
       <NavigationResponsable actif={actif} ouverte={menu==='nav'} reduite={navigationReduite} onPage={aller} onOuvrir={()=>ouvrir(menu==='nav'?'':'nav')} onReduire={()=>reduireNavigation(x=>!x)} school={d?.ecole.name} visualRequired={d?.ecole.visual_control_required}/>
       <div className="rd-workspace">
       <header className="rd-topbar">
