@@ -61,6 +61,46 @@ jobs:
       - name: Run backend tests
         run: deno test supabase/functions
 
+  synthese-http:
+    name: S7 - Synthese HTTP sans cle IA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Start isolated Supabase
+        run: |
+          for attempt in 1 2 3; do
+            npm run supabase:start -- -x studio,logflare,vector,imgproxy,realtime,storage-api,edge-runtime && exit 0
+            npx supabase stop || true
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Seed disposable database
+        run: npx supabase db reset
+      - name: Test S7 independently of badges and browsers
+        run: |
+          node scripts/preparer-env-local.mjs
+          npx supabase status -o json > "$RUNNER_TEMP/passage-s7-status.json"
+          env -u OPENAI_API_KEY npx supabase functions serve --env-file supabase/functions/.env.local > "$RUNNER_TEMP/passage-s7-edge.log" 2>&1 &
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-s7-status.json','utf8'));
+          const env={...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1',PASSAGE_TEST_NO_API_KEY:'1'};
+          delete env.OPENAI_API_KEY;
+          const r=spawnSync(process.execPath,['scripts/recette-synthese.mjs','--write'],{env,stdio:'inherit'});
+          process.exit(r.status??1);
+          NODE
+      - name: Stop isolated Supabase
+        if: always()
+        run: npx supabase stop
+
   database:
     name: Database - pgTAP Tests
     runs-on: ubuntu-24.04
@@ -128,9 +168,6 @@ jobs:
           const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-status.json','utf8'));
           const env={...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_MAILPIT_URL:s.MAILPIT_URL||s.INBUCKET_URL,PASSAGE_TEST_WRITE:'1',PASSAGE_TEST_NO_API_KEY:'1'};
           if(!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY)throw Error('Configuration CLI absente');
-          // Prouver S7 avant les contrôles Agent/QR et les recettes navigateur.
-          const synthesis=spawnSync(process.execPath,['scripts/recette-synthese.mjs','--write'],{env,stdio:'inherit'});
-          if(synthesis.status!==0)throw Error('Recette S7 indépendante en échec');
           let ready=false;
           for(let i=0;i<60;i++){
             try{const r=await fetch(env.SUPABASE_URL+'/functions/v1/badge_eleve',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({action:'ACTIVER',pin:'0'.repeat(12)}),signal:AbortSignal.timeout(5000)});if(r.status===403){ready=true;break}}catch{}
