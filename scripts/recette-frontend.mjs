@@ -130,6 +130,18 @@ try{
       await page.reload();
       await page.locator('.rd').first().waitFor();
       await page.setViewportSize({width:1440,height:900});
+      const compteActifs=page.locator('.rd-stats article').filter({hasText:'Élèves inscrits actifs'}).locator('strong');
+      await compteActifs.waitFor();
+      assert.equal(await page.getByRole('combobox',{name:'Période',exact:true}).inputValue(),'1','La supervision doit ouvrir sur la journée');
+      assert.equal(await compteActifs.textContent(),'2','Les deux élèves fictifs sont visibles');
+      const autreClasse=await rpc(token,'creer_classe',{p_nom:'Autre classe navigateur'});
+      await rpc(token,'creer_eleve',{p_reference:'NAV-OTHER',p_nom:'Autre élève fictif',p_classe:autreClasse});
+      await page.getByRole('button',{name:'Actualiser',exact:true}).click();
+      await page.waitForFunction(()=>document.querySelector('.rd-stats article strong')?.textContent==='3');
+      await page.getByRole('combobox',{name:'Classe',exact:true}).selectOption(cls);
+      await page.getByRole('button',{name:'Filtrer',exact:true}).click();
+      await page.waitForFunction(()=>document.querySelector('.rd-stats article strong')?.textContent==='2');
+      console.log('OK supervision : journée par défaut, actualisation manuelle et filtre de classe.');
       await page.getByRole('navigation',{name:'Rubriques Responsable'}).getByRole('button',{name:'Élèves',exact:true}).click();
       const liste=page.locator('.rd-registry').filter({has:page.getByRole('heading',{name:'Registre des élèves',exact:true})});
       await liste.getByText(payload,{exact:false}).waitFor();
