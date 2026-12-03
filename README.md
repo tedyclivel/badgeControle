@@ -37,7 +37,7 @@ npx supabase status
 node scripts/preparer-env-local.mjs
 ```
 
-Toujours démarrer ou redémarrer la pile via `npm run supabase:start`, qui applique le limiteur et arrête la pile si la sécurisation échoue. Après un redémarrage Docker isolé de Kong, réappliquer `node scripts/securiser-passerelle-locale.mjs` avant d'exposer le frontend. Cette commande configure le Kong local et vérifie que GoTrue n'a pas de port directement publié. Si elle échoue, ne pas exposer la pile.
+Toujours démarrer ou redémarrer la pile via `npm run supabase:start`, qui applique le limiteur et arrête la pile si la sécurisation échoue. Le démarrage vérifie aussi la configuration effective GoTrue (confirmation e-mail, quota jetons 30), la configuration Nginx active et la réponse HTTP Auth. Après un redémarrage Docker isolé de Kong, réappliquer `node scripts/securiser-passerelle-locale.mjs` avant d'exposer le frontend. Cette commande configure le Kong local et vérifie que GoTrue n'a pas de port directement publié. Si elle échoue, ne pas exposer la pile.
 
 Attention : db reset efface la base locale. Ne jamais utiliser ces fixtures sur une base réelle. Le dernier script crée une clé ECDSA de démonstration dans supabase/functions/.env.local (ignoré par Git) sans l'afficher ni écraser une clé existante.
 
@@ -192,3 +192,26 @@ Les choix de conception et arbitrages du candidat, ainsi que l'assistance IA à 
 ## État du lot de durcissement — PR 66
 
 La [CI du commit d6edb5c](https://github.com/tedyclivel/badgeControle/actions/runs/46272941572) a réussi. Ce lot reste sur la branche de travail tant que la fusion n'est pas attestée. Il ajoute une CSP en mode preview (pas une garantie de configuration en production), la gestion HTTP 429 et un verrou de soumission, la conservation des lots non acquittés et des réponses inconnues, un contrôle de l'ordre des fenêtres SQL et des validations QR supplémentaires. Le décodeur logiciel de secours, la journalisation serveur des échecs Auth et la recette XSS exhaustive ne sont pas terminés. Les tests physiques et les deux vidéos ne sont pas attestés. Voir [préparation de restitution](docs/RESTITUTION.md).
+
+
+### Contrôle de sécurité après l'audit Codex
+
+Sur la pile locale déjà démarrée, le diagnostic suivant ne crée aucune donnée et ne journalise aucune clé :
+
+```sh
+node scripts/diagnostic-auth-local.mjs
+```
+
+En cas de dérive confirmée, arrêter les processus Vite et `functions serve` du projet, puis, depuis sa racine :
+
+```sh
+npx supabase stop
+npm run supabase:start
+node scripts/diagnostic-auth-local.mjs
+```
+
+Ne pas utiliser `db reset`, `stop --no-backup` ni supprimer les volumes. Vérifier l'état/sauvegarde locale avant toute maintenance ; redémarrer ensuite les fonctions Edge avec le fichier local existant. Le démarrage sécurisé échoue et tente d'arrêter la pile si la configuration effective ne satisfait pas les contrôles. Si la dérive persiste, examiner la version du CLI, le fichier de configuration et les conteneurs avant toute modification.
+
+Le quota e-mail 360000 a été constaté dans l'audit Codex **et dans les journaux de la CI réussie PR 77**, alors que le fichier déclare 2. Le diagnostic signale cette divergence, ne revendique pas de limitation SMTP de production et ne bloque pas sur ce seul écart : le cahier exige notamment la limitation des tentatives de connexion, vérifiée séparément par Kong et HTTP. Les ports publiés peuvent être accessibles sur le réseau local ; réserver cette pile aux données fictives et contrôler le pare-feu, notamment pour la démonstration sur téléphone. Aucun audit d'exposition réseau externe n'est revendiqué.
+
+La recette `scripts/recette-auth-securite.mjs` crée un compte fictif non confirmé et consomme volontairement le quota de connexion ; ne l'exécuter que sur une pile jetable. Le job CI Auth dédié vérifie indépendamment des tests navigateur/Edge : réponses d'identifiants invalides, durée JWT, révocation des sessions et accès aux enfants, confirmation obligatoire et limitation HTTP malgré les en-têtes IP fournis par le client. Résultats à confirmer dans les journaux du job.
