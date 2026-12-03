@@ -153,11 +153,11 @@ export function indicateurs(
     })),
     synthesesDuJour: d.syntheses.filter(
       (s) => (!classe || s.class_id === classe) && s.day === fin,
-    ),
+    ).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
     syntheses: d.syntheses
       .filter(
         (s) => (!classe || s.class_id === classe) && jours.includes(s.day),
       )
-      .sort((a, b) => b.day.localeCompare(a.day)),
+      .sort((a, b) => b.day.localeCompare(a.day) || Date.parse(b.created_at) - Date.parse(a.created_at)),
   };
 }
