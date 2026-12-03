@@ -105,6 +105,7 @@ export function indicateurs(
             (p) =>
               p.student_id === e.id &&
               p.validation_status === "ACCEPTED" &&
+              p.clock_status !== "UNRELIABLE" &&
               p.effective_time &&
               attendus.includes(jour(p.effective_time)),
           )
@@ -150,6 +151,9 @@ export function indicateurs(
       }).format(new Date(date)),
       valeur: anomalies.filter((a) => a.day === date).length,
     })),
+    synthesesDuJour: d.syntheses.filter(
+      (s) => (!classe || s.class_id === classe) && s.day === fin,
+    ),
     syntheses: d.syntheses
       .filter(
         (s) => (!classe || s.class_id === classe) && jours.includes(s.day),
