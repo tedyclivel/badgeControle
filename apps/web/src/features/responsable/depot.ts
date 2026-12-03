@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+export function borneHistorique(maintenant = new Date()) {
+  return new Date(maintenant.getTime() - 32 * 86400000).toISOString().slice(0, 10);
+}
+
 export async function lireDashboard(db: SupabaseClient, ecole: string) {
+  const borne = borneHistorique();
   async function lire<T>(
     table: string,
     schema: z.ZodType<T>,
@@ -18,7 +23,7 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
       if (date)
         requete = requete.gte(
           date,
-          new Date(Date.now() - 32 * 86400000).toISOString().slice(0, 10),
+          borne,
         );
       const { data, error } = await requete.range(debut, debut + 499);
       if (error) throw error;
@@ -98,8 +103,9 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         text: s,
         source: s,
         fallback_reason: s.nullable(),
+        created_at: s,
       }),
-      "class_id,day,text,source,fallback_reason",
+      "class_id,day,text,source,fallback_reason,created_at",
       "day",
     ),
     lire(
