@@ -46,3 +46,19 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
   expect(v.passages).toHaveLength(2);
   expect(v.courbe.at(-1)).toEqual({ date: "2026-11-28", valeur: 1 });
 });
+
+it("ne présente jamais une synthèse historique comme celle du jour et respecte la classe", () => {
+  const synthese = (class_id: string, day: string) => ({
+    class_id, day, text: class_id + day, source: "TEMPLATE", fallback_reason: null,
+  });
+  const d: Donnees = {
+    ecole: { name: "Test", timezone: "Africa/Douala", visual_control_required: true, daily_message_limit: 3 },
+    classes: [], messagesEnAttente: 0, eleves: [], trajets: [], fenetres: [],
+    exceptions: [], badges: [], passages: [], points: [], anomalies: [],
+    syntheses: [synthese("a", "2026-11-27"), synthese("b", "2026-11-28"), synthese("a", "2026-11-28")],
+  };
+  const maintenant = new Date("2026-11-27T23:30:00Z");
+  expect(indicateurs(d, "a", 30, maintenant).synthesesDuJour).toEqual([d.syntheses[2]]);
+  expect(indicateurs(d, "", 30, maintenant).synthesesDuJour).toHaveLength(2);
+  expect(indicateurs(d, "c", 30, maintenant).synthesesDuJour).toEqual([]);
+});
