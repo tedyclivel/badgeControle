@@ -19,9 +19,6 @@ import {
 import {
   LineChart,
   Line,
-  BarChart,
-  Bar,
-  Cell,
   CartesianGrid,
   XAxis,
   YAxis,
@@ -164,106 +161,6 @@ function AttendanceChart({ v }: { v: ReturnType<typeof indicateurs> }) {
     </ChartCard>
   );
 }
-function StudentsByClassChart({ v }: { v: ReturnType<typeof indicateurs> }) {
-  const [barre, setBarre] = useState("");
-  return (
-    <ChartCard titre="Élèves par classe" id="classes">
-      <ResponsiveContainer width="100%" height={218}>
-        <BarChart data={v.classes}>
-          <XAxis dataKey="nom" />
-          <YAxis width={28} allowDecimals={false} />
-          <Tooltip contentStyle={tooltip} />
-          <Bar
-            dataKey="valeur"
-            name="Élèves"
-            maxBarSize={36}
-            onClick={(_, i) => setBarre(v.classes[i].nom)}
-          >
-            {v.classes.map((c, i) => (
-              <Cell
-                key={c.nom}
-                fill={(barre ? c.nom === barre : i === 0) ? vert : "#e5e7eb"}
-              />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </ChartCard>
-  );
-}
-function BadgeDistributionChart({ v }: { v: ReturnType<typeof indicateurs> }) {
-  const [filtre, setFiltre] = useState("TOUS");
-  const actifs = filtre === "INACTIFS" ? 0 : v.actifs;
-  const inactifs = filtre === "ACTIFS" ? 0 : v.totalBadges - v.actifs;
-  const total = actifs + inactifs;
-  return (
-    <ChartCard
-      titre="Répartition des badges"
-      id="badges"
-      action={
-        <select
-          className="rd-mini-filter"
-          aria-label="Filtrer les badges"
-          value={filtre}
-          onChange={(e) => setFiltre(e.target.value)}
-        >
-          <option value="TOUS">Tous</option>
-          <option value="ACTIFS">Actifs</option>
-          <option value="INACTIFS">Non actifs</option>
-        </select>
-      }
-    >
-      {total ? (
-        <div className="rd-circles">
-          {[actifs, inactifs].map((n, i) => (
-            <div key={i}>
-              <b>{Math.round((n * 100) / total)} %</b>
-              <span>
-                {i ? "Non actifs" : "Actifs"} · {n}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p>Aucun badge enregistré.</p>
-      )}
-    </ChartCard>
-  );
-}
-function AttendanceRanking({ v }: { v: ReturnType<typeof indicateurs> }) {
-  const [limite, setLimite] = useState(3);
-  return (
-    <ChartCard
-      titre="Jours avec un passage"
-      action={
-        <select
-          className="rd-mini-filter"
-          aria-label="Nombre d’élèves du classement"
-          value={limite}
-          onChange={(e) => setLimite(Number(e.target.value))}
-        >
-          <option value="3">Top 3</option>
-          <option value="6">Top 6</option>
-        </select>
-      }
-    >
-      {v.classement.length ? (
-        <ol>
-          {v.classement.slice(0, limite).map((e, i) => (
-            <li key={i} className="rd-rang">
-              <span className="rd-avatar">{e.nom[0]}</span>
-              <strong>{e.nom}</strong>
-              <small>{e.taux} %</small>
-              <span>{e.jours} j</span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p>Aucun jour de présence attendu pour cette sélection.</p>
-      )}
-    </ChartCard>
-  );
-}
 function WeeklyAnomaliesChart({ v }: { v: ReturnType<typeof indicateurs> }) {
   const [filtre, setFiltre] = useState("TOUTES");
   const semaine = v.semaine.map((jour) => ({
@@ -286,6 +183,9 @@ function WeeklyAnomaliesChart({ v }: { v: ReturnType<typeof indicateurs> }) {
           <option value="MISSING">Manquantes</option>
           <option value="OUTSIDE_WINDOW">Hors fenêtre</option>
           <option value="DUPLICATE_SCAN">Doubles scans</option>
+          <option value="UNEXPECTED_CHECKPOINT">Points inattendus</option>
+          <option value="UNRELIABLE_CLOCK">Horloges non fiables</option>
+          <option value="QR_DUPLICATION">QR dupliqués</option>
         </select>
       }
     >
@@ -308,13 +208,14 @@ function WeeklyAnomaliesChart({ v }: { v: ReturnType<typeof indicateurs> }) {
 }
 function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string; onPage:(page:PageResponsable)=>void }) {
   const [choix, setChoix] = useState(""),
-    [periode, setPeriode] = useState(30);
-  const [filtre, setFiltre] = useState({ classe: "", jours: 30 });
+    [periode, setPeriode] = useState(1);
+  const [filtre, setFiltre] = useState({ classe: "", jours: 1 });
   const v = useMemo(
     () => indicateurs(d, filtre.classe, filtre.jours),
     [d, filtre],
   );
 
+  const syntheseDuJour = filtre.classe ? v.synthesesDuJour[0] : undefined;
   const etudiant = new Map(d.eleves.map((e) => [e.id, e]));
   const classes = new Map(d.classes.map((c) => [c.id, c.name]));
   const points = new Map(d.points.map((p) => [p.id, p.label]));
@@ -351,9 +252,9 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
           value={periode}
           onChange={(e) => setPeriode(Number(e.target.value))}
         >
-          {[7, 14, 30].map((n) => (
+          {[1, 7, 14, 30].map((n) => (
             <option key={n} value={n}>
-              {n} derniers jours
+              {n === 1 ? 'Aujourd’hui' : n + ' derniers jours'}
             </option>
           ))}
         </select>
@@ -368,7 +269,7 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
           { titre: "Passages validés", n: v.passagesValidesAujourdhui, Icon: Activity,periode:`Aujourd’hui · ${v.jourCourant}` },
           { titre: "Passages manquants", n: v.manquantsAujourdhui, Icon: UserRoundMinus,periode:`Aujourd’hui · ${v.jourCourant}` },
           { titre: "Entrées tardives", n: v.retardsAujourdhui, Icon: Clock3,periode:`Aujourd’hui · ${v.jourCourant}` },
-          { titre: "Anomalies ouvertes", n: v.anomaliesOuvertes, Icon: Bell,periode:`Sur les ${filtre.jours} derniers jours` },
+          { titre: "Anomalies ouvertes", n: v.anomaliesOuvertes, Icon: Bell,periode:`${filtre.jours === 1 ? 'Aujourd’hui' : 'Sur les '+filtre.jours+' derniers jours'}` },
         ].map(({ titre, n, Icon,periode }) => (
           <article
             key={titre}
@@ -389,7 +290,7 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
           </article>
         ))}
       </div>
-      <OperationalCalendar data={d} today={v.jourCourant}/>
+      <OperationalCalendar data={d} today={v.jourCourant} classId={filtre.classe}/>
       </>}
       {(page === "accueil" || page === "passages") &&
       <ChartCard
@@ -403,7 +304,7 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
             "Élève",
             "Classe",
             "Point de contrôle",
-            "Heure",
+            "Heure retenue",
             "Validation",
             "Synchronisation",
           ]}
@@ -413,29 +314,20 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
               e?.full_name ?? "—",
               classes.get(e?.class_id ?? "") ?? "—",
               points.get(p.checkpoint_id) ?? "—",
-              heure(p.effective_time ?? p.server_received_at),
+              p.effective_time && p.clock_status !== "UNRELIABLE" ? heure(p.effective_time) : "À vérifier",
               <Etiquette key="validation" valeur={p.validation_status} />,
               <Etiquette key="synchronisation" valeur={p.sync_status} />,
             ];
           })}
         />
       </ChartCard>}
-      {page === "accueil" && <>
-      <div className="rd-first" id="rapports">
-        <AttendanceChart v={v} />
-        <StudentsByClassChart v={v} />
-      </div>
-      <div className="rd-three">
-        <BadgeDistributionChart v={v} />
-        <AttendanceRanking v={v} />
-        <WeeklyAnomaliesChart v={v} />
-      </div>
-      </>}
+
       {(page === "accueil" || page === "anomalies") &&
       <ChartCard
         titre="Anomalies récentes"
         id="anomalies"
         className="rd-data-card rd-anomalies-card"
+        action={page==='accueil'?<button onClick={()=>onPage('anomalies')}>Voir toutes les anomalies</button>:undefined}
       >
         <DataTable
           titres={["Élève", "Anomalie", "Détection", "Statut", "Résolution"]}
@@ -455,31 +347,37 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
         titre="Synthèse journalière"
         id="syntheses"
         className="rd-summary-card"
+        action={<button onClick={()=>onPage("syntheses")}>Générer une synthèse</button>}
       >
-        {v.syntheses[0] ? (
+        {syntheseDuJour ? (
           <>
             <div className="rd-summary-meta">
               <span>
-                {v.syntheses[0].day} · {classes.get(v.syntheses[0].class_id)}
+                {syntheseDuJour.day} · {classes.get(syntheseDuJour.class_id)}
               </span>
               <span
-                className={`rd-source ${v.syntheses[0].source.toLowerCase()}`}
+                className={`rd-source ${syntheseDuJour.source.toLowerCase()}`}
               >
-                {v.syntheses[0].source === "MODEL"
+                {syntheseDuJour.source === "MODEL"
                   ? "Modèle IA"
                   : "Mode dégradé"}
               </span>
             </div>
-            <p>{v.syntheses[0].text}</p>
-            {v.syntheses[0].fallback_reason && (
-              <small>{messageRepli(v.syntheses[0].fallback_reason)}</small>
+            <p>{syntheseDuJour.text}</p>
+            <small>Dernière synthèse enregistrée pour cette classe et ce jour. Régénérez-la après de nouveaux passages.</small>
+            {syntheseDuJour.fallback_reason && (
+              <small>{messageRepli(syntheseDuJour.fallback_reason)}</small>
             )}
           </>
         ) : (
-          <p>Aucune synthèse enregistrée sur cette période.</p>
+          <p>{filtre.classe ? 'Aucune synthèse enregistrée pour cette classe aujourd’hui.' : 'Sélectionnez une classe pour consulter sa synthèse du jour.'}</p>
         )}
       </ChartCard>}
-    </div>{page==='accueil'&&<DashboardRail data={d} onPage={onPage}/>}</div>
+      {page === "accueil" && filtre.jours > 1 && <div className="rd-first" id="rapports">
+        <AttendanceChart v={v} />
+        <WeeklyAnomaliesChart v={v} />
+      </div>}
+    </div>{page==='accueil'&&<DashboardRail data={d} onPage={onPage} classId={filtre.classe}/>}</div>
   );
 }
 
@@ -494,9 +392,10 @@ export default function ResponsableLayout({
   nom: string;
   deconnecter:()=>void;
 }) {
-  const { d, erreur, setErreur, reessayer, essai } = useDashboard(db, ecole);
   const location=useLocation(),navigate=useNavigate();
   const actif=rubriques.find(r=>r.id===location.pathname.split('/')[2])?.id??'accueil';
+  const surveillance = actif === "accueil" || actif === "passages" || actif === "anomalies";
+  const { d, actualise, erreur, setErreur, reessayer, essai } = useDashboard(db, ecole, surveillance);
   const [recherche, chercher] = useState(""),
     [menu, ouvrir] = useState(""),
     [navigationReduite,reduireNavigation]=useState(false);
@@ -595,6 +494,7 @@ export default function ResponsableLayout({
             <p>Voici un aperçu de l’activité de votre établissement.</p>
           </div>
         </div>}
+        {surveillance && d && !erreur && <div className="rd-card-head"><small role="status">Données reçues par le serveur · Actualisées à {actualise ? new Date(actualise).toLocaleTimeString("fr-FR", {timeZone:d.ecole.timezone}) : "—"}</small><button type="button" onClick={()=>reessayer(n=>n+1)}>Actualiser</button></div>}
         {erreur ? (
           <article role="alert" className="rd-card">
             <strong>Impossible de charger l’espace responsable.</strong>
