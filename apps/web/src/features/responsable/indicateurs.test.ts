@@ -48,17 +48,17 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
 });
 
 it("ne présente jamais une synthèse historique comme celle du jour et respecte la classe", () => {
-  const synthese = (class_id: string, day: string) => ({
-    class_id, day, text: class_id + day, source: "TEMPLATE", fallback_reason: null,
+  const synthese = (class_id: string, day: string, created_at = day + "T07:00:00Z") => ({
+    class_id, day, created_at, text: class_id + day, source: "TEMPLATE", fallback_reason: null,
   });
   const d: Donnees = {
     ecole: { name: "Test", timezone: "Africa/Douala", visual_control_required: true, daily_message_limit: 3 },
     classes: [], messagesEnAttente: 0, eleves: [], trajets: [], fenetres: [],
     exceptions: [], badges: [], passages: [], points: [], anomalies: [],
-    syntheses: [synthese("a", "2026-11-27"), synthese("b", "2026-11-28"), synthese("a", "2026-11-28")],
+    syntheses: [synthese("a", "2026-11-27"), synthese("b", "2026-11-28"), synthese("a", "2026-11-28"), synthese("a", "2026-11-28", "2026-11-28T08:00:00Z")],
   };
-  const maintenant = new Date("2026-11-27T23:30:00Z");
-  expect(indicateurs(d, "a", 30, maintenant).synthesesDuJour).toEqual([d.syntheses[2]]);
-  expect(indicateurs(d, "", 30, maintenant).synthesesDuJour).toHaveLength(2);
+  const maintenant = new Date("2026-11-28T09:00:00Z");
+  expect(indicateurs(d, "a", 30, maintenant).synthesesDuJour).toEqual([d.syntheses[3], d.syntheses[2]]);
+  expect(indicateurs(d, "", 30, maintenant).synthesesDuJour).toHaveLength(3);
   expect(indicateurs(d, "c", 30, maintenant).synthesesDuJour).toEqual([]);
 });
