@@ -11,14 +11,34 @@ assert.equal(a.status,400);assert.equal(b.status,a.status);
 assert.equal(a.data?.error_code,b.data?.error_code);
 assert.equal(a.data?.msg??a.data?.message,b.data?.msg??b.data?.message);
 console.log('OK : réponses identiques pour identifiants invalides');
-const tokens=await Promise.all([login(email),login(email)]);
-assert.notEqual(tokens[0],tokens[1]);
-for(const token of tokens)assert.equal(await rpc(token,'session_est_active'),true);
-await request('/auth/v1/logout?scope=local',{token:tokens[0],method:'POST'});
-assert.equal(await rpc(tokens[0],'session_est_active'),false);
-assert.equal(await rpc(tokens[1],'session_est_active'),true);
-await request('/auth/v1/logout?scope=local',{token:tokens[1],method:'POST'});
-console.log('OK : sessions concurrentes et révocation locale isolée');
+const tokens=[];
+try{
+  tokens.push(await login(email));tokens.push(await login(email));
+  assert.notEqual(tokens[0],tokens[1]);
+  for(const token of tokens){
+    assert.equal(await rpc(token,'session_est_active'),true);
+    const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
+    assert(Number.isInteger(claims.iat)&&Number.isInteger(claims.exp)&&claims.exp>claims.iat&&claims.exp-claims.iat<=900,'Durée JWT supérieure à 15 minutes');
+  }
+  await request('/auth/v1/logout?scope=local',{token:tokens[0],method:'POST'});
+  assert.equal(await rpc(tokens[0],'session_est_active'),false);
+  assert.equal(await rpc(tokens[1],'session_est_active'),true);
+  const revoked=await request('/rest/v1/parent_enfants?select=id',{token:tokens[0],allowError:true});
+  assert(!revoked.ok||Array.isArray(revoked.data)&&revoked.data.length===0,'Ancienne session encore autorisée à lire un enfant');
+  const active=await request('/rest/v1/parent_enfants?select=id',{token:tokens[1]});
+  assert(Array.isArray(active.data)&&active.data.length>0,'La deuxième session doit conserver ses accès');
+}finally{
+  for(const token of tokens)await request('/auth/v1/logout?scope=local',{token,method:'POST',allowError:true}).catch(()=>{});
+}
+console.log('OK : JWT limité à 15 minutes, sessions concurrentes, révocation et données protégées');
+const settings=await request('/auth/v1/settings');
+assert.equal(settings.data?.mailer_autoconfirm,false,'Confirmation email obligatoire');
+const fresh=randomUUID()+'@example.com',password='Passage!'+randomUUID();
+const signup=await request('/auth/v1/signup',{body:{email:fresh,password}});
+assert(!signup.data?.access_token,'Une inscription non confirmée ne doit pas donner de session');
+const pending=await request(endpoint,{body:{email:fresh,password},allowError:true});
+assert(!pending.ok&&!pending.data?.access_token,'Connexion avant confirmation interdite');
+console.log('OK : inscription non confirmée sans session, connexion refusée');
 // Dernier test : épuise volontairement le quota IP de cette instance jetable.
 let limited=false;
 // Vérifier aussi un compte existant : un quota par compte ne doit pas être confondu avec le quota IP.
