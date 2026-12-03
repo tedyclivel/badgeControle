@@ -46,7 +46,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-charge-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/recette-synthese.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/preparer-demo.mjs && node --check scripts/verifier-demo.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs && node --check scripts/recette-pwa-build.mjs
+        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/diagnostic-auth-local.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-charge-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/recette-synthese.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/preparer-demo.mjs && node --check scripts/verifier-demo.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs && node --check scripts/recette-pwa-build.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -60,6 +60,43 @@ jobs:
 
       - name: Run backend tests
         run: deno test supabase/functions
+
+  auth-http:
+    name: Auth - Configuration et securite HTTP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Start isolated Supabase
+        run: |
+          for attempt in 1 2 3; do
+            npm run supabase:start -- -x studio,logflare,vector,imgproxy,realtime,storage-api,edge-runtime && exit 0
+            npx supabase stop || true
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Seed disposable database
+        run: npx supabase db reset
+      - name: Check effective Auth and HTTP security
+        run: |
+          node scripts/diagnostic-auth-local.mjs
+          npx supabase status -o json > "$RUNNER_TEMP/passage-auth-only-status.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-auth-only-status.json','utf8'));
+          const r=spawnSync(process.execPath,['scripts/recette-auth-securite.mjs'],{env:{...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1'},stdio:'inherit'});
+          process.exit(r.status??1);
+          NODE
+      - name: Stop isolated Supabase
+        if: always()
+        run: npx supabase stop
 
   synthese-http:
     name: S7 - Synthese HTTP sans cle IA
