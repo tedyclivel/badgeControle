@@ -32,7 +32,7 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
     fenetres: [],
     exceptions: [],
     badges: [],
-    passages: [passage, passage, { ...passage, student_id: "b" }],
+    passages: [passage, { ...passage, id: "p2" }, { ...passage, id: "p3", student_id: "b" }],
     points: [],
     anomalies: [],
     syntheses: [],
@@ -45,4 +45,9 @@ it("compte chaque élève une fois selon le jour local et limite les résultats 
   expect(v.jourCourant).toBe('2026-11-28');
   expect(v.passages).toHaveLength(2);
   expect(v.courbe.at(-1)).toEqual({ date: "2026-11-28", valeur: 1 });
+  const douteux = { ...passage, id: "p4", clock_status: "UNRELIABLE" };
+  const avecDoute = indicateurs({ ...d, passages: [...d.passages, douteux] }, 'a', 1, new Date('2026-11-28T02:00:00Z'));
+  expect(avecDoute.passages).toHaveLength(3);
+  expect(avecDoute.passagesValidesAujourdhui).toBe(2);
+  expect(avecDoute.presents).toBe(1);
 });
