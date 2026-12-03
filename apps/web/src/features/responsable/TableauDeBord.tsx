@@ -364,7 +364,7 @@ function Dashboard({ d, page = "accueil", onPage }: { d: Donnees; page?: string;
               </span>
             </div>
             <p>{syntheseDuJour.text}</p>
-            <small>Dernière synthèse enregistrée pour cette classe et ce jour. Régénérez-la après de nouveaux passages.</small>
+            <small>Enregistrée le {heure(syntheseDuJour.created_at)}. Régénérez-la après de nouveaux passages.</small>
             {syntheseDuJour.fallback_reason && (
               <small>{messageRepli(syntheseDuJour.fallback_reason)}</small>
             )}
