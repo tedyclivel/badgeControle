@@ -86,3 +86,10 @@ déduite des captures ou des tests unitaires frontend.
 La publication GitHub est bloquée localement par `Permission denied
 (publickey)` lors du fetch SSH. Aucune PR, validation CI distante ou fusion
 n'est attestée à ce stade.
+
+
+## Conformité fonctionnelle — lot supervision (3 décembre 2026)
+
+La vue initiale est limitée au jour courant dans le fuseau de l'école. Les autres périodes restent consultables pour les tendances. La classe sélectionnée s'applique aux compteurs, aux listes, au calendrier et aux badges ; les badges sont un état actuel et le calendrier reste une projection des créneaux, avant exceptions. La synthèse en accueil n'est jamais celle d'une autre journée : classe explicite, dernière version enregistrée et horodatage. La génération reste dans son module, via le contrat serveur existant. Un rafraîchissement manuel et une lecture toutes les 30 secondes lorsque la supervision est visible permettent de consulter les événements déjà reçus par le serveur. Aucune promesse d'observer un scan encore hors ligne. Les formulaires de gestion ne sont pas actualisés par ce minuteur.
+
+Le classement des élèves, le second graphique des badges et le fil d'activité redondant ont été retirés de l'accueil. L'historique chargé reste borné à 32 jours (limite annoncée ; pas d'affirmation d'exhaustivité). Aucun changement des règles serveur, du schéma, des rôles ou des scénarios de sécurité. Tests de sélection de synthèse et recette navigateur sur données fictives ajoutés ; résultats CI et essais locaux à vérifier avant fusion. Le refus de copie du badge avant premier contrôle et les scénarios physiques restent à démontrer selon le cahier.
