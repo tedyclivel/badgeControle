@@ -54,15 +54,12 @@ function startSql(sql){
 const claims=`select set_config('request.jwt.claim.sub','${manager}',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','${manager}','role','authenticated','session_id','${manager}')::text,true);`;
 
-let originalTimezone='';
 let student='';
+let replacementSession;
+let holidaySession;
+const day=syncSql(`select to_char((clock_timestamp() at time zone timezone)::date,'YYYY-MM-DD') from public.schools where id='${school}';`);
+assert.match(day,/^\\d{4}-\\d{2}-\\d{2}$/,'School local date fixture missing');
 try{
-  originalTimezone=syncSql(`select timezone from public.schools where id='${school}';`);
-  assert.ok(originalTimezone,'School timezone fixture missing');
-  syncSql(`update public.schools set timezone='UTC' where id='${school}';
-delete from public.schedule_exceptions
- where school_id='${school}' and student_id is null
-   and day=current_date and type='HOLIDAY';`);
 
   const created=syncSql(`begin;
 set local role authenticated;
@@ -74,11 +71,11 @@ commit;`);
   student=match[1];
 
   syncSql(`insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
-values('${anomalyId}','${school}','${student}',current_date,'MISSING','${dedup}');`);
+values('${anomalyId}','${school}','${student}','${day}'::date,'MISSING','${dedup}');`);
 
   // B owns the exclusive planning lock first, then pauses. A must be able to
   // finish its holiday + rectification while B waits for the daily lock.
-  const replacement=startSql(`begin;
+  replacementSession=startSql(`begin;
 set local statement_timeout='12000ms';
 set local deadlock_timeout='200ms';
 ${claims}
@@ -96,8 +93,8 @@ select public.remplacer_itineraires_lot(
 commit;
 select 'REPLACE_DONE';`);
 
-  await replacement.ready;
-  const holiday=startSql(`begin;
+  await replacementSession.ready;
+  holidaySession=startSql(`begin;
 set local statement_timeout='12000ms';
 set local deadlock_timeout='200ms';
 ${claims}
@@ -106,7 +103,7 @@ select public.creer_exception(null,current_date,'HOLIDAY','Concurrency lock-orde
 commit;
 select 'HOLIDAY_DONE';`);
 
-  const [holidayResult,replacementResult]=await Promise.all([holiday.done,replacement.done]);
+  const [holidayResult,replacementResult]=await Promise.all([holidaySession.done,replacementSession.done]);
   assert.equal(holidayResult.code,0,'Holiday transaction failed: '+holidayResult.stderr+' '+holidayResult.stdout);
   assert.equal(replacementResult.code,0,'Replacement transaction failed: '+replacementResult.stderr+' '+replacementResult.stdout);
   assert.match(holidayResult.stdout,/HOLIDAY_DONE/,'Holiday transaction did not commit');
@@ -115,12 +112,12 @@ select 'HOLIDAY_DONE';`);
   const verified=syncSql(`select 'ANOMALY='||status from public.anomalies where id='${anomalyId}';
 select 'ACTIVE_ROUTES='||count(*) from public.itineraries
  where school_id='${school}' and student_id='${student}' and active
-   and valid_from<=current_date and (valid_until is null or valid_until>=current_date);`);
+   and valid_from<='${day}'::date and (valid_until is null or valid_until>='${day}'::date);`);
   assert.match(verified,/ANOMALY=RESOLVED/,'Holiday did not resolve the planning anomaly: '+verified);
   assert.match(verified,/ACTIVE_ROUTES=1/,'Replacement did not leave exactly one current route: '+verified);
   console.log('OK concurrence itinéraires : deux sessions PostgreSQL ; jour férié et remplacement simultanés terminés sans interblocage.');
 }finally{
-  if(originalTimezone){
-    syncSql(`update public.schools set timezone='${originalTimezone.replace(/'/g,"''")}' where id='${school}';`);
+  for(const session of [holidaySession,replacementSession]){
+    if(session?.child.exitCode===null && session.child.signalCode===null) session.child.kill('SIGTERM');
   }
 }
