@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(26);
+select plan(28);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 select ok(not has_table_privilege('authenticated','public.student_control_photos','SELECT'),'Photos privées');
 set local role authenticated;
@@ -18,6 +18,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012'
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000012"}',true);
 select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')),1::bigint,'Agent autorisé : portrait du badge');
 select is((select count(*) from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')),1::bigint,'Agent autorisé : identité d’un badge scanné');
+select is((select photo_available from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')),true,'Le statut du portrait est fourni à l’agent autorisé');
 select is((select badge_id::text from public.lire_photos_controle('00000000-0000-4000-8000-000000000501',null,1)),'00000000-0000-4000-8000-000000000601','Portrait lié au bon badge');
 select is((select photo_version::text from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')),current_setting('test.photo'),'Version du portrait exacte');
 select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601',1)),0::bigint,'Pagination exclut le badge déjà lu');
@@ -32,6 +33,8 @@ select is((select status::text from public.qr_codes where id='99000000-0000-4000
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000903','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,'PHOTO',null),'PHOTO_UNAVAILABLE_OR_STALE','Photo manquante refusée');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000904','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,'PHOTO',current_setting('test.photo')::uuid),'ACCEPTED','Identité confirmée acceptée');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000904','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,'PHOTO',current_setting('test.photo')::uuid),'ALREADY_SYNCED','Reprise sans doublon');
+delete from public.student_control_photos where student_id=(select student_id from public.badges where id='00000000-0000-4000-8000-000000000601');
+select is((select photo_available from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')),false,'Le portrait est facultatif pour cet élève');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99003,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000907','99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,'MANUAL',null),'ACCEPTED','Sans portrait, confirmation manuelle acceptée');
