@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(11);
+select plan(13);
 
 update public.schools set daily_message_limit=100
 where id='00000000-0000-4000-8000-000000000001';
@@ -129,6 +129,41 @@ select is((select count(*) from public.outgoing_messages
     and kind='RECTIFICATION'),
   0::bigint,
   'Le parent non averti ne reçoit pas de rectification inutile');
+
+-- Une exception créée après un incident de sécurité ne doit pas le clôturer.
+insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
+values
+ ('70000000-0000-4000-8000-000000000c07','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111',current_date+3,'DUPLICATE_SCAN','test-exception-security-duplicate'),
+ ('70000000-0000-4000-8000-000000000c08','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111',current_date+3,'QR_DUPLICATION','test-exception-security-replay'),
+ ('70000000-0000-4000-8000-000000000c09','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111',current_date+3,'UNRELIABLE_CLOCK','test-exception-security-clock');
+insert into public.outgoing_messages(school_id,student_id,parent_id,anomaly_id,day,text,status,kind,processed_at)
+values
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111','00000000-0000-4000-8000-000000000021','70000000-0000-4000-8000-000000000c07',current_date+3,'Incident sécurité','SIMULATED','ANOMALY',now()),
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111','00000000-0000-4000-8000-000000000021','70000000-0000-4000-8000-000000000c08',current_date+3,'Incident sécurité','SIMULATED','ANOMALY',now()),
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000111','00000000-0000-4000-8000-000000000021','70000000-0000-4000-8000-000000000c09',current_date+3,'Incident sécurité','SIMULATED','ANOMALY',now());
+set local role authenticated;
+select public.creer_exception(
+ '00000000-0000-4000-8000-000000000111',
+ current_date+3,
+ 'EXCUSED_ABSENCE',
+ 'Exception après incidents de sécurité'
+);
+reset role;
+select is((select count(*) from public.anomalies
+  where student_id='00000000-0000-4000-8000-000000000111'
+    and day=current_date+3
+    and type in ('DUPLICATE_SCAN','QR_DUPLICATION','UNRELIABLE_CLOCK')
+    and status='OPEN'),
+  3::bigint,
+  'Une exception ne résout aucun incident de sécurité');
+select is((select count(*) from public.outgoing_messages
+  where anomaly_id in (
+    '70000000-0000-4000-8000-000000000c07',
+    '70000000-0000-4000-8000-000000000c08',
+    '70000000-0000-4000-8000-000000000c09'
+  ) and kind='RECTIFICATION'),
+  0::bigint,
+  'Aucune rectification ne clôture un incident de sécurité');
 
 select * from finish();
 rollback;
