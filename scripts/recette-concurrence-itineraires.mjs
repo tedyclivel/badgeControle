@@ -1,0 +1,126 @@
+// Course réelle entre un jour férié et le remplacement d'un itinéraire.
+// Deux connexions PostgreSQL indépendantes reproduisent l'ordre de verrous
+// planning -> jour contre jour -> notification -> planning.
+import assert from 'node:assert/strict';
+import {spawn,spawnSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+
+assert.equal(process.env.PASSAGE_TEST_WRITE,'1','Recette réservée à la base CI jetable');
+const container=process.env.PASSAGE_DB_CONTAINER||'supabase_db_badgeControle';
+const school='00000000-0000-4000-8000-000000000001';
+const manager='00000000-0000-4000-8000-000000000011';
+const classId='00000000-0000-4000-8000-000000000101';
+const checkpoint='00000000-0000-4000-8000-000000000201';
+const suffix=randomUUID();
+const reference='RACE-'+suffix;
+const anomalyId=randomUUID();
+const dedup='race-holiday-replacement-'+suffix;
+const jsonWindows=JSON.stringify([{pointId:checkpoint,start:'07:00',end:'07:45',weekdays:[1,2,3,4,5,6,7]}]);
+const args=['exec','-i',container,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'];
+
+function syncSql(sql){
+  const r=spawnSync('docker',args,{input:sql,encoding:'utf8',timeout:20000});
+  if(r.error)throw r.error;
+  if(r.status!==0)throw new Error('SQL setup failed: '+(r.stderr||r.stdout));
+  return r.stdout.trim();
+}
+function startSql(sql){
+  const child=spawn('docker',args,{stdio:['pipe','pipe','pipe']});
+  let stdout='',stderr='',readyResolve,readyReject,settled=false;
+  let timer;
+  const ready=new Promise((resolve,reject)=>{
+    readyResolve=resolve;readyReject=reject;
+    timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('PostgreSQL session did not reach READY'));}},10000);
+  });
+  const done=new Promise(resolve=>{
+    child.stdout.on('data',chunk=>{
+      stdout+=chunk.toString();
+      if(!settled&&stdout.split(/\\r?\\n/).includes('READY')){
+        settled=true;clearTimeout(timer);readyResolve();
+      }
+    });
+    child.stderr.on('data',chunk=>{stderr+=chunk.toString()});
+    child.on('error',error=>{
+      if(!settled){settled=true;clearTimeout(timer);readyReject(error)}
+    });
+    child.on('close',code=>{
+      if(!settled){settled=true;clearTimeout(timer);readyReject(new Error('PostgreSQL session exited before READY: '+stderr+' '+stdout))}
+      resolve({code,stdout,stderr});
+    });
+  });
+  child.stdin.end(sql);
+  return {child,ready,done};
+}
+const claims=`select set_config('request.jwt.claim.sub','${manager}',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','${manager}','role','authenticated','session_id','${manager}')::text,true);`;
+
+let originalTimezone='';
+let student='';
+try{
+  originalTimezone=syncSql(`select timezone from public.schools where id='${school}';`);
+  assert.ok(originalTimezone,'School timezone fixture missing');
+  syncSql(`update public.schools set timezone='UTC' where id='${school}';
+delete from public.schedule_exceptions
+ where school_id='${school}' and student_id is null
+   and day=current_date and type='HOLIDAY';`);
+
+  const created=syncSql(`begin;
+set local role authenticated;
+${claims}
+select 'STUDENT='||public.creer_eleve('${reference}','Élève test concurrence','${classId}');
+commit;`);
+  const match=created.match(/STUDENT=([0-9a-f-]{36})/i);
+  assert.ok(match,'Could not create the concurrency fixture student: '+created);
+  student=match[1];
+
+  syncSql(`insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
+values('${anomalyId}','${school}','${student}',current_date,'MISSING','${dedup}');`);
+
+  // B owns the exclusive planning lock first, then pauses. A must be able to
+  // finish its holiday + rectification while B waits for the daily lock.
+  const replacement=startSql(`begin;
+set local statement_timeout='12000ms';
+set local deadlock_timeout='200ms';
+${claims}
+select 1 from public.students where id='${student}' and school_id='${school}' for update;
+select pg_advisory_xact_lock(hashtextextended('itinerary:${school}:${student}',0));
+select 'READY';
+select pg_sleep(2);
+set local role authenticated;
+select public.remplacer_itineraires_lot(
+  array['${student}'::uuid],
+  current_date,
+  null,
+  '${jsonWindows.replace(/'/g,"''")}'::jsonb
+);
+commit;
+select 'REPLACE_DONE';`);
+
+  await replacement.ready;
+  const holiday=startSql(`begin;
+set local statement_timeout='12000ms';
+set local deadlock_timeout='200ms';
+${claims}
+set local role authenticated;
+select public.creer_exception(null,current_date,'HOLIDAY','Concurrency lock-order regression');
+commit;
+select 'HOLIDAY_DONE';`);
+
+  const [holidayResult,replacementResult]=await Promise.all([holiday.done,replacement.done]);
+  assert.equal(holidayResult.code,0,'Holiday transaction failed: '+holidayResult.stderr+' '+holidayResult.stdout);
+  assert.equal(replacementResult.code,0,'Replacement transaction failed: '+replacementResult.stderr+' '+replacementResult.stdout);
+  assert.match(holidayResult.stdout,/HOLIDAY_DONE/,'Holiday transaction did not commit');
+  assert.match(replacementResult.stdout,/REPLACE_DONE/,'Replacement transaction did not commit');
+
+  const verified=syncSql(`select 'ANOMALY='||status from public.anomalies where id='${anomalyId}';
+select 'ACTIVE_ROUTES='||count(*) from public.itineraries
+ where school_id='${school}' and student_id='${student}' and active
+   and valid_from<=current_date and (valid_until is null or valid_until>=current_date);`);
+  assert.match(verified,/ANOMALY=RESOLVED/,'Holiday did not resolve the planning anomaly: '+verified);
+  assert.match(verified,/ACTIVE_ROUTES=1/,'Replacement did not leave exactly one current route: '+verified);
+  console.log('OK concurrence itinéraires : deux sessions PostgreSQL ; jour férié et remplacement simultanés terminés sans interblocage.');
+}finally{
+  if(originalTimezone){
+    syncSql(`update public.schools set timezone='${originalTimezone.replace(/'/g,"''")}' where id='${school}';`);
+  }
+}
