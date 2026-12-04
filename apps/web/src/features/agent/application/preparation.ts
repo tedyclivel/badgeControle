@@ -40,6 +40,9 @@ export async function chargerService(agentId:string,schoolId:string):Promise<Ser
   }finally{db.close()}
 }
 export async function preparerService(db:SupabaseClient,agentId:string,schoolId:string,deviceId:string,pointId:string):Promise<Service>{
+  // Portraits are encrypted locally with Web Crypto. Browsers only expose
+  // SubtleCrypto in secure contexts (HTTPS or localhost), including on mobile.
+  if(!globalThis.isSecureContext||!globalThis.crypto?.subtle)throw Error('secure-context-required')
   const raw=await db.functions.invoke('preparer_terminal',{body:{deviceId,clockTime:new Date().toISOString()}})
   if(raw.error)throw raw.error
   const p=prepSchema.parse(raw.data),pt=p.checkpoints.find(x=>x.id===pointId);
