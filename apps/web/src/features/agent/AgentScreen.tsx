@@ -14,7 +14,7 @@ import {demanderAppareil,type InstallationAgent} from './infrastructure/installa
 import {InstallPWAPrompt} from './presentation/InstallPWAPrompt'
 import './controle.css'
 export interface AgentConnecte{readonly id:string;readonly full_name:string;readonly school_id:string}
-type Identite={passage:PassageLocalVerifie;url?:string;expiration:number;scannedAt:number;method:'PHOTO'|'MANUEL';fullName?:string;className?:string;versionPhoto?:string}
+type Identite={passage:PassageLocalVerifie;url?:string;scannedAt:number;method:'PHOTO'|'MANUEL';fullName?:string;className?:string;versionPhoto?:string}
 const qrSchema=z.object({donnees:z.object({version:z.literal(1),identifiantCodeQr:z.string().uuid(),identifiantBadge:z.string().uuid(),identifiantEcole:z.string().uuid(),numeroSequence:z.number().int().positive(),valableDepuis:z.string(),valableJusqua:z.string()}),signatureBase64:z.string().regex(/^[A-Za-z0-9_-]{86}$/)})
 const localMessages:Record<string,string>={FORMAT_INVALIDE:'Badge illisible.',ECOLE_INCORRECTE:'Badge d’un autre établissement.',CLE_PUBLIQUE_ABSENTE:'Préparez votre service avant de contrôler.',SIGNATURE_INVALIDE:'Badge non reconnu.',PAS_ENCORE_VALIDE:'Badge pas encore valable.',EXPIRE:'Badge expiré.',BADGE_REVOQUE:'Badge désactivé.',CODE_QR_DEJA_CONSOMME:'Ce badge a déjà été présenté.'}
 type EleveManuel={student_id:string;full_name:string;class_name:string|null}
@@ -85,7 +85,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
           fullName=identity?.fullName;className=identity?.className??undefined
         }
         setPhotoLoaded(false)
-        setIdentite({passage:{...result.passage,methodeVerification:'MANUEL'},expiration:Date.parse(qr.donnees.valableJusqua),scannedAt:now,method:'MANUEL',fullName,className})
+        setIdentite({passage:{...result.passage,methodeVerification:'MANUEL'},scannedAt:performance.now(),method:'MANUEL',fullName,className})
         feedback(fullName?'Aucun portrait enregistré. Vérifiez le nom, la classe et la carte scolaire de l’élève.':'Aucun portrait enregistré. Vérifiez personnellement l’identité de l’élève avant de confirmer.')
         return
       }
@@ -99,7 +99,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
   },[camera,controler,feedback])
   async function decision(confirmed:boolean){if(!identite||!service||busy||decisionLock.current||confirmed&&identite.method==='PHOTO'&&!photoLoaded)return;decisionLock.current=true;setBusy(true);const local=new BaseLocaleAgent(scopeAgent(service.agentId,service.schoolId,service.deviceId));try{
       if(!serviceValide(service)||dernierService()?.id!==service.id)throw Error('expired')
-      if(confirmed&&Date.now()-identite.scannedAt>30000){
+      if(confirmed&&performance.now()-identite.scannedAt>30000){
         feedback('Vérification trop longue. Présentez un nouveau QR.',true)
         if(identite.url)URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);lock.current=false;return
       }
