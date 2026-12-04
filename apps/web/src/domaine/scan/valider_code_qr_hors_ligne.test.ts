@@ -66,7 +66,7 @@ const donnees: DonneesCodeQr = {
   identifiantCodeQr: passage.identifiantCodeQr,
   identifiantBadge: passage.identifiantBadge,
   identifiantEcole: passage.identifiantEcole,
-  numeroSequence: 1,
+  numeroSequence: 179576640,
   valableDepuis: '2026-11-27T08:00:00.000Z',
   valableJusqua: '2026-11-27T08:00:10.000Z',
 }
