@@ -12,7 +12,7 @@ select set_config('test.clock_ref',public.preparer_horloge_terminal('00000000-00
 reset role;
 select is((select offset_seconds from public.device_clock_references where id=current_setting('test.clock_ref')::uuid),7200,'Référence serveur mesure +2 h');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
-values('00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',20,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes'),
+values('00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',20,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds'),
 ('00000000-0000-4000-8000-0000000007b2','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000602',20,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes');
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'ACCEPTED'::public.sync_result,'Scan décalé accepté après correction mesurée');
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'ALREADY_SYNCED'::public.sync_result,'Retransmission identique idempotente');
