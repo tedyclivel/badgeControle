@@ -58,7 +58,7 @@ let student='';
 let replacementSession;
 let holidaySession;
 const day=syncSql(`select to_char((clock_timestamp() at time zone timezone)::date,'YYYY-MM-DD') from public.schools where id='${school}';`);
-assert.match(day,/^\\d{4}-\\d{2}-\\d{2}$/,'School local date fixture missing');
+assert.match(day,/^\d{4}-\d{2}-\d{2}$/,'School local date fixture missing');
 try{
 
   const created=syncSql(`begin;
@@ -86,7 +86,7 @@ select pg_sleep(2);
 set local role authenticated;
 select public.remplacer_itineraires_lot(
   array['${student}'::uuid],
-  current_date,
+  '${day}'::date,
   null,
   '${jsonWindows.replace(/'/g,"''")}'::jsonb
 );
@@ -99,7 +99,7 @@ set local statement_timeout='12000ms';
 set local deadlock_timeout='200ms';
 ${claims}
 set local role authenticated;
-select public.creer_exception(null,current_date,'HOLIDAY','Concurrency lock-order regression');
+select public.creer_exception(null,'${day}'::date,'HOLIDAY','Concurrency lock-order regression');
 commit;
 select 'HOLIDAY_DONE';`);
 
