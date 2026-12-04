@@ -26,6 +26,7 @@ Deno.test('validation : lot borné et entrées non objets', () => {
 });
 Deno.test('validation : événements indépendants, UUID, signature, dates et offset', () => {
   assertEquals(evenementEstCoherent(valide), true);
+  assertEquals(evenementEstCoherent({...valide,methodeVerification:'MANUEL',versionPhoto:undefined}),true);
   assertEquals(evenementEstCoherent({...valide, decalageHorlogeSecondes: 7200}), true);
   for (const changement of [
     {identifiantAppareil: 'invalide'}, {signatureBase64: '!!!'},
