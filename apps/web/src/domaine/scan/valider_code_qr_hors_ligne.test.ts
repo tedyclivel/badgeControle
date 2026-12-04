@@ -57,7 +57,7 @@ const passage: PassageLocal = {
   identifiantEcole: 'ecole-opaque',
   identifiantAppareil: 'appareil-opaque',
   identifiantPointControle: 'point-opaque',
-  heureLocale: '2026-11-27T08:01:00.000Z',
+  heureLocale: '2026-11-27T08:00:05.000Z',
   decalageHorlogeSecondes: 120,
 }
 
@@ -68,7 +68,7 @@ const donnees: DonneesCodeQr = {
   identifiantEcole: passage.identifiantEcole,
   numeroSequence: 1,
   valableDepuis: '2026-11-27T08:00:00.000Z',
-  valableJusqua: '2026-11-27T08:05:00.000Z',
+  valableJusqua: '2026-11-27T08:00:10.000Z',
 }
 
 async function preparerCodeSigne() {
@@ -93,7 +93,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:05.000Z'),
     )
     const secondResultat = await validerCodeQrHorsLigne(
       { donnees, signatureBase64 },
@@ -146,7 +146,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:05:00.000Z'),
+      new Date('2026-11-27T08:00:10.000Z'),
     )
 
     expect(resultat).toEqual({ accepte: false, motif: 'EXPIRE' })
