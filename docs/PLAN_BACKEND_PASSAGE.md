@@ -204,7 +204,7 @@ Envoi en un seul courriel avant 23 h 59 au jour 5. Jour 0 : accusé de réceptio
 
 ### Arbitrages encore ouverts avant implémentation
 
-Preuve anti-photographie et parcours exact sur appareils hors ligne ; méthode de vérification du directeur et des responsables légaux ; canal concret d’activation élève, durée et récupération ; bornes de sessions et de cache, seuils horloge, budget IA et plafond notifications (valeurs configurables à fixer). Les choix non imposés sont proposés, pas présentés comme des exigences officielles. Le contrôle manuel est une extension, pas un remplacement du scénario QR obligatoire.
+Preuve anti-photographie et parcours exact sur appareils hors ligne ; méthode de vérification du directeur et des responsables légaux ; canal concret d’activation élève, durée et récupération ; bornes de sessions et de cache, seuils horloge, budget IA et plafond notifications (valeurs configurables à fixer). Les choix non imposés sont proposés, pas présentés comme des exigences officielles. Le contrôle manuel d'identité est le chemin de vérification d'un QR valide lorsque le portrait est absent ; il ne remplace pas le QR. Le contrôle manuel d'un élève sans téléphone reste un parcours distinct.
 
 **Règle finale :** ne pas modifier le frontend graphique ni fusionner dans `main` sans accord ; ne pas annoncer de fonctionnalité achevée sans preuves. Toute nouvelle demande modifiant le périmètre de ce document doit être signalée et consignée dans une nouvelle version.
 
