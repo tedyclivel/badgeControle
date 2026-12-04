@@ -5,3 +5,8 @@ Tests : deux parents, plafond, rectification, accès parent, retrait de lien, r�
 ## Raccordement frontend
 
 PR 51 : configuration du plafond et lancement des notifications simulées par le Responsable, avec messages métier. PR 55 : le Parent consulte notifications et rectifications par enfant autorisé, avec pagination. L'Agent ne voit pas le contenu des notifications. Aucun SMS réel ni transport externe n'est déclaré livré ; vérifier les vues et le simulateur en HTTP.
+
+
+## Verrouillage des exceptions
+
+La création d'une absence justifiée prend le même verrou établissement/jour partagé et élève/jour exclusif que la détection des passages et des absences. Un jour férié prend le verrou établissement/jour exclusif, tandis que les détections ordinaires prennent ce verrou en mode partagé : les passages de plusieurs élèves restent parallélisables, mais aucun ne peut créer une anomalie de planning au milieu de la déclaration du jour férié. Une répétition idempotente de l'exception réconcilie également les anomalies de planning encore ouvertes. Les incidents de sécurité restent ouverts.
