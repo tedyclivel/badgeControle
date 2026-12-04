@@ -78,6 +78,7 @@ Les tests de file ne prouvent pas encore la persistance IndexedDB ni l’idempot
 | T15 | Modèle renvoie une valeur inventée ou incohérente | Rejet ou rendu contrôlé ; tous les chiffres issus de la base. |
 | T16 | Demandes identiques concurrentes, budget insuffisant | Cache/coalescence ; aucun appel dépassant le plafond réservé. |
 | T17 | Clone et seed reproductible, réseau Internet coupé | Démarrage local et parcours de démonstration utilisables après préparation. |
+| T18 | QR signé avec fenêtre de 10 secondes, puis fenêtres de 9 secondes ou 5 minutes ; scan hors ligne puis synchronisation différée | Seule une fenêtre exactement égale à 10 secondes peut être acceptée ; un scan valide reste synchronisable après coupure, un QR mal formé est rejeté sans consommation. |
 
 ## Vérification finale
 
