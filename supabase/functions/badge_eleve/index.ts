@@ -26,7 +26,7 @@ Deno.serve(async(req)=>{
       return error?json({erreur:'Accès indisponible'},500):json({ferme:true});
     }
     const count=v.quantite??1;
-    if(typeof count!=='number'||!Number.isInteger(count)||count<1||count>12)return json({erreur:'Quantité invalide'},400);
+    if(typeof count!=='number'||!Number.isInteger(count)||count<1||count>360)return json({erreur:'Quantité invalide'},400);
     const {data:badge,error}=await db.rpc('lire_badge_eleve_session',{p_token:v.token});
     if(error||!badge)return json({erreur:'Accès badge indisponible'},403);
     const signingKey=Deno.env.get('CLE_PRIVEE_QR_JWK');
