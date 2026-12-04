@@ -175,3 +175,6 @@ validé sur la seule base de la présence d'un écran ou d'un script.
 La réémission depuis la fiche d'un badge et le renouvellement de son PIN
 sont deux actions distinctes, testées séparément. Les secrets d'activation
 restent temporaires et ne sont pas stockés dans le navigateur.
+
+
+Mise à jour du contrat badge (branche feat/badge-qr-10s-identite-optionnelle) : QR ECDSA de dix secondes, lot élève limité à 360 fenêtres (une heure), heure serveur pour corriger l'affichage. Le portrait est facultatif ; les identités des seuls élèves sans portrait sont préchargées chiffrées pour le mode hors ligne. La CI et la recette locale de cette branche doivent encore démontrer le parcours MANUEL, le refus si un portrait existe mais n'est pas chargé, et S3 avec/sans portrait. Les résultats historiques ci-dessus ne constituent pas une preuve de cette nouvelle implémentation.
