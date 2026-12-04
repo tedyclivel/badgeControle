@@ -4,12 +4,12 @@ set local search_path=public,extensions;
 select plan(11);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 create function pg_temp.lot(p_id uuid) returns jsonb language sql as $fn$
-  with t as(select to_timestamp(floor(extract(epoch from now())/300)*300) as start)
+  with t as(select to_timestamp(floor(extract(epoch from now())/10)*10) as start)
   select jsonb_build_array(jsonb_build_object('id',p_id,'school_id','00000000-0000-4000-8000-000000000001',
-    'badge_id','00000000-0000-4000-8000-000000000601','sequence_number',floor(extract(epoch from start)/300)::integer,
+    'badge_id','00000000-0000-4000-8000-000000000601','sequence_number',floor(extract(epoch from start)/10)::integer,
     'signed_payload',jsonb_build_object('version',1,'identifiantCodeQr',p_id,'identifiantBadge','00000000-0000-4000-8000-000000000601',
     'identifiantEcole','00000000-0000-4000-8000-000000000001','numeroSequence',floor(extract(epoch from start)/300)::integer,
-    'valableDepuis',start,'valableJusqua',start+interval '5 minutes'),
+    'valableDepuis',start,'valableJusqua',start+interval '10 seconds'),
     'signature_base64',repeat('a',86),'valid_from',start,'valid_until',start+interval '5 minutes')) from t;
 $fn$;
 select ok(not has_function_privilege('authenticated','public.enregistrer_lot_qr(uuid,uuid,jsonb,text)','EXECUTE'),'Client ne crée pas de QR');
