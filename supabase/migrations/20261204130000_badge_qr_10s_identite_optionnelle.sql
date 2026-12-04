@@ -67,11 +67,11 @@ grant execute on function public.enregistrer_lot_qr(uuid,uuid,jsonb,text) to ser
 -- En l'absence de photo, l'agent vérifie l'identité en personne et atteste MANUEL.
 alter table public.visual_control_events add column verification_method text;
 update public.visual_control_events
-set verification_method=case when photo_version is null then 'MANUAL' else 'PHOTO' end
+set verification_method=case when photo_version is null then 'MANUEL' else 'PHOTO' end
 where verification_method is null;
 alter table public.visual_control_events alter column verification_method set not null;
 alter table public.visual_control_events add constraint visual_control_events_verification_method_check
-  check(verification_method in ('PHOTO','MANUAL'));
+  check(verification_method in ('PHOTO','MANUEL'));
 
 -- L'identité canonique n'est révélée qu'à la demande, pour un badge scanné,
 -- par un agent autorisé de la même école. Aucun annuaire nominatif n'est préchargé.
@@ -136,10 +136,10 @@ begin
     where q.id=p_qr_code_id and q.school_id=v_school;
   if not found then return 'QR_NOT_FOUND';end if;
   if p_local_event_id is null or p_local_time is null or not isfinite(p_local_time) then raise exception 'Événement invalide' using errcode='22023';end if;
-  if p_verification_method is null or p_verification_method not in ('PHOTO','MANUAL') then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
+  if p_verification_method is null or p_verification_method not in ('PHOTO','MANUEL') then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
   if p_confirmed is null then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
   if p_verification_method='PHOTO' and p_photo_version is null then return 'PHOTO_UNAVAILABLE_OR_STALE';end if;
-  if p_verification_method='MANUAL' and p_photo_version is not null then return 'FORMAT_INVALIDE';end if;
+  if p_verification_method='MANUEL' and p_photo_version is not null then return 'FORMAT_INVALIDE';end if;
   v_hash:=encode(extensions.digest(jsonb_build_array(p_qr_code_id,p_checkpoint_id,p_agent_id,
     extract(epoch from p_local_time),p_clock_offset_seconds,p_reference_id,p_confirmed,
     p_verification_method,p_photo_version)::text,'sha256'),'hex');
