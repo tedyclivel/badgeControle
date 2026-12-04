@@ -16,6 +16,7 @@ export interface PassageLocal {
   readonly decalageHorlogeSecondes: number | null;
   readonly identifiantReferenceHorloge?: string;
   readonly identiteConfirmee?: boolean;
+  readonly methodeVerification?: 'PHOTO' | 'MANUEL';
   /** Tentative d'un QR déjà consommé localement, jamais une acceptation. */
   readonly rejeuLocal?: boolean;
   readonly versionPhoto?: string;
