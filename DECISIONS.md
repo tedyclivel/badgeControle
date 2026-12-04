@@ -23,10 +23,10 @@ Les choix structurants ont été discutés entre le candidat et ChatGPT. Le cand
 - Raison : limiter l'usurpation et inclure les élèves sans téléphone. Le responsable doit vérifier la qualité de responsable légal ; fiches individuelles imprimables intégrées ; distribution sécurisée et e-mail réel à éprouver.
 
 ## ADR-004 — Badge dynamique : protection incomplète à signaler
-- Origine du choix métier : le candidat a proposé un QR dynamique à usage unique, valable cinq minutes et renouvelé automatiquement (attribution précisée par le candidat). ChatGPT a contribué à la conception technique et à l'implémentation.
-- Retenu pour le MVP actuel : QR ECDSA P-256 signé par le serveur, identifiants opaques, validité cinq minutes, consommation unique, cycle actif/suspendu/perdu/révoqué.
+- Historique du choix métier : le candidat avait initialement proposé un QR dynamique à usage unique, valable cinq minutes. Cette durée a été remplacée le 4 décembre 2026 par dix secondes, avec préchargement d'une heure pour le hors ligne ; voir la décision actuelle ci-dessous.
+- Retenu pour le MVP actuel : QR ECDSA P-256 signé par le serveur, identifiants opaques, validité dix secondes, consommation unique, cycle actif/suspendu/perdu/révoqué.
 - Écarté : QR statique nominatif ; prétendre que la rotation suffit à empêcher la copie. Un challenge-response interactif a été envisagé mais la contrainte d'interaction supplémentaire n'a pas été acceptée par le candidat.
-- Raison : base fonctionnelle pour le hors ligne et refus des rejeux après consommation. Une photo avant le premier scan demeure utilisable : S3 n'est pas validé. Le candidat valide une comparaison visuelle humaine avec portrait privé, un scan et une confirmation de l'agent ; voir docs/CONTROLE_VISUEL.md. Le scénario S3 reste à démontrer, et la protection dépend de l'attention de l'agent.
+- Raison initiale : base fonctionnelle pour le hors ligne et refus des rejeux après consommation. La décision de portrait obligatoire a été remplacée le 4 décembre 2026 par un contrôle d'identité avec portrait facultatif et vérification manuelle si absent ; voir docs/CONTROLE_VISUEL.md. Une photo avant le premier scan demeure utilisable si l'agent ne vérifie pas l'identité ; S3 reste à démontrer.
 - Limite : deux terminaux isolés peuvent accepter provisoirement le même code ; révocation immédiate serveur, inconnue d'un terminal isolé jusqu'à mise à jour.
 
 ## ADR-005 — Idempotence et preuves
@@ -69,7 +69,7 @@ Les choix structurants ont été discutés entre le candidat et ChatGPT. Le cand
 
 ### Précisions UI/UX intégrées aux ADR 001, 002, 003, 004, 005, 009 et 010
 
-Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ; navigation Responsable horizontale ; indicateurs de passages (pas une présence scolaire) ; scan continu avec comparaison humaine ; sélection explicite du point ; contrôle manuel uniquement en ligne ; activation individuelle distribuée par l'école ; QR préchargés pour l'élève ; parent multi-écoles ; proposition PWA Agent/Élève. Écartés : interfaces génériques, cartes décoratives en excès, bordures colorées, exposition d'identifiants, JSON, clés ou erreurs internes. Raison : flux rapides, confidentialité, ergonomie professionnelle et lisibilité sur petits écrans. Les libellés d'invitation/activation nécessaires à la remise des accès et le QR lui-même restent des exceptions métier. Les contrôles responsive (320 à 1440 px, portrait/paysage), focus et absence de bordures colorées ont été contrôlés automatiquement pour le débordement et les bordures fortement chromatiques sur sept tailles/orientations ; focus et appréciation visuelle restent à examiner.
+Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ; navigation Responsable horizontale ; indicateurs de passages (pas une présence scolaire) ; scan continu avec contrôle d'identité (portrait facultatif) ; sélection explicite du point ; contrôle manuel d'un élève sans téléphone en ligne ; activation individuelle distribuée par l'école ; QR préchargés pour l'élève ; parent multi-écoles ; proposition PWA Agent/Élève. Écartés : interfaces génériques, cartes décoratives en excès, bordures colorées, exposition d'identifiants, JSON, clés ou erreurs internes. Raison : flux rapides, confidentialité, ergonomie professionnelle et lisibilité sur petits écrans. Les libellés d'invitation/activation nécessaires à la remise des accès et le QR lui-même restent des exceptions métier. Les contrôles responsive (320 à 1440 px, portrait/paysage), focus et absence de bordures colorées ont été contrôlés automatiquement pour le débordement et les bordures fortement chromatiques sur sept tailles/orientations ; focus et appréciation visuelle restent à examiner.
 
 
 ## Complément — durcissement PR 66
@@ -79,7 +79,7 @@ Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ;
 - Ces choix de mise en œuvre ont été proposés et codés par ChatGPT dans le cadre du durcissement demandé ; leur revue personnelle par le candidat reste à faire.
 
 
-**Durcissement de la distribution :** conserver les fiches collectives et le PIN à quatre chiffres, mais exiger la capacité secrète aléatoire de la fiche (QR lu dans Passage, ou saisie manuelle). Cinq erreurs de PIN bloquent cette fiche ; aucune activation par PIN seul. Les sessions et fiches antérieures sont révoquées par la migration de correction. Le portrait de référence demeure indispensable à toute acceptation QR ; le cache agent ne contient pas d'annuaire nominatif. Les élèves sans téléphone restent contrôlables manuellement en ligne. Le test S3 physique reste obligatoire.
+**Durcissement de la distribution :** conserver les fiches collectives et le PIN à quatre chiffres, mais exiger la capacité secrète aléatoire de la fiche (QR lu dans Passage, ou saisie manuelle). Cinq erreurs de PIN bloquent cette fiche ; aucune activation par PIN seul. Les sessions et fiches antérieures sont révoquées par la migration de correction. Le portrait de référence est facultatif. Les identités des seuls élèves sans portrait sont préchargées dans un cache chiffré pour le contrôle hors ligne ; aucun annuaire complet n'est conservé. Les élèves sans téléphone restent contrôlables manuellement en ligne. Le test S3 physique reste obligatoire.
 
 
 ## Organisation métier de l'espace Responsable
