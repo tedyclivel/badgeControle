@@ -53,6 +53,7 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
   readonly anomalies!: Table<AnomalieLocale, string>
   readonly services!: Table<Service,string>
   readonly portraits!: Table<Portrait,string>
+  readonly identitesSansPortrait!: Table<IdentiteSansPortrait,string>
 
   constructor(scope?: string) {
     super(scope ? 'passage-agent-v2:'+scope : 'passage-agent')
@@ -68,7 +69,7 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
     this.version(3).stores({clesPubliques:'identifiantEcole, recupereeLe',badgesRevoques:'identifiantBadge, revoqueLe',codesQrConsommes:'identifiantCodeQr, consommeLe',passagesEnAttente:'identifiantEvenementLocal, etatSynchronisation, creeLe',tentatives:'id, identifiantCodeQr, tenteLe',anomalies:'id, type, identifiantCodeQr, etatSynchronisation',services:'id',portraits:'badgeId',identitesSansPortrait:'badgeId'})
   }
 
-  // Une seule transaction : aucun mélange entre clé, révocations, portraits et service.
+  // Une seule transaction : aucun mélange entre clé, révocations, portraits, identités minimales et service.
   async remplacerPreparation(service:Service,cle:JsonWebKey,revocations:readonly string[],portraits:readonly Portrait[],identitesSansPortrait:readonly IdentiteSansPortrait[]=[]):Promise<void>{
     await this.transaction('rw',this.clesPubliques,this.badgesRevoques,this.services,this.portraits,this.identitesSansPortrait,async()=>{
       await this.memoriserClePublique(service.schoolId,cle)
