@@ -23,7 +23,7 @@ select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-
 select throws_ok($q$select * from public.lire_photos_controle('99000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Terminal étranger refusé');
 reset role;
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
-values('99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99001,'{}',repeat('a',32),now()-interval '5 seconds',now()+interval '5 seconds');
+values('99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99001,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000901','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,null,null),'VISUAL_CONFIRMATION_REQUIRED','Confirmation obligatoire');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000902','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,false,current_setting('test.photo')::uuid),'IDENTITY_MISMATCH','Visage différent refusé');
 select is((select status::text from public.qr_codes where id='99000000-0000-4000-8000-000000000701'),'PREPARED','Refus ne consomme pas le badge');
@@ -38,12 +38,12 @@ select is(public.synchroniser_rejeu_local('99000000-0000-4000-8000-000000000905'
 select is((select count(*) from public.passages where qr_code_id='99000000-0000-4000-8000-000000000701' and validation_status='ACCEPTED'),1::bigint,'Une seule acceptation');
 select is((select count(*) from public.anomalies a join public.passages p on p.id=a.passage_id where p.local_event_id='99000000-0000-4000-8000-000000000905' and a.type='DUPLICATE_SCAN'),1::bigint,'Anomalie double scan unique');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
-values('99000000-0000-4000-8000-000000000702','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99002,'{}',repeat('a',32),now()-interval '5 seconds',now()+interval '5 seconds');
+values('99000000-0000-4000-8000-000000000702','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99002,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds');
 select is(public.synchroniser_rejeu_local('99000000-0000-4000-8000-000000000906','99000000-0000-4000-8000-000000000702','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null),'REPLAY_NOT_CONFIRMED','Rejeu ne peut jamais accepter un QR inutilisé');
 delete from public.student_control_photos where student_id='00000000-0000-4000-8000-000000000111';
 select is((select jpeg_base64 from public.lire_photos_controle('00000000-0000-4000-8000-000000000501') where badge_id='00000000-0000-4000-8000-000000000601'),null::text,'Un élève sans photo reste présent dans le répertoire agent');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
-values('99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99003,'{}',repeat('a',86),now()-interval '2 seconds',now()+interval '8 seconds');
+values('99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99003,'{}',repeat('a',86),now()-interval '1 second',now()+interval '9 seconds');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000907','99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,null),'ACCEPTED','Confirmation agent possible sans portrait');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('99000000-0000-4000-8000-000000000704','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99004,'{}',repeat('a',86),now()-interval '1 minute',now()+interval '4 minutes');
