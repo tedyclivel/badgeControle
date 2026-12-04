@@ -26,7 +26,7 @@ export function dernierService():ServiceLocal|null{
 export function serviceValide(s:ServiceLocal,now=Date.now()){return now-s.offset*1000<s.expiresAt&&now-s.offset*1000>=s.preparedAt-30000}
 export async function effacerPortraits(s:ServiceLocal){
   const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)
-  const db=magasin(s);try{await db.transaction('rw',db.services,db.identities,async()=>{if(await db.services.get(s.id)){await db.services.delete(s.id);await db.identities.clear()}})}finally{db.close()}
+  const db=magasin(s);try{await db.transaction('rw',db.services,db.identities,async()=>{await db.services.delete(s.id);await db.identities.clear()})}finally{db.close()}
   const old=ancienMagasin(s);try{if(await Dexie.exists(old.name))await old.delete()}finally{old.close()}
 }
 export async function chargerService(agentId:string,schoolId:string):Promise<Service|null>{
