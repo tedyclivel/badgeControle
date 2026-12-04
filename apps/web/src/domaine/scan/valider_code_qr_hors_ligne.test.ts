@@ -131,7 +131,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:06.000Z'),
     )
 
     expect(resultat).toEqual({ accepte: false, motif: 'BADGE_REVOQUE' })
@@ -161,7 +161,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees: { ...donnees, identifiantEcole: 'autre-ecole' }, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:06.000Z'),
     )
 
     expect(resultat).toEqual({ accepte: false, motif: 'ECOLE_INCORRECTE' })
