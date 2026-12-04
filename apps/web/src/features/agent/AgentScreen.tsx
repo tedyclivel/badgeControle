@@ -6,7 +6,7 @@ import {z} from 'zod'
 import {BaseLocaleAgent} from '../../infrastructure/persistance/base_locale_agent'
 import {verifierCodeQrSansConsommer} from '../../domaine/scan/valider_code_qr_hors_ligne'
 import type {CodeQrSigne,PassageLocalVerifie} from '../../domaine/scan/types'
-import {chargerService,dernierService,effacerPortraits,lirePortrait,preparerService,scopeAgent,serviceValide,type Service,type Point} from './application/preparation'
+import {chargerService,dernierService,effacerPortraits,lirePortrait,preparerService,scopeAgent,serviceValide,lireIdentiteSansPortrait,type Service,type Point} from './application/preparation'
 import {synchroniserPassagesEnAttente} from './application/synchroniser_passages'
 import {PasserelleSynchronisationSupabase} from './infrastructure/passerelle_synchronisation_supabase'
 import {cameraQrDisponible,detectionQrDisponible,demarrerDetectionQr,fermerCamera,ouvrirCamera} from './infrastructure/camera_qr'
@@ -80,6 +80,9 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
           if(!identity)throw Error('identity')
           if(identity.photo_available){feedback('Un portrait existe mais n’est pas chargé sur ce terminal. Actualisez le service puis rescanner.',true);lock.current=false;return}
           fullName=identity.full_name;className=identity.class_name??undefined
+        }else{
+          const identity=await lireIdentiteSansPortrait(s,qr.donnees.identifiantBadge)
+          fullName=identity?.fullName;className=identity?.className??undefined
         }
         setPhotoLoaded(false)
         setIdentite({passage:{...result.passage,methodeVerification:'MANUEL'},expiration:Date.parse(qr.donnees.valableJusqua),scannedAt:now,method:'MANUEL',fullName,className})
