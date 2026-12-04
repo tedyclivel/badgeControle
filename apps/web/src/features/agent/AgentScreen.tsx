@@ -97,7 +97,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
       if(!serviceValide(service)||dernierService()?.id!==service.id)throw Error('expired')
       if(confirmed&&Date.now()-identite.scannedAt>30000){
         feedback('Vérification trop longue. Présentez un nouveau QR.',true)
-        if(identite.url)if(identite.url)URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);lock.current=false;return
+        if(identite.url)URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);lock.current=false;return
       }
       const preuve={...identite.passage,identiteConfirmee:confirmed,methodeVerification:identite.method,...(identite.versionPhoto?{versionPhoto:identite.versionPhoto}:{})}
       if(confirmed){const r=await local.consommerCodeEtEnregistrerPassage(preuve);feedback(r.accepte?'Identité confirmée. Passage enregistré sur cet appareil. Transmission en attente.':'Ce badge a déjà été présenté.',!r.accepte)}
