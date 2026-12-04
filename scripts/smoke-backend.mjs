@@ -91,7 +91,7 @@ assert.equal(await rpc(agent,'enregistrer_passage_manuel',manualArgs),'ALREADY_S
 console.log('OK contrôle manuel en ligne : recherche, passage et reprise sans doublon.');
 
 const badgeSansPortrait=badges[19];
-await rpc(manager,'supprimer_photo_controle',{p_student:badgeSansPortrait.student_id});
+assert.equal(await rpc(manager,'supprimer_photo_controle',{p_student:badgeSansPortrait.student_id}),true);
 const identityRows=await rpc(agent,'lire_identite_badge_controle',{p_device:device,p_badge:badgeSansPortrait.id});
 assert.equal(identityRows.length,1);
 assert.equal(identityRows[0].photo_available,false);
