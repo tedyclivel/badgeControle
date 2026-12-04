@@ -280,6 +280,8 @@ try{
             await dialog.waitFor();
             await dialog.getByRole('button',{name:'Fermer le détail'}).click();
             await dialog.waitFor({state:'detached'});
+            await page.waitForFunction(()=>document.querySelectorAll('dialog[open]').length===0);
+            await page.waitForFunction(()=>!new URL(location.href).searchParams.has('action'));
           }
         }
         if(slug==='terminaux'){
