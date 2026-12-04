@@ -14,7 +14,7 @@ import {demanderAppareil,type InstallationAgent} from './infrastructure/installa
 import {InstallPWAPrompt} from './presentation/InstallPWAPrompt'
 import './controle.css'
 export interface AgentConnecte{readonly id:string;readonly full_name:string;readonly school_id:string}
-type Identite={passage:PassageLocalVerifie;url:string|null;expiration:number;fullName:string;className:string|null;photoVersion:string|null}
+type Identite={passage:PassageLocalVerifie;url:string|null;fullName:string;className:string|null;photoVersion:string|null}
 const qrSchema=z.object({donnees:z.object({version:z.literal(1),identifiantCodeQr:z.string().uuid(),identifiantBadge:z.string().uuid(),identifiantEcole:z.string().uuid(),numeroSequence:z.number().int().positive(),valableDepuis:z.string(),valableJusqua:z.string()}),signatureBase64:z.string().regex(/^[A-Za-z0-9_-]{86}$/)})
 const localMessages:Record<string,string>={FORMAT_INVALIDE:'Badge illisible.',ECOLE_INCORRECTE:'Badge d’un autre établissement.',CLE_PUBLIQUE_ABSENTE:'Préparez votre service avant de contrôler.',SIGNATURE_INVALIDE:'Badge non reconnu.',PAS_ENCORE_VALIDE:'Badge pas encore valable.',EXPIRE:'Badge expiré.',BADGE_REVOQUE:'Badge désactivé.',CODE_QR_DEJA_CONSOMME:'Ce badge a déjà été présenté.'}
 type EleveManuel={student_id:string;full_name:string;class_name:string|null}
@@ -72,7 +72,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
       const identity=await lireIdentite(s,qr.donnees.identifiantBadge)
       if(!identity){feedback('Identité indisponible sur ce terminal. Reconnectez-vous pour préparer le service.',true);lock.current=false;return}
       if(serviceRef.current?.id!==s.id){if(identity.url)URL.revokeObjectURL(identity.url);lock.current=false;return}
-      setPhotoLoaded(!identity.url);portraitRef.current=identity.url;setIdentite({passage:{...result.passage,versionPhoto:identity.version??undefined},url:identity.url,expiration:Date.parse(qr.donnees.valableJusqua),fullName:identity.fullName,className:identity.className,photoVersion:identity.version});feedback(identity.url?'Comparez le visage au portrait de référence.':'Aucun portrait enregistré : vérifiez le nom et la classe avec les informations scolaires.')
+      setPhotoLoaded(!identity.url);portraitRef.current=identity.url;setIdentite({passage:{...result.passage,versionPhoto:identity.version??undefined},url:identity.url,fullName:identity.fullName,className:identity.className,photoVersion:identity.version});feedback(identity.url?'Comparez le visage au portrait de référence.':'Aucun portrait enregistré : vérifiez le nom et la classe avec les informations scolaires.')
     }catch{feedback('Badge illisible ou contrôle indisponible.',true);lock.current=false}finally{local.close()}
   },[feedback,actualiser,synchroniser])
   useEffect(()=>{if(!camera||!video.current)return;let stopped=false,stream:MediaStream|null=null,stop:(()=>void)|undefined;const el=video.current
@@ -82,7 +82,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
   },[camera,controler,feedback])
   async function decision(confirmed:boolean){if(!identite||!service||busy||decisionLock.current||confirmed&&!!identite.url&&!photoLoaded)return;decisionLock.current=true;setBusy(true);const local=new BaseLocaleAgent(scopeAgent(service.agentId,service.schoolId,service.deviceId));try{
       if(!serviceValide(service)||dernierService()?.id!==service.id)throw Error('expired')
-      if(confirmed&&Date.now()-service.offset*1000>=identite.expiration){feedback('Badge expiré pendant le contrôle. Présentez un nouveau QR.',true);if(identite.url)URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);lock.current=false;return}
+      // La fenêtre QR est vérifiée au scan ; la confirmation humaine peut dépasser son expiration.
       if(confirmed){const r=await local.consommerCodeEtEnregistrerPassage({...identite.passage,identiteConfirmee:true});feedback(r.accepte?'Passage confirmé sur cet appareil. Transmission en attente.':'Ce badge a déjà été présenté.',!r.accepte)}
       else{await local.enregistrerRefusVisuel(identite.passage);feedback('Identité non conforme. Passage refusé.',true)}
       void actualiser(service).catch(()=>{});void synchroniser(service)
