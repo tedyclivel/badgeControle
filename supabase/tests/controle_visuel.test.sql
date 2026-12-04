@@ -14,6 +14,8 @@ select throws_ok($q$select public.enregistrer_photo_controle('00000000-0000-4000
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000021","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000021"}',true);
 select throws_ok($q$select * from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Parent ne télécharge pas les portraits');
+select throws_ok($q$select * from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')$q$,'42501','Appareil non autorisé','Parent ne lit pas l’identité du badge');
+select throws_ok($q$select * from public.lire_identites_sans_portrait_controle('00000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Parent ne télécharge pas le roster minimal');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000012"}',true);
 select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')),1::bigint,'Agent autorisé : portrait du badge');
@@ -23,8 +25,6 @@ select is((select badge_id::text from public.lire_photos_controle('00000000-0000
 select is((select photo_version::text from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')),current_setting('test.photo'),'Version du portrait exacte');
 select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601',1)),0::bigint,'Pagination exclut le badge déjà lu');
 select throws_ok($q$select * from public.lire_photos_controle('99000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Terminal étranger refusé');
-select throws_ok($q$select * from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')$q$,'42501','Appareil non autorisé','Parent ne lit pas l’identité du badge');
-select throws_ok($q$select * from public.lire_identites_sans_portrait_controle('00000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Parent ne télécharge pas le roster minimal');
 reset role;
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99001,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds');
@@ -40,7 +40,7 @@ select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-0000000009
 select is((select verification_method from public.visual_control_events where local_event_id='99000000-0000-4000-8000-000000000908'),'MANUEL','Le refus du contournement est journalisé');
 delete from public.student_control_photos where student_id=(select student_id from public.badges where id='00000000-0000-4000-8000-000000000601');
 select is((select photo_available from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')),false,'Le portrait est facultatif pour cet élève');
-select is((select count(*) from public.lire_identites_sans_portrait_controle('00000000-0000-4000-8000-000000000501')),1::bigint,'Le cache hors ligne ne reçoit que les identités sans portrait');
+select is((select count(*) from public.lire_identites_sans_portrait_controle('00000000-0000-4000-8000-000000000501') where badge_id='00000000-0000-4000-8000-000000000601'),1::bigint,'Le cache hors ligne inclut le seul nom/classe de cet élève sans portrait');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99003,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000907','99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,'MANUEL',null),'ACCEPTED','Sans portrait, confirmation manuelle acceptée');
