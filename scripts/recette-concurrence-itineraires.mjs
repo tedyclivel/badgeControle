@@ -60,6 +60,8 @@ let holidaySession;
 const day=syncSql(`select to_char((clock_timestamp() at time zone timezone)::date,'YYYY-MM-DD') from public.schools where id='${school}';`);
 assert.match(day,/^\d{4}-\d{2}-\d{2}$/,'School local date fixture missing');
 try{
+  syncSql(`insert into auth.sessions(id,user_id,created_at,updated_at)
+select id,id,now(),now() from auth.users where id='${manager}' on conflict(id) do nothing;`);
 
   const created=syncSql(`begin;
 set local role authenticated;
