@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(7);
+select plan(9);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
@@ -14,6 +14,8 @@ select is((select count(*) from public.itineraries where student_id in (current_
 select throws_ok($q$select public.configurer_itineraires_lot(array[current_setting('test.a')::uuid,current_setting('test.a')::uuid],'2026-12-03',null,current_setting('test.windows')::jsonb)$q$,'22023','Lot invalide','Doublon refusé');
 select throws_ok($q$select public.configurer_itineraires_lot(array[current_setting('test.a')::uuid,'90000000-0000-4000-8000-000000000001'::uuid],'2026-12-03',null,current_setting('test.windows')::jsonb)$q$,'42501','Élève non autorisé ou inactif','Élève étranger refusé');
 select throws_ok($q$select public.configurer_itineraires_lot(array[current_setting('test.a')::uuid],'2026-12-03',null,'[{"pointId":"00000000-0000-4000-8000-000000000201","start":"07:00","end":"07:45","weekdays":[1,1]}]'::jsonb)$q$,'22023','Jours invalides','Jour de semaine dupliqué refusé');
+select throws_ok($q$select public.configurer_itineraires_lot(array[current_setting('test.a')::uuid],'2026-12-03',null,'[{"pointId":"00000000-0000-4000-8000-000000000201","start":"15:00","end":"16:00","weekdays":[1,2]},{"pointId":"00000000-0000-4000-8000-000000000202","start":"07:00","end":"08:00","weekdays":[1,2]}]'::jsonb)$q$,'22023','Ordre chronologique des fenêtres invalide','Ordre des étapes incohérent refusé');
+select throws_ok($q$select public.configurer_itineraires_lot(array[current_setting('test.a')::uuid],'2026-12-03',null,'[{"pointId":"00000000-0000-4000-8000-000000000201","start":"07:00","end":"07:45","weekdays":[1,2]},{"pointId":"00000000-0000-4000-8000-000000000202","start":"07:30","end":"08:00","weekdays":[1,2]}]'::jsonb)$q$,'22023','Chevauchement des fenêtres de contrôle','Chevauchement de deux points refusé');
 select is((select count(*) from public.itineraries where student_id in (current_setting('test.a')::uuid,current_setting('test.b')::uuid)),2::bigint,'Aucun ajout partiel');
 reset role;
 select ok(not has_function_privilege('anon','public.configurer_itineraires_lot(uuid[],date,date,jsonb)','EXECUTE'),'Anonyme refusé');
