@@ -35,7 +35,7 @@ function startSql(sql){
   const done=new Promise(resolve=>{
     child.stdout.on('data',chunk=>{
       stdout+=chunk.toString();
-      if(!settled&&stdout.split(/\\r?\\n/).includes('READY')){
+      if(!settled&&stdout.split(/\r?\n/).includes('READY')){
         settled=true;clearTimeout(timer);readyResolve();
       }
     });
