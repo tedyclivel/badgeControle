@@ -111,7 +111,8 @@ begin
     where q.id=p_qr_code_id and q.school_id=v_school;
   if not found then return 'QR_NOT_FOUND';end if;
   if p_local_event_id is null or p_local_time is null or not isfinite(p_local_time) then raise exception 'Événement invalide' using errcode='22023';end if;
-  if p_verification_method not in ('PHOTO','MANUAL') then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
+  if p_verification_method is null or p_verification_method not in ('PHOTO','MANUAL') then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
+  if p_confirmed is null then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
   if p_verification_method='PHOTO' and p_photo_version is null then return 'PHOTO_UNAVAILABLE_OR_STALE';end if;
   if p_verification_method='MANUAL' and p_photo_version is not null then return 'FORMAT_INVALIDE';end if;
   v_hash:=encode(extensions.digest(jsonb_build_array(p_qr_code_id,p_checkpoint_id,p_agent_id,
