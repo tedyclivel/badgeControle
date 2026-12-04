@@ -204,7 +204,7 @@ Le verrou de planning est désormais distinct du verrou journalier :
 
 | ID | Scénario | Résultat attendu | Test |
 |---|---|---|---|
-| T26 | Détection automatique concurrente avec création ou remplacement d'un itinéraire ; désactivation pendant une détection | La lecture tient un verrou partagé avant la requête métier ; toute écriture tient le verrou exclusif avant les verrous de ligne/jour ; aucun candidat obsolète n'est traité après la validation d'une modification. | supabase/tests/verrouillage_itineraires_concurrence.test.sql et supabase/tests/remplacement_itineraires_verrou.test.sql |
+| T26 | Détection automatique concurrente avec création ou remplacement d'un itinéraire ; désactivation pendant une détection | La lecture tient un verrou partagé avant la requête métier ; toute écriture tient le verrou exclusif avant les verrous de ligne/jour ; aucun candidat obsolète n'est traité après la validation d'une modification. | supabase/tests/verrouillage_itineraires_concurrence.test.sql, supabase/tests/remplacement_itineraires_verrou.test.sql et supabase/tests/desactivation_itineraires_verrou.test.sql |
 
-Les tests pgTAP vérifient les modes de verrouillage détenus par la transaction et la conservation des segments. La CI doit encore confirmer l'application de la migration et l'exécution complète de la suite sur le commit courant.
+Les tests pgTAP vérifient les modes de verrouillage détenus par la transaction et la conservation des segments. La CI doit encore confirmer l'application de la migration et l'exécution complète de la suite sur le commit courant. Cette révision ajoute trois fichiers pgTAP et sept assertions.
 
