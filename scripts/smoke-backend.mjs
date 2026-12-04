@@ -40,21 +40,21 @@ for(const b of badges)photos.set(b.id,await rpc(manager,'enregistrer_photo_contr
 const agentPhotos=await rpc(agent,'lire_photos_controle',{p_device:device,p_after:null,p_limit:25});
 assert(badges.every(b=>agentPhotos.some(p=>p.badge_id===b.id&&p.photo_version===photos.get(b.id))));
 const events=[];
-for(const b of badges){
-  const qr=await edge(manager,'generer_codes_qr',{identifiantBadge:b.id,quantite:1});
+const qrBatch=await Promise.all(badges.map(async b=>({b,qr:await edge(manager,'generer_codes_qr',{identifiantBadge:b.id,quantite:1})})))
+for(const {b,qr} of qrBatch){
   const code=qr.codes.find(c=>c.etat==='PREPARE');
   assert(code,'QR déjà consommé/annulé : réinitialiser la base ou attendre le créneau suivant');
   const d=code.donnees_signees;
-  const instant=Date.now();
+  const instant=Date.parse(qr.heureServeur);
   assert(instant>=Date.parse(d.valableDepuis)&&instant<Date.parse(d.valableJusqua),'QR expiré pendant la préparation');
   events.push({identifiantEvenementLocal:randomUUID(),identifiantCodeQr:d.identifiantCodeQr,identifiantBadge:d.identifiantBadge,
     identifiantEcole:d.identifiantEcole,identifiantAppareil:device,identifiantPointControle:point,
     heureLocale:new Date(instant+7200000).toISOString(),decalageHorlogeSecondes:prep.clock.decalageHorlogeSecondes,
-    identifiantReferenceHorloge:prep.clock.identifiantReferenceHorloge,donneesSignees:d,signatureBase64:code.signature_base64,identiteConfirmee:true,versionPhoto:photos.get(b.id)});
+    identifiantReferenceHorloge:prep.clock.identifiantReferenceHorloge,donneesSignees:d,signatureBase64:code.signature_base64,identiteConfirmee:true,methodeVerification:'PHOTO',versionPhoto:photos.get(b.id)});
 }
 const before=await edge(agent,'synchroniser_passages',{evenements:[{...events[0],identifiantEvenementLocal:randomUUID(),identiteConfirmee:false}]});
 assert.equal(before.resultats[0].resultat,'IDENTITY_MISMATCH');
-const premature={...events[1],identifiantEvenementLocal:randomUUID(),identiteConfirmee:undefined,versionPhoto:undefined,rejeuLocal:true};
+const premature={...events[1],identifiantEvenementLocal:randomUUID(),identiteConfirmee:undefined,versionPhoto:undefined,methodeVerification:undefined,rejeuLocal:true};
 const prematureResult=await edge(agent,'synchroniser_passages',{evenements:[premature]});
 assert.equal(prematureResult.resultats[0].resultat,'REPLAY_NOT_CONFIRMED');
 const first=await edge(agent,'synchroniser_passages',{evenements:events.slice(0,10)});
