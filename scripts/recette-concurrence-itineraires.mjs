@@ -48,8 +48,8 @@ function startSql(sql,marker='READY'){
       resolve({code,stdout,stderr});
     });
   });
-  child.stdin.write(sql.endsWith('\\n')?sql:sql+'\\n');
-  return {child,ready,done,send:next=>child.stdin.end(next.endsWith('\\n')?next:next+'\\n')};
+  child.stdin.write(sql.endsWith('\n')?sql:sql+'\n');
+  return {child,ready,done,send:next=>child.stdin.end(next.endsWith('\n')?next:next+'\n')};
 }
 const claims=`select set_config('request.jwt.claim.sub','${manager}',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','${manager}','role','authenticated','session_id','${manager}')::text,true);`;
