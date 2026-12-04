@@ -159,9 +159,10 @@ begin
     end if;
   else
     if exists(select 1 from public.student_control_photos p where p.school_id=v_school and p.student_id=v_student) then
-      return 'PHOTO_UNAVAILABLE_OR_STALE';
+      v_result:='PHOTO_UNAVAILABLE_OR_STALE';
+    else
+      v_result:=public.synchroniser_passage_serveur(p_local_event_id,p_qr_code_id,p_device_id,p_checkpoint_id,p_agent_id,p_local_time,p_clock_offset_seconds,p_reference_id)::text;
     end if;
-    v_result:=public.synchroniser_passage_serveur(p_local_event_id,p_qr_code_id,p_device_id,p_checkpoint_id,p_agent_id,p_local_time,p_clock_offset_seconds,p_reference_id)::text;
   end if;
   insert into public.visual_control_events(device_id,school_id,local_event_id,agent_id,qr_id,photo_version,confirmed,
     verification_method,payload_hash,result)
