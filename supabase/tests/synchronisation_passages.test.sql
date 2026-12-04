@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(18);
+select plan(20);
 -- Sessions synthétiques uniquement dans cette transaction de test.
 insert into auth.sessions(id,user_id,created_at,updated_at)
   select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -32,6 +32,11 @@ insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload
 values('00000000-0000-4000-8000-0000000007b4','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000602',22,'{}',repeat('a',32),now()-interval '5 seconds',now()+interval '4 seconds');
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b5','00000000-0000-4000-8000-0000000007b4','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'QR_EXPIRED'::public.sync_result,'Fenêtre de neuf secondes refusée côté serveur');
 select is((select status::text from public.qr_codes where id='00000000-0000-4000-8000-0000000007b4'),'PREPARED','QR de neuf secondes non consommé');
+-- Un scan effectué pendant sa fenêtre reste synchronisable après son expiration.
+insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
+values('00000000-0000-4000-8000-0000000007b5','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000602',23,'{}',repeat('a',32),now()-interval '20 seconds',now()-interval '10 seconds');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b6','00000000-0000-4000-8000-0000000007b5','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()-interval '15 seconds'+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'ACCEPTED'::public.sync_result,'Scan valide synchronisé après expiration du QR');
+select is((select status::text from public.qr_codes where id='00000000-0000-4000-8000-0000000007b5'),'CONSUMED','QR consommé après synchronisation différée');
 
 -- Vingt événements distincts, réception en deux lots puis retransmission.
 create temp table sync_lot as select gen_random_uuid() as qr_id,gen_random_uuid() as event_id,id as badge_id,
