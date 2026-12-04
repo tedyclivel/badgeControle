@@ -91,7 +91,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
       }
       setPhotoLoaded(false);portraitRef.current=photo.url;setIdentite({passage:{...result.passage,methodeVerification:'PHOTO',versionPhoto:photo.version},url:photo.url,versionPhoto:photo.version,scannedAt:performance.now(),method:'PHOTO'});feedback('Comparez le visage au portrait de référence.')
     }catch{feedback('Badge illisible ou contrôle indisponible.',true);lock.current=false}finally{local.close()}
-  },[feedback,actualiser,synchroniser])
+  },[db,feedback,actualiser,synchroniser])
   useEffect(()=>{if(!camera||!video.current)return;let stopped=false,stream:MediaStream|null=null,stop:(()=>void)|undefined;const el=video.current
     if(!cameraQrDisponible()||!detectionQrDisponible()){feedback('Lecture caméra indisponible sur ce navigateur. Utilisez un navigateur compatible ou un lecteur externe.',true);setCamera(false);return}
     void ouvrirCamera(el).then(s=>{if(stopped){fermerCamera(s);return}stream=s;stop=demarrerDetectionQr(el,x=>{if(lock.current)return false;void controler(x.valeur);return true})}).catch(()=>{fermerCamera(stream);if(stopped)return;el.srcObject=null;feedback('Caméra ou décodeur indisponible. Vérifiez les autorisations ou utilisez un lecteur externe.',true);setCamera(false)})
