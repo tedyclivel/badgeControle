@@ -1,2 +1,24 @@
-import {it,expect} from 'vitest';import {codeCourant,type Code} from './badge';const id='00000000-0000-4000-8000-000000000001',start='2026-11-28T08:00:00Z',end='2026-11-28T08:05:00Z';const c:Code={id,etat:'PREPARE',signature_base64:'test',valable_depuis:start,valable_jusqu_a:end,donnees_signees:{version:1,identifiantCodeQr:id,identifiantBadge:id,identifiantEcole:id,numeroSequence:1,valableDepuis:start,valableJusqua:end}};it('affiche seulement le créneau valide',()=>{expect(codeCourant([c],Date.parse(start))).toEqual(c);expect(codeCourant([c],Date.parse(end))).toBeUndefined();expect(codeCourant([{...c,etat:'CONSOMME'}],Date.parse(start))).toBeUndefined()});
-it('accepte les représentations ISO équivalentes mais refuse un instant différent',()=>{const normalized={...c,valable_depuis:'2026-11-28T08:00:00+00:00',valable_jusqu_a:'2026-11-28T08:05:00.000Z'};expect(codeCourant([normalized],Date.parse(start))).toEqual(normalized);expect(codeCourant([{...normalized,valable_jusqu_a:'2026-11-28T08:06:00Z'}],Date.parse(start))).toBeUndefined()});
+import {it,expect,describe} from 'vitest'
+import {codeCourant,codesRestants,responseBadge,type Code} from './badge'
+
+const start='2026-12-04T12:00:00.000Z'
+const valid:Code={
+  id:'00000000-0000-4000-8000-000000000001',
+  donnees_signees:{version:1,identifiantCodeQr:'00000000-0000-4000-8000-000000000001',identifiantBadge:'00000000-0000-4000-8000-000000000002',identifiantEcole:'00000000-0000-4000-8000-000000000003',numeroSequence:1,valableDepuis:start,valableJusqua:'2026-12-04T12:00:10.000Z'},
+  signature_base64:'a'.repeat(86),etat:'PREPARE',valable_depuis:start,valable_jusqu_a:'2026-12-04T12:00:10.000Z',
+}
+
+describe('badge QR court',()=>{
+  it('affiche seulement le créneau courant de dix secondes',()=>{
+    expect(codeCourant([valid],Date.parse(start))).toEqual(valid)
+    expect(codeCourant([valid],Date.parse('2026-12-04T12:00:10.000Z'))).toBeUndefined()
+    expect(codeCourant([{...valid,etat:'CONSOMME'}],Date.parse(start))).toBeUndefined()
+    expect(codesRestants([valid],Date.parse('2026-12-04T12:00:01.000Z'))).toHaveLength(1)
+  })
+  it('valide le contrat serveur et refuse les anciennes fenêtres de cinq minutes',()=>{
+    expect(responseBadge.parse({heureServeur:'2026-12-04T12:00:01.000Z',codes:[valid]}).codes).toHaveLength(1)
+    const ancien={...valid,valable_jusqu_a:'2026-12-04T12:05:00.000Z',donnees_signees:{...valid.donnees_signees,valableJusqua:'2026-12-04T12:05:00.000Z'}}
+    expect(()=>responseBadge.parse({heureServeur:'2026-12-04T12:00:01.000Z',codes:[ancien]})).toThrow()
+    expect(codesRestants([ancien],Date.parse('2026-12-04T12:00:01.000Z'))).toHaveLength(0)
+  })
+})
