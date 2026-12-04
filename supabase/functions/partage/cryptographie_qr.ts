@@ -1,3 +1,5 @@
+export const DUREE_CODE_QR_MS = 10_000;
+
 export interface DonneesCodeQr {
   readonly version: 1;
   readonly identifiantCodeQr: string;
