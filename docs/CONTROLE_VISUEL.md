@@ -1,16 +1,28 @@
-# Contrôle visuel — décision validée le 28 novembre 2026
+# Contrôle d'identité par l'agent — portrait facultatif
 
-Le candidat refuse une saisie de défi ou un second scan, afin de préserver le débit aux heures de pointe. Le responsable fournit une photo de référence directement dans Passage. L'agent scanne une fois, compare visuellement le visage au portrait, puis confirme ou refuse. Pas de reconnaissance faciale automatisée. En cas de doute, ne pas accepter ; contrôle manuel réservé à l'absence de téléphone, pas un contournement automatique d'un QR refusé.
+Le contrôle d'identité est obligatoire ; la photographie de référence est facultative. Le responsable peut enregistrer un portrait pour un élève, mais l'absence de photographie ne bloque ni l'activation ni l'utilisation du badge.
 
-## Contrats backend
-- Responsable : enregistrer_photo_controle(student, JPEG base64), supprimer_photo_controle, activer_controle_visuel. Photo privée <=128 Kio, version UUID. Les octets JPEG sont bornés et leurs marqueurs vérifiés ; décodage/réencodage sûr de l'image et retrait des métadonnées sont traités dans l'interface d'import par décodage et réencodage JPEG (PR 51).
-- Agent : lire_photos_controle(device, after, limit=25) retourne uniquement badge opaque, version et image, pour les élèves actifs de son école. Aucun nom ni classe dans ce lot. Cache temporaire isolé compte/école/terminal, suppression après session et renouvellement à chaque préparation en ligne ; cache AES-GCM avec clé Web Crypto non extractible conservée dans IndexedDB (PR 53). La clé et les données demeurent accessibles à un script malveillant dans la même origine. Pas de données réelles dans Git.
-- Synchronisation : identiteConfirmee (booléen), versionPhoto (UUID). Refus si absence de confirmation, identité différente ou version indisponible/obsolète. Les refus explicites sont tracés sans consommer le QR. Reprise idempotente et signature toujours contrôlée par l'Edge.
-- Migration : nouvelles écoles avec contrôle obligatoire ; anciennes écoles préexistantes en mode transitoire jusqu'à activation explicite après adaptation de l'agent. Aucune désactivation accessible au responsable.
+## Parcours Agent
 
-## Limites
-Une photo du QR reste cryptographiquement valide avant premier scan. La protection dépend d'une comparaison attentive par un agent honnête, ne garantit pas le refus en cas de ressemblance, collusion ou terminal compromis. Le scénario S3 ne sera validé qu'après démonstration réelle d'une présentation de photo par une autre personne et refus. L'absence de photographie de référence ne doit pas donner lieu à une acceptation automatique. Contrôles de débit, qualité du portrait, accès minimal, durée et chiffrement du cache et effacement doivent être validés avant utilisation de données réelles de mineurs. Aucune photo réelle ni biométrie automatisée dans le MVP.
+1. Le terminal vérifie localement la signature ECDSA, l'école, la séquence, la fenêtre de dix secondes, la référence d'horloge et les révocations connues.
+2. Si un portrait est disponible, l'agent le compare à l'élève présent et confirme ou refuse.
+3. Si aucun portrait n'existe, l'agent vérifie le nom et la classe, demande la carte scolaire ou s'appuie sur sa connaissance directe de l'élève, puis confirme explicitement l'identité par la méthode MANUEL.
+4. En cas de doute, l'agent refuse. Aucun passage n'est accepté automatiquement.
 
-## Interface Agent intégrée
+Le QR est vérifié à l'instant du scan. La vérification humaine peut être terminée dans les 30 secondes qui suivent ; au-delà, l'agent doit rescanner un QR courant. Le temps de scan original, et non le temps de confirmation, est transmis au serveur.
 
-Le QR est vérifié avant affichage du portrait ; la consommation locale est atomique uniquement après confirmation, et un refus est enregistré séparément. Aucun portrait disponible : aucun passage confirmé. La PR 57 ajoute la vérification du chargement effectif de l'image et les bornes de session côté client. Le résultat serveur reste l'autorité. Recette de S3 avec une autre personne et mesure du débit non attestées.
+## Données et fonctions
+
+- Responsable : `enregistrer_photo_controle` et `supprimer_photo_controle`. Portrait JPEG privé, versionné ; aucune obligation de fournir une photo pour chaque élève.
+- Agent avec portrait : `lire_photos_controle(device, after, limit=25)` renvoie uniquement le badge opaque, la version et l'image des élèves actifs. Cache temporaire AES-GCM, isolé par agent/école/terminal.
+- Agent sans portrait, en ligne : `lire_identite_badge_controle(device, badge)` renvoie le nom, la classe et l'indicateur de présence d'un portrait pour le seul badge scanné.
+- Agent sans portrait, hors ligne : `lire_identites_sans_portrait_controle` précharge uniquement les noms/classes des élèves actifs sans photo, paginés par 25. Ils sont chiffrés AES-GCM avec la clé Web Crypto non extractible du service. Aucun annuaire complet n'est mis en cache. Les portraits et identités minimales sont effacés à la clôture ou à l'expiration du service.
+- Synchronisation : le champ `methodeVerification` vaut PHOTO ou MANUEL. Le serveur inscrit cette méthode dans `visual_control_events`. PHOTO exige la version courante ; MANUEL exige l'absence de photo dans la base au moment de la synchronisation. Une photo ajoutée depuis la préparation entraîne donc un refus et demande une nouvelle préparation.
+
+La clé IndexedDB ne protège pas contre un script exécuté dans la même origine ni contre un appareil compromis. Aucune biométrie automatisée n'est utilisée.
+
+## Limite et recette S3
+
+Une capture d'un QR courant peut être présentée avant le premier usage. La fenêtre de dix secondes, la signature et la consommation unique réduisent le risque mais ne prouvent pas la possession de l'appareil. Le contrôle humain est donc déterminant : avec photo, comparaison du visage ; sans photo, vérification du nom/classe et d'une carte scolaire ou connaissance directe. Si l'agent ne peut pas vérifier, il refuse.
+
+La recette physique doit présenter une capture depuis un autre appareil, avant le scan légitime, dans les deux cas (portrait disponible et absent). Elle doit démontrer que l'identité est refusée quand elle ne correspond pas. Une capture du même QR présentée après consommation doit également être rejetée. Les essais physiques ne sont pas considérés comme réussis avant leur exécution documentée.
