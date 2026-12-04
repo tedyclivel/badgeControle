@@ -60,15 +60,15 @@ select is((select count(*) from public.itineraries
     and valid_from=current_setting('test.day')::date+3
     and valid_until=current_setting('test.day')::date+5),
   1::bigint,'La période postérieure est conservée');
-select ok((select before.valid_until+1=middle.valid_from
-      and middle.valid_until+1=after.valid_from
-  from public.itineraries before
-  join public.itineraries middle on middle.id=current_setting('test.new')::uuid
-  join public.itineraries after
-    on after.student_id=middle.student_id and after.active
-  where before.student_id=middle.student_id and before.active
-    and before.valid_from=current_setting('test.day')::date-1
-    and after.valid_from=current_setting('test.day')::date+3),
+select ok((select prefix_route.valid_until+1=current_route.valid_from
+      and current_route.valid_until+1=suffix_route.valid_from
+  from public.itineraries prefix_route
+  join public.itineraries current_route on current_route.id=current_setting('test.new')::uuid
+  join public.itineraries suffix_route
+    on suffix_route.student_id=current_route.student_id and suffix_route.active
+  where prefix_route.student_id=current_route.student_id and prefix_route.active
+    and prefix_route.valid_from=current_setting('test.day')::date-1
+    and suffix_route.valid_from=current_setting('test.day')::date+3),
   'Les trois périodes sont contiguës, sans jour sans itinéraire');
 select is((select count(*) from public.time_windows w
   join public.itineraries i on i.id=w.itinerary_id
