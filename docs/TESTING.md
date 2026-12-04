@@ -205,10 +205,9 @@ Le verrou de planning est désormais distinct du verrou journalier :
 
 | ID | Scénario | Résultat attendu | Test |
 |---|---|---|---|
-| T26 | Détection automatique concurrente avec création, désactivation, remplacement ou héritage d'un itinéraire de classe | Les lecteurs prennent le verrou partagé avant la requête métier ; les écritures verrouillent les lignes d'élèves triées, puis le planning exclusif et les jours ; aucun candidat obsolète n'est traité après une modification validée. | supabase/tests/verrouillage_itineraires_concurrence.test.sql, supabase/tests/remplacement_itineraires_verrou.test.sql, supabase/tests/desactivation_itineraires_verrou.test.sql et supabase/tests/horaires_classes.test.sql |
+| T26 | Ordre des verrous entre détection, création, désactivation, remplacement et héritage d'un itinéraire de classe | Les lecteurs prennent un verrou partagé de planning ; les écritures prennent les lignes d'élèves triées puis le verrou exclusif de planning. | supabase/tests/verrouillage_itineraires_concurrence.test.sql, supabase/tests/remplacement_itineraires_verrou.test.sql, supabase/tests/desactivation_itineraires_verrou.test.sql et supabase/tests/horaires_classes.test.sql |
 
+| T27 | Formulaire d'exception : jour férié, absence justifiée ou sortie anticipée | Un jour férié ne demande aucun élève ; une absence ou une sortie anticipée affiche un élève obligatoire. | `scripts/recette-frontend.mjs` |
 
-| T27 | Création d'une exception : jour férié, absence justifiée ou sortie anticipée | Un jour férié ne demande aucun élève ; une absence ou une sortie anticipée exige un élève. | \`scripts/recette-frontend.mjs\` |
-
-Les tests pgTAP vérifient les modes de verrouillage détenus par la transaction et la conservation des segments. La CI doit encore confirmer l'application de la migration et l'exécution complète de la suite sur le commit courant. Cette révision ajoute trois fichiers pgTAP et sept assertions.
+Portée des preuves : les tests T26 contrôlent les modes de verrous détenus dans chaque transaction, mais n'orchestrent pas encore deux sessions PostgreSQL concurrentes. Le test de charge de 200 lectures est également en lecture seule ; il ne prouve pas à lui seul l'absence de course entre une écriture et la détection. T27 vérifie la présence et l'obligation du champ dans le navigateur ; les contraintes de création sont couvertes séparément par pgTAP. Une recette multi-session dédiée reste nécessaire avant de revendiquer une preuve exhaustive de concurrence.
 
