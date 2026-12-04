@@ -10,9 +10,10 @@ export type Point=z.infer<typeof point>
 export type Service={id:string;agentId:string;schoolId:string;deviceId:string;point:Point;expiresAt:number;preparedAt:number;offset:number;reference:string;key:CryptoKey}
 export type IdentiteChiffree={badgeId:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
 type IdentiteDechiffree={fullName:string;className:string|null;version:string|null;jpegBase64:string|null}
+type PortraitLegacy={badgeId:string;version:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
 class PortraitStore extends Dexie{
-  services!:Table<Service,string>;identities!:Table<IdentiteChiffree,string>;
-  constructor(scope:string){super('passage-portraits-v2:'+scope);this.version(1).stores({services:'id',identities:'badgeId'})}
+  services!:Table<Service,string>;portraits!:Table<PortraitLegacy,string>;
+  constructor(scope:string){super('passage-portraits-v2:'+scope);this.version(1).stores({services:'id',portraits:'badgeId'})}
 }
 export const scopeAgent=(agentId:string,schoolId:string,deviceId:string)=>[agentId,schoolId,deviceId].join(':')
 const ancienMagasin=(service:Pick<Service,'agentId'|'schoolId'|'deviceId'>)=>new PortraitStore(scopeAgent(service.agentId,service.schoolId,service.deviceId))
