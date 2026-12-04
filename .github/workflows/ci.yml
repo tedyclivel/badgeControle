@@ -101,6 +101,53 @@ jobs:
         if: always()
         run: npx supabase stop
 
+  badge-qr-smoke:
+    name: Badge QR - HTTP et anti-rejeu
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Start isolated Supabase
+        run: |
+          for attempt in 1 2 3; do
+            npm run supabase:start -- -x studio,logflare,vector,imgproxy,realtime,storage-api,edge-runtime && exit 0
+            npx supabase stop || true
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Seed disposable database
+        run: npx supabase db reset
+      - name: Test QR court, contrôle PHOTO/MANUEL et synchronisation
+        run: |
+          node scripts/preparer-env-local.mjs
+          npx supabase status -o json > "$RUNNER_TEMP/passage-badge-status.json"
+          env -u OPENAI_API_KEY npx supabase functions serve --env-file supabase/functions/.env.local > "$RUNNER_TEMP/passage-badge-edge.log" 2>&1 &
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-badge-status.json','utf8'));
+          const env={...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1',PASSAGE_TEST_NO_API_KEY:'1'};
+          delete env.OPENAI_API_KEY;
+          const root=env.SUPABASE_URL,key=env.SUPABASE_PUBLISHABLE_KEY;
+          let ready=false;
+          for(let i=0;i<60;i++){
+            try{const r=await fetch(root+'/functions/v1/badge_eleve',{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:JSON.stringify({action:'ACTIVER',pin:'0'.repeat(12)}),signal:AbortSignal.timeout(5000)});if(r.status===403){ready=true;break}}catch{}
+            await new Promise(resolve=>setTimeout(resolve,2000));
+          }
+          if(!ready)throw Error('Edge runtime badge non prêt');
+          const r=spawnSync(process.execPath,['scripts/smoke-backend.mjs','--template'],{env,stdio:'inherit'});
+          process.exit(r.status??1);
+          NODE
+      - name: Stop isolated Supabase
+        if: always()
+        run: npx supabase stop
+
   database:
     name: Database - pgTAP Tests
     runs-on: ubuntu-24.04
