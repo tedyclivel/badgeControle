@@ -71,7 +71,7 @@ const donnees: DonneesCodeQr = {
   valableJusqua: '2026-11-27T08:00:10.000Z',
 }
 
-async function preparerCodeSigne() {
+async function preparerCodeSigne(payload:DonneesCodeQr=donnees) {
   const paire = await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' },
     true,
@@ -79,7 +79,7 @@ async function preparerCodeSigne() {
   )
   const clePrivee = await crypto.subtle.exportKey('jwk', paire.privateKey)
   const clePublique = await crypto.subtle.exportKey('jwk', paire.publicKey)
-  const signatureBase64 = await signerDonneesCodeQr(donnees, await importerClePrivee(clePrivee))
+  const signatureBase64 = await signerDonneesCodeQr(payload, await importerClePrivee(clePrivee))
   return { clePublique, signatureBase64 }
 }
 
@@ -104,6 +104,16 @@ describe('validerCodeQrHorsLigne', () => {
 
     expect(premierResultat.accepte).toBe(true)
     expect(secondResultat).toEqual({ accepte: false, motif: 'CODE_QR_DEJA_CONSOMME' })
+  })
+
+
+  it('refuse une ancienne fenêtre de cinq minutes même si sa signature est valide', async () => {
+    const depot = new DepotMemoire()
+    const ancienneFenetre={...donnees,valableJusqua:'2026-11-27T08:05:00.000Z'}
+    const {clePublique,signatureBase64}=await preparerCodeSigne(ancienneFenetre)
+    depot.memoriserCle(passage.identifiantEcole,clePublique)
+    const resultat=await validerCodeQrHorsLigne({donnees:ancienneFenetre,signatureBase64},passage,depot,new Date('2026-11-27T08:00:05.000Z'))
+    expect(resultat).toEqual({accepte:false,motif:'FORMAT_INVALIDE'})
   })
 
   it('refuse une signature falsifiée', async () => {
