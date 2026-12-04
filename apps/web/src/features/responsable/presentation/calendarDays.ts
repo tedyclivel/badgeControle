@@ -9,7 +9,7 @@ export function itineraryIdsForDay(data:Donnees,day:string,studentIds:ReadonlySe
   const latest=new Map<string,Donnees['trajets'][number]>()
   for(const route of data.trajets.filter(t=>t.active&&activeStudents.has(t.student_id)&&t.valid_from<=day&&(!t.valid_until||t.valid_until>=day))){
     const previous=latest.get(route.student_id)
-    if(!previous||route.recorded_from>previous.recorded_from||(route.recorded_from===previous.recorded_from&&route.id>previous.id))latest.set(route.student_id,route)
+    if(!previous||Date.parse(route.recorded_from)>Date.parse(previous.recorded_from)||(route.recorded_from===previous.recorded_from&&route.id>previous.id))latest.set(route.student_id,route)
   }
   return new Set([...latest.values()].map(route=>route.id))
 }
