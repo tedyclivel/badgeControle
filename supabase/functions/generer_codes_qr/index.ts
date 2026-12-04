@@ -2,7 +2,7 @@ import { verifierSession } from '../partage/session.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { genererCodesQr } from '../partage/generer_codes.ts';
 
-const quantiteMaximum = 288;
+const quantiteMaximum = 360;
 const entetesCors = {
   'access-control-allow-headers': 'authorization, content-type, apikey, x-client-info',
   'access-control-allow-methods': 'POST, OPTIONS',
