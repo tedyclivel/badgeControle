@@ -124,7 +124,6 @@ begin
     return v_old.result;
   end if;
   if exists(select 1 from public.passages where device_id=p_device_id and local_event_id=p_local_event_id) then return 'EVENT_CONFLICT';end if;
-  if p_confirmed is null then return 'VISUAL_CONFIRMATION_REQUIRED';end if;
   if p_confirmed=false then
     v_result:='IDENTITY_MISMATCH';
   elsif p_verification_method='PHOTO' then
