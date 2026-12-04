@@ -32,7 +32,7 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
     finally{inflight.current=false;setBusy(false)}
   }
   useEffect(()=>{if(!ready||!acces)return;if(Date.parse(acces.expiresAt)<=now){generation.current++;void enregistrer(null);setError('Votre accès a expiré. Demandez une nouvelle activation.');return}
-    if(online&&now-acces.downloadedAt>60_000&&!inflight.current){const timer=setTimeout(()=>{void actualiser(acces)},1000);return()=>clearTimeout(timer)}
+    if(online&&(!codeCourant(acces.codes,now)||Math.max(0,...acces.codes.map(c=>Date.parse(c.valable_jusqu_a)))-now<=30_000)&&now-acces.downloadedAt>15_000&&!inflight.current){const timer=setTimeout(()=>{void actualiser(acces)},1000);return()=>clearTimeout(timer)}
   // L'état de session et l'horloge pilotent les renouvellements.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[ready,acces,online,Math.floor(now/15000)])
@@ -55,7 +55,7 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
   if(!ready||!acces)return <AuthLayout scene="badge" title="Activer mon badge" description="Saisissez le PIN remis par votre établissement." nav={<Link to="/">Accueil</Link>}>{!ready?<p role="status">Ouverture…</p>:<form onSubmit={activer}><label>Code PIN<input name="pin" type="text" inputMode="numeric" value={pin.match(/.{1,4}/g)?.join(' ')??''} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,16))} placeholder="0000 0000 0000" autoComplete="one-time-code" required/></label><AuthSubmit busy={busy} disabled={!online||![12,16].includes(pin.length)}>Activer mon badge</AuthSubmit>{!online&&<p role="status">Connectez-vous à Internet pour activer votre badge.</p>}</form>}{error&&<p role="alert">{error}</p>}</AuthLayout>
   return <div className="student-badge"><header><Link to="/">Passage</Link><span>Mon badge</span></header><main><>
     <h1>Mon badge</h1><InstallPWAPrompt/><p className="badge-network" role="status"><StatusBadge tone={online?'success':'warning'}>{online?'Connexion disponible':'Hors ligne'}</StatusBadge></p>
-    {code?<><div className="badge-qr"><QRCodeSVG title="Badge numérique personnel à présenter à un agent" value={JSON.stringify({donnees:code.donnees_signees,signatureBase64:code.signature_base64})} size={280} level="L" marginSize={4}/></div><p><strong>Présentez votre badge à l’agent.</strong></p><p className="badge-countdown">Renouvellement dans <strong>{Math.max(0,Math.ceil((Date.parse(code.valable_jusqu_a)-now)/1000))} s</strong></p></>:<p role="status">Aucun badge valable disponible. Connectez-vous pour actualiser ou contactez votre établissement.</p>}
+    {code?<><div className="badge-qr"><QRCodeSVG title="Badge numérique personnel à présenter à un agent" value={JSON.stringify({donnees:code.donnees_signees,signatureBase64:code.signature_base64})} size={280} level="L" marginSize={4}/></div><p><strong>Présentez votre badge à l’agent.</strong></p><p className="badge-countdown">QR renouvelé dans <strong>{Math.max(0,Math.ceil((Date.parse(code.valable_jusqu_a)-now)/1000))} s</strong></p></>:<p role="status">Aucun badge valable disponible. Connectez-vous pour actualiser ou contactez votre établissement.</p>}
     <button disabled={busy||!online} onClick={()=>void actualiser(acces)}>{busy?'Actualisation…':'Actualiser mon badge'}</button><button className="badge-secondary" disabled={busy} onClick={()=>void fermer()}>Fermer mon accès</button></>
     {error&&<p role="alert">{error}</p>}
   </main></div>
