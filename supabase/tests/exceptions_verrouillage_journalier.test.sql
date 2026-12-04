@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(3);
+select plan(4);
 
 insert into auth.sessions(id,user_id,created_at,updated_at)
 select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -49,6 +49,20 @@ select public.creer_exception(
   null,current_setting('test.day')::date,'HOLIDAY','Jour férié de test'
 );
 reset role;
+
+select ok(not exists(
+  select 1
+  from pg_locks l
+  cross join lateral (
+    select hashtextextended(
+      'itinerary:00000000-0000-4000-8000-000000000001:'||current_setting('test.student'),0
+    ) as lock_key
+  ) k
+  where l.locktype='advisory' and l.pid=pg_backend_pid()
+    and l.granted and l.objsubid=1
+    and l.classid::bigint=((k.lock_key >> 32) & 4294967295)
+    and l.objid::bigint=(k.lock_key & 4294967295)
+),'La rectification du jour férié ne reprend pas le verrou de planning après le verrou journalier');
 
 select is((select count(*) from public.anomalies
   where student_id=current_setting('test.student')::uuid
