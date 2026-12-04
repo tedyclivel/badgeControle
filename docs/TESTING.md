@@ -79,6 +79,8 @@ Les tests de file ne prouvent pas encore la persistance IndexedDB ni l’idempot
 | T16 | Demandes identiques concurrentes, budget insuffisant | Cache/coalescence ; aucun appel dépassant le plafond réservé. |
 | T17 | Clone et seed reproductible, réseau Internet coupé | Démarrage local et parcours de démonstration utilisables après préparation. |
 | T18 | QR signé avec fenêtre de 10 secondes, puis fenêtres de 9 secondes ou 5 minutes ; confirmation visuelle et synchronisation différées | Seule une fenêtre exactement égale à 10 secondes peut être scannée ; la confirmation humaine et la synchronisation peuvent suivre après expiration si l'horodatage du scan était valide ; un QR mal formé est rejeté sans consommation. |
+| T19 | Deux versions actives d'un itinéraire couvrent la même date ; détection d'un passage manquant | Une seule anomalie est créée pour la dernière version enregistrée applicable à l'instant de clôture ; aucune anomalie en double sur l'ancienne version. |
+| T20 | Une exception résout une anomalie de planning après création de l'alerte ; incident de sécurité pendant une exception | Les alertes non envoyées sont supprimées, une rectification va aux parents déjà avertis, et les incidents `DUPLICATE_SCAN`, `QR_DUPLICATION` et `UNRELIABLE_CLOCK` restent traçables pendant l'exception. |
 
 ## Vérification finale
 
