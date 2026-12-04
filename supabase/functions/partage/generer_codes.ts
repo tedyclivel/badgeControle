@@ -1,10 +1,9 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { extraireClePublique,importerClePrivee,signerDonneesCodeQr,type DonneesCodeQr } from './cryptographie_qr.ts';
-const dureeCodeQrMillisecondes=5*60*1000;
+import { DUREE_CODE_QR_MS,extraireClePublique,importerClePrivee,signerDonneesCodeQr,type DonneesCodeQr } from './cryptographie_qr.ts';
 const etatsQr=new Map([['PREPARED','PREPARE'],['CONSUMED','CONSOMME'],['CANCELLED','ANNULE']]);
 export async function genererCodesQr(clientServeur:SupabaseClient,badge:{id:string;school_id:string},quantite:number,clePriveeJwk:JsonWebKey,tokenEleve?:string){
     const clePrivee = await importerClePrivee(clePriveeJwk);
-    const debutPremierCode = Math.floor(Date.now() / dureeCodeQrMillisecondes) * dureeCodeQrMillisecondes;
+    const debutPremierCode = Math.floor(Date.now() / DUREE_CODE_QR_MS) * dureeCodeQrMillisecondes;
     const codes = await Promise.all(Array.from({ length: quantite }, async (_, index) => {
       const debut = new Date(debutPremierCode + index * dureeCodeQrMillisecondes);
       const fin = new Date(debut.getTime() + dureeCodeQrMillisecondes);
@@ -40,6 +39,7 @@ export async function genererCodesQr(clientServeur:SupabaseClient,badge:{id:stri
 
     return {
       algorithme: 'ECDSA P-256 SHA-256',
+      heureServeur: new Date().toISOString(),
       clePublique: extraireClePublique(clePriveeJwk),
       codes: codesEnregistres.map(({ status, ...code }) => ({
         ...code,
