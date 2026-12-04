@@ -196,15 +196,16 @@ Le remplacement est exposé au Responsable par remplacer_itineraires_lot. La val
 
 Le verrou de planning est désormais distinct du verrou journalier :
 
-- Lecture partagée par établissement/élève avant la lecture des versions d'itinéraire.
-- Écriture exclusive par établissement/élève avant tout verrou de ligne ou verrou journalier.
+- Lecteurs : verrou partagé par établissement/élève avant la lecture des versions d'itinéraire, puis verrous journaliers.
+- Écritures : lignes d'élèves verrouillées d'abord dans l'ordre UUID, puis verrou exclusif du planning et enfin verrous journaliers.
+- L'application des horaires de classe verrouille ses élèves avant la ligne du modèle de classe, pour conserver le même ordre et éviter les interblocages.
 - La détection des passages manquants énumère d'abord les élèves concernés, prend le verrou partagé, puis relit leurs fenêtres dans une requête distincte. Elle ne traite donc pas une liste de fenêtres lue avant une modification concurrente.
 - La création, la désactivation, la création par lot et le remplacement atomique suivent le même ordre de verrouillage.
 - Un trigger de table protège également les écritures sur la table des itinéraires. Les verrous sont pris dans l'ordre UUID pour les lots.
 
 | ID | Scénario | Résultat attendu | Test |
 |---|---|---|---|
-| T26 | Détection automatique concurrente avec création ou remplacement d'un itinéraire ; désactivation pendant une détection | La lecture tient un verrou partagé avant la requête métier ; toute écriture tient le verrou exclusif avant les verrous de ligne/jour ; aucun candidat obsolète n'est traité après la validation d'une modification. | supabase/tests/verrouillage_itineraires_concurrence.test.sql, supabase/tests/remplacement_itineraires_verrou.test.sql et supabase/tests/desactivation_itineraires_verrou.test.sql |
+| T26 | Détection automatique concurrente avec création, désactivation, remplacement ou héritage d'un itinéraire de classe | Les lecteurs prennent le verrou partagé avant la requête métier ; les écritures verrouillent les lignes d'élèves triées, puis le planning exclusif et les jours ; aucun candidat obsolète ni cycle de verrous. | supabase/tests/verrouillage_itineraires_concurrence.test.sql, supabase/tests/remplacement_itineraires_verrou.test.sql, supabase/tests/desactivation_itineraires_verrou.test.sql et supabase/tests/horaires_classes.test.sql |
 
 Les tests pgTAP vérifient les modes de verrouillage détenus par la transaction et la conservation des segments. La CI doit encore confirmer l'application de la migration et l'exécution complète de la suite sur le commit courant. Cette révision ajoute trois fichiers pgTAP et sept assertions.
 
