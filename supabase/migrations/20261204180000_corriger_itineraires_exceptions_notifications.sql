@@ -567,3 +567,59 @@ begin
   return v_id;
 end;
 $fn$;
+
+
+-- Les créneaux sont inclusifs : deux fenêtres qui se touchent partagent une minute et sont ambiguës.
+create or replace function public.verifier_ordre_fenetres()
+returns trigger language plpgsql set search_path=pg_catalog as $fn$
+begin
+  perform 1 from public.itineraries where id=new.itinerary_id and school_id=new.school_id for update;
+  if exists(select 1 from public.time_windows w
+    where w.itinerary_id=new.itinerary_id and w.school_id=new.school_id
+      and w.id<>new.id and w.weekdays && new.weekdays
+      and ((w.position<new.position and w.starts_at>new.starts_at)
+        or (w.position>new.position and w.starts_at<new.starts_at))) then
+    raise exception 'Ordre chronologique des fenêtres invalide' using errcode='22023';
+  end if;
+  if exists(select 1 from public.time_windows w
+    where w.itinerary_id=new.itinerary_id and w.school_id=new.school_id
+      and w.id<>new.id and w.weekdays && new.weekdays
+      and w.starts_at<=new.ends_at and new.starts_at<=w.ends_at) then
+    raise exception 'Chevauchement des fenêtres de contrôle' using errcode='22023';
+  end if;
+  return new;
+end;
+$fn$;
+
+create or replace function public.valider_modele_classe(p_school uuid,p_windows jsonb)
+returns void language plpgsql set search_path=pg_catalog as $fn$
+declare w jsonb;other jsonb;v_i integer;v_j integer;v_days smallint[];other_days smallint[];
+begin
+ if p_windows is null or jsonb_typeof(p_windows)<>'array' then raise exception 'Itinéraire invalide' using errcode='22023';end if;
+ if jsonb_array_length(p_windows) not between 1 and 20 then raise exception 'Itinéraire invalide' using errcode='22023';end if;
+ for v_i in 0..jsonb_array_length(p_windows)-1 loop
+  w:=p_windows->v_i;
+  if jsonb_typeof(w)<>'object' then raise exception 'Fenêtre invalide' using errcode='22023';end if;
+  if (select count(*) from jsonb_object_keys(w))<>4
+    or jsonb_typeof(w->'pointId') is distinct from 'string' or (w->>'pointId') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    or jsonb_typeof(w->'start') is distinct from 'string' or (w->>'start') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+    or jsonb_typeof(w->'end') is distinct from 'string' or (w->>'end') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+    or jsonb_typeof(w->'weekdays') is distinct from 'array' then raise exception 'Fenêtre invalide' using errcode='22023';end if;
+  if (w->>'start')::time >= (w->>'end')::time or jsonb_array_length(w->'weekdays') not between 1 and 7
+    or exists(select 1 from jsonb_array_elements(w->'weekdays') d where jsonb_typeof(d)<>'number' or d::text !~ '^[1-7]$')
+    then raise exception 'Fenêtre invalide' using errcode='22023';end if;
+  select array_agg(d::text::smallint) into v_days from jsonb_array_elements(w->'weekdays') d;
+  if cardinality(v_days)<>(select count(distinct x) from unnest(v_days) x) then raise exception 'Jours invalides' using errcode='22023';end if;
+  if not exists(select 1 from public.checkpoints where id=(w->>'pointId')::uuid and school_id=p_school and active) then raise exception 'Point non autorisé ou inactif' using errcode='42501';end if;
+  if v_i>0 then
+   for v_j in 0..v_i-1 loop
+    other:=p_windows->v_j;
+    select array_agg(d::text::smallint) into other_days from jsonb_array_elements(other->'weekdays') d;
+    if v_days&&other_days and ((other->>'start')::time>(w->>'start')::time
+      or (other->>'end')::time>=(w->>'start')::time)
+      then raise exception 'Ordre chronologique ou chevauchement des fenêtres invalide' using errcode='22023';end if;
+   end loop;
+  end if;
+ end loop;
+end;
+$fn$;
