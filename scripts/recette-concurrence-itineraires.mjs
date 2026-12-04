@@ -24,7 +24,7 @@ function syncSql(sql){
   if(r.status!==0)throw new Error('SQL setup failed: '+(r.stderr||r.stdout));
   return r.stdout.trim();
 }
-function startSql(sql){
+function startSql(sql,marker='READY'){
   const child=spawn('docker',args,{stdio:['pipe','pipe','pipe']});
   let stdout='',stderr='',readyResolve,readyReject,settled=false;
   let timer;
@@ -35,7 +35,7 @@ function startSql(sql){
   const done=new Promise(resolve=>{
     child.stdout.on('data',chunk=>{
       stdout+=chunk.toString();
-      if(!settled&&stdout.split(/\r?\n/).includes('READY')){
+      if(!settled&&stdout.split(/\r?\n/).includes(marker)){
         settled=true;clearTimeout(timer);readyResolve();
       }
     });
@@ -48,8 +48,8 @@ function startSql(sql){
       resolve({code,stdout,stderr});
     });
   });
-  child.stdin.end(sql);
-  return {child,ready,done};
+  child.stdin.write(sql);
+  return {child,ready,done,send:next=>child.stdin.end(next)};
 }
 const claims=`select set_config('request.jwt.claim.sub','${manager}',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub','${manager}','role','authenticated','session_id','${manager}')::text,true);`;
@@ -75,17 +75,34 @@ commit;`);
   syncSql(`insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
 values('${anomalyId}','${school}','${student}','${day}'::date,'MISSING','${dedup}');`);
 
-  // B owns the exclusive planning lock first, then pauses. A must be able to
-  // finish its holiday + rectification while B waits for the daily lock.
+  // Deux sessions indépendantes prennent chacune le premier verrou du
+  // scénario. On attend les deux marqueurs avant de lancer les RPC métier :
+  // l'interblocage éventuel ne dépend donc pas du timing du runner CI.
   replacementSession=startSql(`begin;
 set local statement_timeout='12000ms';
 set local deadlock_timeout='200ms';
 ${claims}
 select 1 from public.students where id='${student}' and school_id='${school}' for update;
 select pg_advisory_xact_lock(hashtextextended('itinerary:${school}:${student}',0));
-select 'READY';
-select pg_sleep(2);
-set local role authenticated;
+select 'PLANNING_LOCK_READY';`,'PLANNING_LOCK_READY');
+  await replacementSession.ready;
+
+  holidaySession=startSql(`begin;
+set local statement_timeout='12000ms';
+set local deadlock_timeout='200ms';
+${claims}
+select pg_advisory_xact_lock(hashtextextended('school:${school}:${day}',0));
+select 'HOLIDAY_LOCK_READY';`,'HOLIDAY_LOCK_READY');
+  await holidaySession.ready;
+
+  // La transaction jour férié possède déjà le verrou exclusif établissement/jour.
+  // Le remplacement possède déjà la ligne élève et le planning exclusif.
+  // L'ancien ordre de notification créait alors un cycle de verrous.
+  holidaySession.send(`set local role authenticated;
+select public.creer_exception(null,'${day}'::date,'HOLIDAY','Concurrency lock-order regression');
+commit;
+select 'HOLIDAY_DONE';`);
+  replacementSession.send(`set local role authenticated;
 select public.remplacer_itineraires_lot(
   array['${student}'::uuid],
   '${day}'::date,
@@ -94,16 +111,6 @@ select public.remplacer_itineraires_lot(
 );
 commit;
 select 'REPLACE_DONE';`);
-
-  await replacementSession.ready;
-  holidaySession=startSql(`begin;
-set local statement_timeout='12000ms';
-set local deadlock_timeout='200ms';
-${claims}
-set local role authenticated;
-select public.creer_exception(null,'${day}'::date,'HOLIDAY','Concurrency lock-order regression');
-commit;
-select 'HOLIDAY_DONE';`);
 
   const [holidayResult,replacementResult]=await Promise.all([holidaySession.done,replacementSession.done]);
   assert.equal(holidayResult.code,0,'Holiday transaction failed: '+holidayResult.stderr+' '+holidayResult.stdout);
