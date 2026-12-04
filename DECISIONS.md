@@ -134,7 +134,7 @@ existants ne sont pas supprimés.
 
 ## ADR-013 — Réémission de badge, exceptions concurrentes et remplacement d'itinéraire (4 décembre 2026)
 
-- Un `DUPLICATE_SCAN` est établi entre passages acceptés du même élève et du même badge à moins de 60 secondes. Écarté : comparer seulement l'élève, car un badge nouvellement émis ne doit pas être confondu avec l'ancien badge encore visible dans l'historique.
+- Pour deux passages QR, un `DUPLICATE_SCAN` est établi entre passages acceptés du même élève et du même badge à moins de 60 secondes. Écarté : comparer seulement l'élève, car un badge nouvellement émis ne doit pas être confondu avec l'ancien badge encore visible dans l'historique. La règle historique des contrôles manuels est conservée : un contrôle rapproché est signalé si l'un des deux passages est manuel.
 - Les détections prennent un verrou partagé établissement/jour et exclusif élève/jour. Une exception individuelle prend le verrou élève/jour ; un jour férié prend le verrou établissement/jour exclusif. Écarté : verrouiller toute l'école en exclusif pour chaque passage, ce qui sérialiserait inutilement les scans de tous les élèves.
 - Le remplacement d'une période d'itinéraire est une seule RPC transactionnelle. Les segments avant et après sont conservés avec leurs fenêtres ; la fermeture de l'ancienne version et l'ouverture des versions de remplacement partagent le même instant d'enregistrement. Écarté : imposer deux opérations séparées de désactivation et de création, qui laissent une fenêtre de configuration intermédiaire.
 - Les tests pgTAP dédiés couvrent la réémission, l'exception idempotente et la conservation sans rupture des périodes d'itinéraires. La validation finale reste conditionnée au cycle CI complet de la PR #83.
