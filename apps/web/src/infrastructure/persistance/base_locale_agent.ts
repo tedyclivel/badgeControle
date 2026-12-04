@@ -145,7 +145,7 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
   }
 
   private async mettreRejeuEnFile(passage:PassageLocalVerifie,maintenant:string):Promise<void>{
-    await this.passagesEnAttente.add({...passage,identiteConfirmee:undefined,versionPhoto:undefined,rejeuLocal:true,identifiantEvenementLocal:crypto.randomUUID(),creeLe:maintenant,etatSynchronisation:'EN_ATTENTE'})
+    await this.passagesEnAttente.add({...passage,identiteConfirmee:undefined,versionPhoto:undefined,methodeVerification:undefined,rejeuLocal:true,identifiantEvenementLocal:crypto.randomUUID(),creeLe:maintenant,etatSynchronisation:'EN_ATTENTE'})
   }
 
   async enregistrerRejeuLocal(passage:PassageLocalVerifie):Promise<void>{
