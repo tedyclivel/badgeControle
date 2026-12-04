@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(26);
+select plan(28);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 select ok(not has_table_privilege('authenticated','public.student_control_photos','SELECT'),'Photos privées');
 set local role authenticated;
@@ -49,4 +49,15 @@ insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload
 values('99000000-0000-4000-8000-000000000704','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99004,'{}',repeat('a',86),now()-interval '1 minute',now()+interval '4 minutes');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000908','99000000-0000-4000-8000-000000000704','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,null),'QR_EXPIRED','Fenêtre de cinq minutes refusée côté serveur');
 select is((select status::text from public.qr_codes where id='99000000-0000-4000-8000-000000000704'),'PREPARED','QR à fenêtre invalide non consommé');
+-- La confirmation humaine peut suivre après l'expiration si le scan a été valide.
+select set_config('test.scan_time',(clock_timestamp()-interval '15 seconds')::text,true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000012"}',true);
+select set_config('test.clock_ref',public.preparer_horloge_terminal('00000000-0000-4000-8000-000000000501',clock_timestamp())->>'identifiantReferenceHorloge',true);
+reset role;
+insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
+values('99000000-0000-4000-8000-000000000705','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99005,'{}',repeat('a',86),current_setting('test.scan_time')::timestamptz-interval '5 seconds',current_setting('test.scan_time')::timestamptz+interval '5 seconds');
+select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000909','99000000-0000-4000-8000-000000000705','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',current_setting('test.scan_time')::timestamptz,0,current_setting('test.clock_ref')::uuid,true,null),'ACCEPTED','Confirmation visuelle acceptée après expiration du QR');
+select is((select status::text from public.qr_codes where id='99000000-0000-4000-8000-000000000705'),'CONSUMED','QR consommé après confirmation différée');
 select * from finish();rollback;
