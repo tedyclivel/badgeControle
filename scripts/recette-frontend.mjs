@@ -222,12 +222,6 @@ try{
       await registry.getByRole('searchbox').fill(csvRef);
       await registry.getByText(csvRef,{exact:true}).waitFor();
       await page.reload();
-      if(moteur==='firefox'){
-        console.log('Firefox après rechargement URL : '+page.url());
-        console.log('Firefox après rechargement contenu : '+(await page.locator('body').innerText()).slice(0,1200));
-        await page.screenshot({path:resolve(folder,'firefox-apres-rechargement-registre.png'),fullPage:true});
-        await page.getByRole('heading',{name:'Registre des élèves',exact:true}).waitFor({timeout:60000});
-      }
       await registry.getByRole('searchbox').fill(csvRef);
       await registry.getByText(csvRef,{exact:true}).waitFor();
       await registry.getByRole('button',{name:'Effacer la recherche'}).click();
