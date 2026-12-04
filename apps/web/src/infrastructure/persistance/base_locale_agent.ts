@@ -68,7 +68,7 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
     this.version(3).stores({services:'id',portraits:null,identities:'badgeId'})
   }
 
-  // Une seule transaction : aucun mélange entre clé, révocations, portraits et service.
+  // Une seule transaction : clé, révocations, identités chiffrées et service restent cohérents.
   async remplacerPreparation(service:Service,cle:JsonWebKey,revocations:readonly string[],identities:readonly IdentiteChiffree[]):Promise<void>{
     await this.transaction('rw',this.clesPubliques,this.badgesRevoques,this.services,this.identities,async()=>{
       await this.memoriserClePublique(service.schoolId,cle)
