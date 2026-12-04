@@ -294,6 +294,10 @@ try{
           const student=dialog.getByLabel('Élève');
           await student.waitFor();
           assert.equal(await student.getAttribute('required'),'','Absence justifiée : élève obligatoire');
+          await dialog.getByLabel('Motif').selectOption('EARLY_EXIT');
+          assert.equal(await dialog.getByLabel('Élève').getAttribute('required'),'','Sortie anticipée : élève obligatoire');
+          await dialog.getByLabel('Motif').selectOption('HOLIDAY');
+          assert.equal(await dialog.getByLabel('Élève').count(),0,'Jour férié après changement de motif : aucun élève sélectionnable');
           await dialog.getByRole('button',{name:'Fermer le détail'}).click();
           await dialog.waitFor({state:'detached'});
           await page.waitForFunction(()=>document.querySelectorAll('dialog[open]').length===0);
