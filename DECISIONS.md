@@ -121,3 +121,10 @@ horaires collectifs sont conservés comme raccourcis d'administration, non comme
 critères de conformité. Le contrôle visuel est obligatoire et ne possède plus
 d'action d'activation manuelle dans les paramètres. Les migrations et historiques
 existants ne sont pas supprimés.
+
+
+## ADR-005 — Fenêtre QR courte et portrait facultatif (4 décembre 2026)
+- Décision demandée par le candidat : conserver le PIN d'activation unique et l'usage unique du QR ; rendre le portrait facultatif, car certains établissements ne disposent pas de photos pour tous les élèves.
+- Implémentation proposée : QR signé ECDSA valable dix secondes, lots élève de 12 fenêtres et renouvellement automatique avant épuisement lorsqu'une connexion est disponible. L'ancienne fenêtre de cinq minutes est invalidée au déploiement. Le contrôle agent reste une confirmation humaine obligatoire.
+- Si un portrait existe, il doit être chargé et comparé ; une version manquante/obsolète bloque la confirmation. S'il n'existe pas, l'agent voit le nom et la classe et vérifie l'identité avec les informations scolaires avant confirmation. Le nom, la classe et le portrait éventuel sont chiffrés dans le cache local AES-GCM et effacés à la fermeture du service.
+- Limite : une photo prise pendant les dix secondes avant le premier scan reste présentable. Une fenêtre courte réduit l'exposition mais ne prouve pas la possession de l'appareil. Les scans hors ligne ne sont arbitrés par le serveur qu'à la synchronisation. Le scénario photo physique doit être démontré ; aucune protection anti-copie parfaite n'est revendiquée.
