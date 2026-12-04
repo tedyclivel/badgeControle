@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(22);
+select plan(24);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 select ok(not has_table_privilege('authenticated','public.student_control_photos','SELECT'),'Photos privées');
 set local role authenticated;
@@ -40,4 +40,9 @@ select is((select count(*) from public.anomalies a join public.passages p on p.i
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('99000000-0000-4000-8000-000000000702','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99002,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes');
 select is(public.synchroniser_rejeu_local('99000000-0000-4000-8000-000000000906','99000000-0000-4000-8000-000000000702','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null),'REPLAY_NOT_CONFIRMED','Rejeu ne peut jamais accepter un QR inutilisé');
+delete from public.student_control_photos where student_id='00000000-0000-4000-8000-000000000111';
+select is((select jpeg_base64 from public.lire_photos_controle('00000000-0000-4000-8000-000000000501') where badge_id='00000000-0000-4000-8000-000000000601'),null::text,'Un élève sans photo reste présent dans le répertoire agent');
+insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
+values('99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99003,'{}',repeat('a',86),now()-interval '2 seconds',now()+interval '8 seconds');
+select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000907','99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,null),'ACCEPTED','Confirmation agent possible sans portrait');
 select * from finish();rollback;
