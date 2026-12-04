@@ -5,7 +5,7 @@ import type { DonneesCodeQr } from '../partage/cryptographie_qr.ts';
 const id = '00000000-0000-4000-8000-000000000001';
 const donnees: DonneesCodeQr = {
   version: 1, identifiantCodeQr: id, identifiantBadge: id, identifiantEcole: id,
-  numeroSequence: 1, valableDepuis: '2026-11-28T08:00:00.000Z',
+  numeroSequence: 179585280, valableDepuis: '2026-11-28T08:00:00.000Z',
   valableJusqua: '2026-11-28T08:00:10.000Z',
 };
 const valide = {
