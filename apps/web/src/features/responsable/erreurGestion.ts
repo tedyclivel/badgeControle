@@ -3,6 +3,7 @@ export function messageErreurGestion(erreur: unknown): string {
   if (erreur instanceof CsvImportError) return erreur.message
   if (erreur instanceof Error) {
     if (erreur.message === 'lot') return 'Sélectionnez entre 1 et 100 élèves.'
+    if (erreur.message === 'date') return 'La date de fin doit être postérieure ou égale à la date de début.'
     if (erreur.message === 'photo') return 'Choisissez une photo JPEG, PNG ou WebP de moins de 10 Mo.'
   }
   if (typeof erreur === 'object' && erreur !== null) {
