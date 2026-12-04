@@ -26,3 +26,4 @@
 .control-app .control-reject {background:var(--ds-error-bg);color:var(--ds-error)}
 .control-app .control-camera-empty .control-primary {min-height:48px}
 @media(max-width:760px){.control-setup{padding:20px;gap:20px}.control-top{padding:16px}.control-count{padding:16px}.control-heading h1{font-size:24px}}
+.control-identity-fallback{width:min(100%,560px);display:grid;gap:8px;padding:18px;color:#202a36;text-align:center;overflow-wrap:anywhere}.control-identity-fallback>strong{font-size:1.05rem}.control-identity-fallback p{margin:0;color:#535b63}.control-identity-fallback .control-identity-name{font-size:1.2rem;font-weight:750;color:#202a36}
