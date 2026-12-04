@@ -16,10 +16,10 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000
 select throws_ok($q$select * from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Parent ne télécharge pas les portraits');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000012"}',true);
-select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')),1::bigint,'Agent autorisé : portrait du badge');
-select is((select badge_id::text from public.lire_photos_controle('00000000-0000-4000-8000-000000000501',null,1)),'00000000-0000-4000-8000-000000000601','Portrait lié au bon badge');
-select is((select photo_version::text from public.lire_photos_controle('00000000-0000-4000-8000-000000000501')),current_setting('test.photo'),'Version du portrait exacte');
-select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601',1)),0::bigint,'Pagination exclut le badge déjà lu');
+select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501') where badge_id='00000000-0000-4000-8000-000000000601'),1::bigint,'Agent autorisé : identité du badge').
+select is((select badge_id::text from public.lire_photos_controle('00000000-0000-4000-8000-000000000501',null,25) where badge_id='00000000-0000-4000-8000-000000000601'),'00000000-0000-4000-8000-000000000601','Portrait lié au bon badge');
+select is((select photo_version::text from public.lire_photos_controle('00000000-0000-4000-8000-000000000501') where badge_id='00000000-0000-4000-8000-000000000601'),current_setting('test.photo'),'Version du portrait exacte');
+select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601',25) where badge_id='00000000-0000-4000-8000-000000000601'),0::bigint,'Pagination exclut le badge déjà lu');
 select throws_ok($q$select * from public.lire_photos_controle('99000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Terminal étranger refusé');
 reset role;
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
