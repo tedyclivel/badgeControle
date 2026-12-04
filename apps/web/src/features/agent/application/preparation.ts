@@ -8,7 +8,7 @@ const prepSchema=z.object({schoolId:uuid,deviceId:uuid,clock:z.object({identifia
 const photosSchema=z.array(z.object({badge_id:uuid,full_name:z.string().min(1).max(200),class_name:z.string().max(120).nullable(),photo_version:uuid.nullable(),jpeg_base64:z.string().max(174764).nullable()})).max(25)
 export type Point=z.infer<typeof point>
 export type Service={id:string;agentId:string;schoolId:string;deviceId:string;point:Point;expiresAt:number;preparedAt:number;offset:number;reference:string;key:CryptoKey}
-type IdentiteChiffree={badgeId:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
+export type IdentiteChiffree={badgeId:string;iv:Uint8Array<ArrayBuffer>;cipher:ArrayBuffer}
 type IdentiteDechiffree={fullName:string;className:string|null;version:string|null;jpegBase64:string|null}
 class PortraitStore extends Dexie{
   services!:Table<Service,string>;identities!:Table<IdentiteChiffree,string>;
@@ -25,7 +25,7 @@ export function dernierService():ServiceLocal|null{
 export function serviceValide(s:ServiceLocal,now=Date.now()){return now-s.offset*1000<s.expiresAt&&now-s.offset*1000>=s.preparedAt-30000}
 export async function effacerPortraits(s:ServiceLocal){
   const last=dernierService();if(last?.id===s.id)localStorage.removeItem(LAST)
-  const db=magasin(s);try{await db.transaction('rw',db.services,db.portraits,async()=>{if(await db.services.get(s.id)){await db.services.delete(s.id);await db.portraits.clear()}})}finally{db.close()}
+  const db=magasin(s);try{await db.transaction('rw',db.services,db.identities,async()=>{if(await db.services.get(s.id)){await db.services.delete(s.id);await db.identities.clear()}})}finally{db.close()}
   const old=ancienMagasin(s);try{if(await Dexie.exists(old.name))await old.delete()}finally{old.close()}
 }
 export async function chargerService(agentId:string,schoolId:string):Promise<Service|null>{
@@ -70,5 +70,5 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
 }
 export async function lireIdentite(s:Service,badgeId:string){
   if(!serviceValide(s))return null
-  const db=ancienMagasin(s);try{const row=await db.identities.get(badgeId);if(!row||!(await db.services.get(s.id)))return null;const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv,additionalData:new TextEncoder().encode(badgeId)},s.key,row.cipher);const value=JSON.parse(new TextDecoder().decode(plain)) as IdentiteDechiffree;if(typeof value.fullName!=='string'||(value.className!==null&&typeof value.className!=='string')||(value.version!==null&&typeof value.version!=='string')||(value.jpegBase64!==null&&typeof value.jpegBase64!=='string'))return null;return {fullName:value.fullName,className:value.className,version:value.version,url:value.jpegBase64?URL.createObjectURL(new Blob([Uint8Array.from(atob(value.jpegBase64),c=>c.charCodeAt(0))],{type:'image/jpeg'})):null}}finally{db.close()}
+  const db=magasin(s);try{const row=await db.identities.get(badgeId);if(!row||!(await db.services.get(s.id)))return null;const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv,additionalData:new TextEncoder().encode(badgeId)},s.key,row.cipher);const value=JSON.parse(new TextDecoder().decode(plain)) as IdentiteDechiffree;if(typeof value.fullName!=='string'||(value.className!==null&&typeof value.className!=='string')||(value.version!==null&&typeof value.version!=='string')||(value.jpegBase64!==null&&typeof value.jpegBase64!=='string'))return null;return {fullName:value.fullName,className:value.className,version:value.version,url:value.jpegBase64?URL.createObjectURL(new Blob([Uint8Array.from(atob(value.jpegBase64),c=>c.charCodeAt(0))],{type:'image/jpeg'})):null}}finally{db.close()}
 }
