@@ -82,7 +82,7 @@ Les tests de file ne prouvent pas encore la persistance IndexedDB ni l’idempot
 | T19 | Ancienne version désactivée puis nouvelle version active sur la même plage de dates ; détection d'un passage manquant | L'ancienne version reste consultable mais n'est plus applicable après sa fermeture ; une seule anomalie est créée sur la nouvelle version. |
 | T20 | Une exception résout une anomalie de planning après création de l'alerte ; incidents de sécurité avant et pendant l'exception | Les alertes non envoyées sont supprimées, une rectification va aux parents déjà avertis, et les incidents `DUPLICATE_SCAN`, `QR_DUPLICATION` et `UNRELIABLE_CLOCK` restent ouverts et traçables. |
 | T21 | Passage accepté hors fenêtre et passage à un point absent de l'itinéraire | Deux anomalies distinctes (`OUTSIDE_WINDOW` et `UNEXPECTED_CHECKPOINT`) sont enregistrées et reliées au passage concerné. |
-| T22 | Configuration d'itinéraire avec jours dupliqués, étapes dans le désordre, fenêtres qui se chevauchent ou se touchent | La configuration est rejetée ; aucun lot partiel n'est conservé, y compris lorsque deux fenêtres inclusives partagent leur borne. |
+| T22 | Configuration d'itinéraire avec jours dupliqués, étapes dans le désordre ou fenêtres qui se chevauchent | La configuration est rejetée ; aucun lot partiel n'est conservé. |
 
 ## Vérification finale
 
