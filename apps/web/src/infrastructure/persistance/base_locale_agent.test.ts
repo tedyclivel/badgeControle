@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {effacerPortraits,lireIdentiteSansPortrait,magasin,type Service} from '../../features/agent/application/preparation'
 import { BaseLocaleAgent } from './base_locale_agent.ts'
 
 const passage = {
@@ -24,6 +25,8 @@ const passage = {
 
 afterEach(async () => {
   await BaseLocaleAgent.delete('passage-agent')
+  await BaseLocaleAgent.delete('passage-agent-v2:agent:school:device')
+  vi.unstubAllGlobals()
 })
 
 describe('BaseLocaleAgent', () => {
@@ -94,4 +97,25 @@ it('remplace la préparation atomiquement sans perdre les passages en attente',a
   expect((await base.obtenirClePublique('ecole'))?.kty).toBe('EC')
   expect(await base.listerPassagesEnAttente()).toHaveLength(1)
   base.close()
+})
+
+it('chiffre, relit et efface le nom/la classe des élèves sans portrait',async()=>{
+  vi.stubGlobal('localStorage',{getItem:()=>null,removeItem:()=>{}})
+  const now=Date.now()
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+  const service:Service={id:'service-1',agentId:'agent',schoolId:'school',deviceId:'device',point:{id:'point',label:'Entrée',type:'ENTRY'},expiresAt:now+3600000,preparedAt:now-1000,offset:0,reference:'reference',key}
+  const badgeId='badge-sans-photo'
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const plain=new TextEncoder().encode(JSON.stringify({fullName:'Élève Démonstration',className:'6e A'}))
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(badgeId+':identity')},key,plain)
+  const db=magasin(service)
+  await db.remplacerPreparation(service,{kty:'EC'} as JsonWebKey,[],[],[{badgeId,iv,cipher}])
+  const stored=await db.identitesSansPortrait.get(badgeId)
+  expect(stored).toBeDefined()
+  expect(stored).not.toHaveProperty('fullName')
+  expect(stored).not.toHaveProperty('className')
+  db.close()
+  await expect(lireIdentiteSansPortrait(service,badgeId)).resolves.toEqual({fullName:'Élève Démonstration',className:'6e A'})
+  await effacerPortraits(service)
+  await expect(lireIdentiteSansPortrait(service,badgeId)).resolves.toBeNull()
 })
