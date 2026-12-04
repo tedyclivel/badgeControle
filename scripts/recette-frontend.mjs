@@ -285,7 +285,7 @@ try{
           }
         }
         if(slug==='exceptions'){
-          const action=page.getByRole('button',{name:'Déclarer une exception',exact:true});
+          const action=page.getByRole('button',{name:'Nouvelle exception',exact:true});
           await action.click();
           const dialog=page.getByRole('dialog',{name:'Déclarer une exception',exact:true});
           await dialog.waitFor();
