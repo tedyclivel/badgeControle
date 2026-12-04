@@ -1,14 +1,27 @@
 # Codes QR dynamiques et signés
 
-La charge version 1 contient uniquement des identifiants opaques du QR, badge et école, numéro de séquence et bornes de validité. ECDSA P-256/SHA-256, signature Base64URL ; clé privée CLE_PRIVEE_QR_JWK uniquement dans l'environnement Edge. La clé publique peut être téléchargée par l'agent autorisé via preparer_terminal. Génération alignée sur cinq minutes, séquence unique par badge. Responsable autorisé : 1–288 fenêtres ; accès élève dédié : 1–12 fenêtres. Aucun nom, classe ou donnée parentale dans le QR.
+La charge QR version 1 contient uniquement des identifiants opaques du QR, du badge et de l'école, un numéro de séquence et les bornes de validité. Elle est signée côté serveur en ECDSA P-256/SHA-256 ; la clé privée reste dans l'environnement Edge et l'agent ne reçoit que la clé publique de son établissement.
 
-Le premier contrôle accepté consomme le QR en transaction. Une tentative identique est acquittée sans duplication ; une nouvelle tentative du même QR est rejetée et tracée. Suspension, perte, révocation ou remplacement annulent les QR préparés ; le serveur refuse les anciens codes. Un QR consommé ou annulé ne renaît pas dans le même créneau. Les révocations hors ligne ne sont pas connues instantanément.
+## Fenêtre et fonctionnement dégradé
 
-**Limite critique S3 : une photographie prise avant le premier contrôle peut être présentée en premier. La rotation, la signature serveur et l'usage unique ne constituent pas une preuve de possession de l'appareil.** Deux terminaux isolés peuvent accepter provisoirement le même QR. Ne pas présenter le refus du rejeu après consommation comme une protection anti-photographie complète. La comparaison humaine indépendante a été retenue ; elle est intégrée dans l'interface mais reste à démontrer. Voir DECISIONS.md et CYCLE_BADGES.md.
+- Une séquence correspond à une fenêtre exacte de **10 secondes** : `sequence_number = floor(epoch / 10)`.
+- Le badge Élève précharge au plus **360 fenêtres**, soit une heure de fonctionnement hors ligne. Il renouvelle le lot lorsqu'il reste 36 fenêtres (six minutes). L'heure serveur renvoyée avec le lot permet de corriger l'horloge du téléphone pour choisir le QR courant.
+- Le serveur contrôle la signature, l'école, le badge, les bornes, la séquence et l'état du badge. La synchronisation consomme le QR en transaction ; un même code ne peut produire qu'une acceptation.
+- Le PIN d'activation individuel est à usage unique. Il active une session de badge ; il n'est pas redemandé à chaque passage.
+- Les anciennes fenêtres préparées de cinq minutes sont annulées lors de la migration. Un ancien client doit actualiser ses codes avant le scan.
 
-Décision validée : [contrôle visuel humain à scan unique](CONTROLE_VISUEL.md). Confirmation obligatoire après activation de l'école ; aucun traitement biométrique. PR 51/53 : portrait importé et contrôle visuel en un scan, consommation locale après confirmation ; PR 57 : confirmation bloquée si portrait non chargé. Démonstration S3 encore nécessaire.
+## Vérification de l'identité : portrait facultatif
 
+Le portrait n'est pas obligatoire. Le contrôle d'identité, lui, reste obligatoire avant la consommation locale.
 
-## Fermeture et nouvelle activation
+- **Portrait disponible :** l'agent compare la personne présente au portrait privé. La version du portrait est envoyée au serveur ; une version absente ou obsolète est refusée.
+- **Aucun portrait :** l'agent vérifie le nom et la classe, puis demande une carte scolaire ou s'appuie sur sa connaissance directe de l'élève. Il confirme explicitement la méthode `MANUEL`. Le serveur n'accepte cette méthode que si aucun portrait n'est enregistré pour cet élève au moment de la synchronisation.
+- **Hors ligne :** le terminal ne précharge que le nom et la classe des élèves sans portrait, jamais l'annuaire complet. Ces données sont chiffrées AES-GCM dans IndexedDB avec la clé non extractible du service et effacées à sa clôture/expiration. Si l'identité ne peut pas être vérifiée, l'agent refuse.
 
-L'écriture et la lecture du lot signé sont désormais atomiques sous verrou du badge. L'accès élève est revérifié dans la même transaction. La fermeture révoque son jeton et annule les QR encore préparés ; un ancien jeton ne peut pas fermer une nouvelle session. Un code annulé reste dans l'historique mais ne bloque plus un nouveau code pour le même créneau ; un code consommé reste unique par badge et créneau. Les appareils isolés peuvent encore afficher des confirmations provisoires avant d'apprendre une révocation : le serveur arbitre à la reprise. Aucun contrôle humain réel n'est attesté par les fixtures.
+Aucun nom, classe, portrait ou renseignement parental n'est inclus dans le QR. Aucun traitement biométrique ni reconnaissance faciale automatisée n'est effectué.
+
+## Limite anti-photographie à déclarer
+
+Une capture d'écran prise pendant la fenêtre de dix secondes reste techniquement présentable jusqu'à son expiration ou sa première consommation. La courte durée réduit fortement le temps d'exposition ; la signature empêche la fabrication d'un QR ; l'usage unique empêche sa seconde acceptation. La première présentation d'une capture reste un risque si l'agent ne vérifie pas l'identité. C'est pourquoi l'agent compare le portrait lorsqu'il existe, ou vérifie nom/classe/carte scolaire lorsqu'il n'existe pas. Ne pas présenter la rotation seule comme une preuve cryptographique de possession de l'appareil.
+
+Deux terminaux totalement isolés peuvent encore accepter provisoirement le même QR avant synchronisation ; le serveur arbitre ensuite. Le scénario S3 doit être démontré en présentant une photo depuis un autre appareil, avec et sans portrait, et en montrant le refus lorsque l'identité ne correspond pas. Voir [contrôle d'identité](CONTROLE_VISUEL.md), [cycle des badges](CYCLE_BADGES.md) et [décisions](../DECISIONS.md).
