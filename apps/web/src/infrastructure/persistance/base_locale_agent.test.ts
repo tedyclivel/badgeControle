@@ -8,7 +8,7 @@ const passage = {
   identifiantEcole: 'ecole-opaque',
   identifiantAppareil: 'appareil-opaque',
   identifiantPointControle: 'point-opaque',
-  heureLocale: '2026-11-27T08:01:00.000Z',
+  heureLocale: '2026-11-27T08:00:05.000Z',
   decalageHorlogeSecondes: 120,
   donneesSignees: {
     version: 1 as const,
@@ -17,7 +17,7 @@ const passage = {
     identifiantEcole: 'ecole-opaque',
     numeroSequence: 1,
     valableDepuis: '2026-11-27T08:00:00.000Z',
-    valableJusqua: '2026-11-27T08:05:00.000Z',
+    valableJusqua: '2026-11-27T08:00:10.000Z',
   },
   signatureBase64: 'signature-de-test',
 }
