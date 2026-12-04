@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(20);
+select plan(24);
 -- Sessions synthétiques uniquement dans cette transaction de test.
 insert into auth.sessions(id,user_id,created_at,updated_at)
   select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -10,6 +10,9 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012'
 select set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000012','role','authenticated','session_id','00000000-0000-4000-8000-000000000012')::text,true);
 select set_config('test.clock_ref',public.preparer_horloge_terminal('00000000-0000-4000-8000-000000000501',clock_timestamp()+interval '2 hours')->>'identifiantReferenceHorloge',true);
 reset role;
+insert into public.schedule_exceptions(school_id,student_id,day,type)
+select id,null,(clock_timestamp() at time zone timezone)::date,'HOLIDAY'::public.schedule_exception_type
+from public.schools where id='00000000-0000-4000-8000-000000000001';
 select is((select offset_seconds from public.device_clock_references where id=current_setting('test.clock_ref')::uuid),7200,'Référence serveur mesure +2 h');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',20,'{}',repeat('a',32),now()-interval '5 seconds',now()+interval '5 seconds'),
@@ -22,8 +25,13 @@ select ok((select payload_hash<>repeat('0',64) from public.passages where local_
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000202','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'EVENT_CONFLICT'::public.sync_result,'Même identifiant avec contenu modifié refusé');
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b1','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000011',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'DEVICE_UNAUTHORIZED'::public.sync_result,'Droits vérifiés avant acquittement');
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b3','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'QR_ALREADY_CONSUMED'::public.sync_result,'Nouvel événement même QR rejeté sans conflit SQL');
+select is((select count(*) from public.anomalies where student_id='00000000-0000-4000-8000-000000000111' and day=(select (clock_timestamp() at time zone timezone)::date from public.schools where id='00000000-0000-4000-8000-000000000001') and type='DUPLICATE_SCAN'),1::bigint,'Double scan conservé pendant un jour férié');
+select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b7','00000000-0000-4000-8000-0000000007b1','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours 2 minutes',7200,current_setting('test.clock_ref')::uuid),'QR_ALREADY_CONSUMED'::public.sync_result,'Rejeu QR éloigné toujours tracé pendant une exception');
+select is((select count(*) from public.anomalies where student_id='00000000-0000-4000-8000-000000000111' and day=(select (clock_timestamp() at time zone timezone)::date from public.schools where id='00000000-0000-4000-8000-000000000001') and type='QR_DUPLICATION'),1::bigint,'Rejeu QR distinct conservé pendant un jour férié');
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b2','00000000-0000-4000-8000-0000000007b2','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200),'CLOCK_UNRELIABLE'::public.sync_result,'Offset non mesuré ne suffit pas');
 select is((select validation_status from public.passages where local_event_id='00000000-0000-4000-8000-0000000009b2'),'REVIEW'::public.passage_validation_status,'Heure douteuse exclue des présences');
+select is((select count(*) from public.anomalies where student_id='00000000-0000-4000-8000-000000000112' and day=(select (clock_timestamp() at time zone timezone)::date from public.schools where id='00000000-0000-4000-8000-000000000001') and type='UNRELIABLE_CLOCK'),1::bigint,'Horloge non fiable signalée pendant un jour férié');
+select is((select count(*) from public.anomalies where passage_id=(select id from public.passages where local_event_id='00000000-0000-4000-8000-0000000009b1') and type in ('OUTSIDE_WINDOW','UNEXPECTED_CHECKPOINT')),0::bigint,'Exception neutralise les anomalies de planning du passage');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('00000000-0000-4000-8000-0000000007b3','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000602',21,'{}',repeat('a',32),now()-interval '1 minute',now()+interval '4 minutes');
 select is(public.synchroniser_passage_serveur('00000000-0000-4000-8000-0000000009b4','00000000-0000-4000-8000-0000000007b3','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now()+interval '2 hours',7200,current_setting('test.clock_ref')::uuid),'QR_EXPIRED'::public.sync_result,'Fenêtre de cinq minutes refusée côté serveur');
