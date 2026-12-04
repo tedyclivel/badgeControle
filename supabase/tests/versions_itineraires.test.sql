@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(5);
+select plan(7);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
@@ -15,6 +15,16 @@ select set_config('test.next',public.configurer_itineraire(current_setting('test
 '[{"pointId":"00000000-0000-4000-8000-000000000202","start":"15:00","end":"16:00","weekdays":[1,2,3,4,5,6,7]}]')::text,true);
 select ok((select a.recorded_until<=b.recorded_from from public.itineraries a,public.itineraries b where a.id=current_setting('test.route')::uuid and b.id=current_setting('test.next')::uuid),'Versions sans chevauchement temporel');
 select is((select count(*) from public.time_windows where itinerary_id=current_setting('test.route')::uuid),1::bigint,'Ancienne fenêtre conservée');
+select set_config('test.day',((clock_timestamp() at time zone (select timezone from public.schools where id='00000000-0000-4000-8000-000000000001'))::date+1)::text,true);
+select set_config('test.student2',public.creer_eleve('VERSION-MULTI','Élève versions multiples','00000000-0000-4000-8000-000000000101')::text,true);
+select set_config('test.route_old',public.configurer_itineraire(current_setting('test.student2')::uuid,current_setting('test.day')::date,null,
+'[{"pointId":"00000000-0000-4000-8000-000000000201","start":"07:00","end":"08:00","weekdays":[1,2,3,4,5,6,7]}]')::text,true);
+select set_config('test.route_new',public.configurer_itineraire(current_setting('test.student2')::uuid,current_setting('test.day')::date,null,
+'[{"pointId":"00000000-0000-4000-8000-000000000202","start":"09:00","end":"10:00","weekdays":[1,2,3,4,5,6,7]}]')::text,true);
 reset role;
+select public.detecter_passages_manquants(((current_setting('test.day')::date+time '23:59') at time zone (select timezone from public.schools where id='00000000-0000-4000-8000-000000000001')));
+select is((select count(*) from public.anomalies where student_id=current_setting('test.student2')::uuid and day=current_setting('test.day')::date and type='MISSING'),1::bigint,'La détection ne crée pas de doublon entre versions');
+select is((select time_window_id from public.anomalies where student_id=current_setting('test.student2')::uuid and day=current_setting('test.day')::date and type='MISSING'),
+(select id from public.time_windows where itinerary_id=current_setting('test.route_new')::uuid),'La dernière version fournit la fenêtre attendue');
 select throws_ok($q$update public.itineraries set valid_from='2026-10-01' where id=current_setting('test.route')::uuid$q$,'22023','Version itinéraire immuable','Historique non réécrivable');
 select * from finish();rollback;
