@@ -279,7 +279,7 @@ try{
             const dialog=page.getByRole('dialog',{name:title,exact:true});
             await dialog.waitFor();
             await dialog.getByRole('button',{name:'Fermer le détail'}).click();
-            await dialog.waitFor({state:'hidden'});
+            await dialog.waitFor({state:'detached'});
           }
         }
         if(slug==='terminaux'){
