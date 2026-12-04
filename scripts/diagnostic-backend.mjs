@@ -26,8 +26,8 @@ try{
   const agentAnomalies=await request('/rest/v1/anomalies?select=id&limit=1',{token:agent,allowError:true});
   assert(!agentAnomalies.ok||Array.isArray(agentAnomalies.data)&&agentAnomalies.data.length===0,'Agent autorisé à lire les anomalies');
   console.log('OK : isolation parent et rôles.');
-  const invalid=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',token:'0'.repeat(64),pin:'0000'},allowError:true});
-  assert.equal(invalid.status,403,'Le badge élève doit atteindre son contrôle de jeton opaque');
+  const invalid=await request('/functions/v1/badge_eleve',{body:{action:'BADGE',token:'0'.repeat(64)},allowError:true});
+  assert.equal(invalid.status,403,'Un jeton opaque invalide doit être refusé par le contrôle du badge');
   const pinOnly=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',pin:'0000'},allowError:true});
   assert.equal(pinOnly.status,400,'Un PIN sans capacité secrète doit être refusé avant activation');
   console.log('OK : accès élève anonyme invalide refusé par la fonction.');
