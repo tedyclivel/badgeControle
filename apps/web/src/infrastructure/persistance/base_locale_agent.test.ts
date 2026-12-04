@@ -41,6 +41,7 @@ describe('BaseLocaleAgent', () => {
     expect(rows[1]?.rejeuLocal).toBe(true)
     expect(rows[1]?.identiteConfirmee).toBeUndefined()
     expect(rows[1]?.versionPhoto).toBeUndefined()
+    expect(rows[1]?.methodeVerification).toBeUndefined()
     expect(rows[0]?.identifiantEvenementLocal).not.toBe(rows[1]?.identifiantEvenementLocal)
   })
   it('conserve un passage accepté après la réouverture de la base locale', async () => {
