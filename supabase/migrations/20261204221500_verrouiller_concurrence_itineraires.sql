@@ -1,6 +1,6 @@
 -- Sérialiser les lectures du planning avec ses modifications.
--- Les lecteurs prennent un verrou partagé par élève avant de lire les versions ;
--- les écritures prennent le verrou exclusif avant tout verrou de ligne ou journalier.
+-- Les lecteurs prennent un verrou partagé par élève avant de lire les versions.
+-- Les écritures verrouillent d'abord les lignes d'élève dans l'ordre UUID, puis le planning exclusif et les jours.
 
 create function public.verrouiller_planning_eleve(p_school uuid,p_student uuid)
 returns void language plpgsql security definer set search_path=pg_catalog as $fn$
@@ -32,8 +32,8 @@ revoke all on function public.verrouiller_planning_eleve(uuid,uuid),
 grant execute on function public.verrouiller_planning_eleve(uuid,uuid),
   public.verrouiller_planning_eleve_ecriture(uuid,uuid) to service_role;
 
--- Ordre global des verrous : planning élève, puis établissement/jour,
--- puis élève/jour. Les passages et les exceptions suivent le même ordre.
+-- Lectures : planning partagé, puis établissement/jour, puis élève/jour.
+-- Écritures : lignes d'élève (UUID), planning exclusif, puis verrous journaliers.
 create or replace function public.verrouiller_jour_eleve(p_school uuid,p_student uuid,p_day date)
 returns void language plpgsql security definer set search_path=pg_catalog as $fn$
 begin
@@ -102,8 +102,9 @@ begin
   if not public.current_user_has_role_in_school('MANAGER',v_school) then
     raise exception 'Action réservée au responsable' using errcode='42501';
   end if;
-  if not exists(select 1 from public.students
-    where id=p_student and school_id=v_school and active) then
+  perform 1 from public.students
+    where id=p_student and school_id=v_school and active for key share;
+  if not found then
     raise exception 'Élève non autorisé ou inactif' using errcode='42501';
   end if;
   if p_start is null or not isfinite(p_start)
@@ -193,15 +194,19 @@ begin
     raise exception 'Élève non autorisé ou inactif' using errcode='42501';
   end if;
 
-  for v_student in select x from unnest(p_eleves) x order by x loop
-    perform public.verrouiller_planning_eleve_ecriture(v_school,v_student);
-  end loop;
+  -- Même ordre que les remplacements et les héritages de classe : lignes d'élève,
+  -- puis verrous exclusifs de planning, tous deux triés par UUID.
   for v_student in select x from unnest(p_eleves) x order by x loop
     perform 1 from public.students s
       where s.id=v_student and s.school_id=v_school and s.active for update;
     if not found then
       raise exception 'Élève non autorisé ou inactif' using errcode='42501';
     end if;
+  end loop;
+  for v_student in select x from unnest(p_eleves) x order by x loop
+    perform public.verrouiller_planning_eleve_ecriture(v_school,v_student);
+  end loop;
+  for v_student in select x from unnest(p_eleves) x order by x loop
     v_ids:=array_append(v_ids,
       public.configurer_itineraire(v_student,p_start,p_end,p_windows));
   end loop;
@@ -227,6 +232,11 @@ begin
     return false;
   end if;
 
+  perform 1 from public.students s
+    where s.id=v_student and s.school_id=v_school for update;
+  if not found then
+    return false;
+  end if;
   perform public.verrouiller_planning_eleve_ecriture(v_school,v_student);
   update public.itineraries set active=false
     where id=p_id and school_id=v_school and active;
@@ -282,14 +292,9 @@ begin
   select (clock_timestamp() at time zone timezone)::date into v_today
     from public.schools where id=v_school;
 
-  -- Prendre les verrous de planning avant les verrous journaliers :
-  -- les lecteurs prennent toujours le verrou partagé du planning en premier.
-  for v_student in select x from unnest(p_eleves) x order by x loop
-    perform public.verrouiller_planning_eleve_ecriture(v_school,v_student);
-  end loop;
-  for v_student in select x from unnest(p_eleves) x order by x loop
-    perform public.verrouiller_jour_eleve(v_school,v_student,v_today);
-  end loop;
+  -- Prendre d'abord les lignes d'élève, dans l'ordre UUID, comme les
+  -- héritages de classe et les créations par lot. Aucun verrou de planning
+  -- n'est conservé en attendant un verrou de ligne.
   perform s.id from public.students s
     where s.school_id=v_school and s.active and s.id=any(p_eleves)
     order by s.id for update;
@@ -297,6 +302,12 @@ begin
   if v_count<>cardinality(p_eleves) then
     raise exception 'Élève non autorisé ou inactif' using errcode='42501';
   end if;
+  for v_student in select x from unnest(p_eleves) x order by x loop
+    perform public.verrouiller_planning_eleve_ecriture(v_school,v_student);
+  end loop;
+  for v_student in select x from unnest(p_eleves) x order by x loop
+    perform public.verrouiller_jour_eleve(v_school,v_student,v_today);
+  end loop;
 
   perform i.id from public.itineraries i
     where i.school_id=v_school and i.student_id=any(p_eleves) and i.active
@@ -373,6 +384,61 @@ $fn$;
 revoke all on function public.remplacer_itineraires_lot(uuid[],date,date,jsonb)
   from public,anon,authenticated,service_role;
 grant execute on function public.remplacer_itineraires_lot(uuid[],date,date,jsonb) to authenticated;
+
+
+-- Les modèles de classe suivent aussi l'ordre ligne d'élève -> planning.
+-- Sans ce pré-verrouillage, un changement de classe et un remplacement de
+-- parcours pourraient s'attendre mutuellement sur la ligne élève et le planning.
+create or replace function public.configurer_horaires_classe(p_class uuid,p_windows jsonb)
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $fn$
+declare
+  v_school uuid:=public.current_user_school_id();
+  v_id uuid;
+  v_result text;
+  v_applied integer:=0;
+  v_custom integer:=0;
+  v_unchanged integer:=0;
+begin
+  if not public.current_user_has_role_in_school('MANAGER',v_school) then
+    raise exception 'Action réservée au responsable' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.classes where id=p_class and school_id=v_school) then
+    raise exception 'Classe non autorisée ou inexistante' using errcode='42501';
+  end if;
+  perform public.valider_modele_classe(v_school,p_windows);
+
+  -- Tous les élèves concernés sont verrouillés avant la ligne du modèle.
+  perform s.id from public.students s
+    where s.school_id=v_school and s.class_id=p_class and s.active
+    order by s.id for update;
+
+  insert into public.class_schedule_templates as t(class_id,school_id,windows)
+    values(p_class,v_school,p_windows)
+    on conflict(class_id) do update
+      set windows=excluded.windows,version=gen_random_uuid(),updated_at=clock_timestamp()
+      where t.windows is distinct from excluded.windows;
+
+  for v_id in
+    select id from public.students
+    where school_id=v_school and class_id=p_class and active
+    order by id
+  loop
+    v_result:=public.appliquer_modele_classe(v_id);
+    if v_result='APPLIED' then
+      v_applied:=v_applied+1;
+    elsif v_result='CUSTOM' then
+      v_custom:=v_custom+1;
+    elsif v_result='UNCHANGED' then
+      v_unchanged:=v_unchanged+1;
+    end if;
+  end loop;
+
+  insert into public.audit_logs(school_id,actor_id,action,resource_type,resource_id,metadata)
+    values(v_school,auth.uid(),'CLASS_SCHEDULE_CONFIGURED','class',p_class,
+      jsonb_build_object('applied',v_applied,'custom',v_custom,'unchanged',v_unchanged));
+  return jsonb_build_object('applied',v_applied,'custom',v_custom,'unchanged',v_unchanged);
+end;
+$fn$;
 
 -- La détection verrouille chaque élève AVANT de lire ses versions d'itinéraire.
 -- La requête interne est volontairement exécutée après le verrou : elle voit
