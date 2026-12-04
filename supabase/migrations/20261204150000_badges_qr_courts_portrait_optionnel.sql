@@ -1,4 +1,6 @@
 -- QR signés à fenêtres courtes et contrôle d'identité avec portrait facultatif.
+-- Invalider les anciens lots de cinq minutes au déploiement.
+update public.qr_codes set status='CANCELLED' where status='PREPARED';
 -- Aucun traitement biométrique : l'agent confirme manuellement dans les deux cas.
 
 create or replace function public.enregistrer_lot_qr(p_badge uuid,p_school uuid,p_codes jsonb,p_token text default null)
