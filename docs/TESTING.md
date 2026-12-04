@@ -180,3 +180,14 @@ validé sur la seule base de la présence d'un écran ou d'un script.
 La réémission depuis la fiche d'un badge et le renouvellement de son PIN
 sont deux actions distinctes, testées séparément. Les secrets d'activation
 restent temporaires et ne sont pas stockés dans le navigateur.
+
+
+## Scénarios ajoutés au chantier itinéraires — 4 décembre 2026
+
+| ID | Scénario | Résultat attendu | Test |
+|---|---|---|---|
+| T23 | Ancien badge révoqué puis nouveau badge du même élève à moins de 60 s ; même nouveau badge présenté de nouveau à moins de 60 s | Pas de faux doublon entre badges différents ; vrai doublon pour le même badge. | supabase/tests/doubles_scans_reemission_badge.test.sql |
+| T24 | Jour férié ajouté après détection, puis déclaration idempotente après une anomalie de planning tardive | Les anomalies de planning sont résolues ; les incidents de sécurité restent ouverts ; la répétition réconcilie les anomalies tardives. | supabase/tests/exceptions_verrouillage_journalier.test.sql |
+| T25 | Remplacement d'une période au milieu d'un itinéraire actif | Les segments antérieur et postérieur, leurs fenêtres et l'historique sont conservés ; les frontières d'enregistrement sont identiques ; toute erreur annule le lot. | supabase/tests/remplacement_itineraires_atomique.test.sql |
+
+Le remplacement est exposé au Responsable par remplacer_itineraires_lot. La validation du lot reste entièrement transactionnelle. Les tests ci-dessus sont ajoutés à la suite pgTAP et doivent être confirmés par la CI distante de la PR #83 avant toute fusion.
