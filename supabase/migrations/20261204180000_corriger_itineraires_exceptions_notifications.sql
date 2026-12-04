@@ -36,6 +36,16 @@ begin
     where i.school_id=new.school_id and i.student_id=new.student_id
     and new.effective_time>=i.recorded_from and (i.recorded_until is null or new.effective_time<i.recorded_until)
     and v_day between i.valid_from and coalesce(i.valid_until,'infinity'::date)
+    and not exists (
+      select 1
+      from public.itineraries newer
+      where newer.school_id=i.school_id
+        and newer.student_id=i.student_id
+        and (newer.recorded_from,newer.id)>(i.recorded_from,i.id)
+        and new.effective_time>=newer.recorded_from
+        and (newer.recorded_until is null or new.effective_time<newer.recorded_until)
+        and v_day between newer.valid_from and coalesce(newer.valid_until,'infinity'::date)
+    )
     and extract(isodow from v_day)::smallint=any(w.weekdays)
     and w.checkpoint_id=new.checkpoint_id
     order by (v_time between w.starts_at and w.ends_at) desc,
