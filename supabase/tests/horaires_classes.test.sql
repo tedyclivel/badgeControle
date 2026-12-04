@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(13);
+select plan(14);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
@@ -25,6 +25,7 @@ select is((select count(*) from public.itineraries where student_id=current_sett
 select throws_ok($q$select public.configurer_horaires_classe(current_setting('test.class')::uuid,'[]')$q$,'22023','Itinéraire invalide','Modèle vide refusé');
 select throws_ok($q$select public.configurer_horaires_classe(current_setting('test.class')::uuid,'[{"pointId":"00000000-0000-4000-8000-000000000201","start":"07:00","end":"07:45","weekdays":[1,1]}]')$q$,'22023','Jours invalides','Jour de semaine dupliqué refusé dans le modèle');
 select throws_ok($q$select public.configurer_horaires_classe(current_setting('test.class')::uuid,'[{"pointId":"00000000-0000-4000-8000-000000000201","start":"07:00","end":"07:45","weekdays":[1,2]},{"pointId":"00000000-0000-4000-8000-000000000202","start":"07:30","end":"08:00","weekdays":[1,2]}]')$q$,'22023','Ordre chronologique ou chevauchement des fenêtres invalide','Chevauchement refusé dans le modèle de classe');
+select throws_ok($q$select public.configurer_horaires_classe(current_setting('test.class')::uuid,'[{"pointId":"00000000-0000-4000-8000-000000000201","start":"07:00","end":"07:45","weekdays":[1,2]},{"pointId":"00000000-0000-4000-8000-000000000202","start":"07:45","end":"08:00","weekdays":[1,2]}]')$q$,'22023','Ordre chronologique ou chevauchement des fenêtres invalide','Deux fenêtres inclusives qui se touchent sont refusées dans le modèle de classe');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000012"}',true);
 select throws_ok($q$select public.configurer_horaires_classe(current_setting('test.class')::uuid,current_setting('test.windows')::jsonb)$q$,'42501','Action réservée au responsable','Agent interdit');
