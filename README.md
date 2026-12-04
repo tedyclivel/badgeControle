@@ -8,7 +8,7 @@ Passage est une PWA de suivi des **passages** (et non un justificatif de présen
 
 Les parcours d'accueil, inscription, invitation, gestion scolaire, badge élève, agent hors ligne et historique parent sont reliés aux opérations serveur. Les espaces Agent et Parent ont été redessinés ; la navigation horizontale Responsable est conservée. Les interfaces utilisent des libellés métier en français et des bordures neutres. La conformité visuelle à toutes les tailles et la recette sur téléphone ne sont pas attestées.
 
-**Limite de sécurité importante :** un QR signé et tournant n'empêche pas, à lui seul, la copie avant premier usage. L'agent compare un portrait privé et confirme/refuse avant consommation locale ; cette protection humaine dépend de la vigilance de l'agent. S3 reste à démontrer sur deux appareils. Voir [suivi frontend](docs/SUIVI_FRONTEND.md) et [suivi backend](docs/SUIVI_BACKEND.md).
+**Limite de sécurité importante :** une capture d'un QR courant peut être présentée avant sa première consommation. Le portrait est facultatif : l'agent compare le portrait s'il existe, sinon vérifie le nom/la classe ou une carte scolaire avant de confirmer/refuser. La rotation de dix secondes et l'usage unique ne prouvent pas à eux seuls la possession de l'appareil ; S3 reste à démontrer sur deux appareils. Voir [suivi frontend](docs/SUIVI_FRONTEND.md) et [suivi backend](docs/SUIVI_BACKEND.md).
 
 ## Technologies et choix
 
@@ -158,7 +158,7 @@ Les deux vidéos, les liens accessibles, le test complet sur téléphone et la r
 ## Limites et livrables de restitution
 
 - Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette Chromium automatisée a depuis réussi (PR 61) ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
-- Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage à moins de cinq minutes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
+- Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage à dix secondes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
 - La base est fictive et locale ; aucune exploitation de données de mineurs n'est autorisée sur la base de cette seule recette.
 - Vidéo technique (maximum six minutes) : lien non fourni. Capsule de communication (60–90 secondes) : lien non fourni. Vérifier l'accessibilité des liens avant remise ; aucune soumission au recruteur ni extension de délai n'est attestée.
 
