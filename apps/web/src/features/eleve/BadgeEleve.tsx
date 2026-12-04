@@ -35,7 +35,7 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
     }catch{if(g===generation.current)setError('Renouvellement indisponible. Les codes déjà téléchargés restent utilisables jusqu’à leur expiration.')}
     finally{inflight.current=false;setBusy(false)}
   }
-  useEffect(()=>{if(!ready||!acces)return;if(Date.parse(acces.expiresAt)<=now){generation.current++;void enregistrer(null);setError('Votre accès a expiré. Demandez une nouvelle activation.');return}
+  useEffect(()=>{if(!ready||!acces)return;if(Date.parse(acces.expiresAt)<=now+(acces.serverOffsetMs??0)){generation.current++;void enregistrer(null);setError('Votre accès a expiré. Demandez une nouvelle activation.');return}
     if(online&&codesRestants(acces.codes,now+(acces.serverOffsetMs??0)).length<=36&&!inflight.current){const timer=setTimeout(()=>{void actualiser(acces)},250);return()=>clearTimeout(timer)}
   // L'état de session et l'horloge pilotent les renouvellements.
   // eslint-disable-next-line react-hooks/exhaustive-deps
