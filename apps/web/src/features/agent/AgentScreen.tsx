@@ -82,6 +82,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
   },[camera,controler,feedback])
   async function decision(confirmed:boolean){if(!identite||!service||busy||decisionLock.current||confirmed&&!!identite.url&&!photoLoaded)return;decisionLock.current=true;setBusy(true);const local=new BaseLocaleAgent(scopeAgent(service.agentId,service.schoolId,service.deviceId));try{
       if(!serviceValide(service)||dernierService()?.id!==service.id)throw Error('expired')
+      if(confirmed&&Date.now()-service.offset*1000>=identite.expiration){feedback('Badge expiré pendant le contrôle. Présentez un nouveau QR.',true);if(identite.url)URL.revokeObjectURL(identite.url);portraitRef.current=null;setIdentite(null);lock.current=false;return}
       if(confirmed){const r=await local.consommerCodeEtEnregistrerPassage({...identite.passage,identiteConfirmee:true});feedback(r.accepte?'Passage confirmé sur cet appareil. Transmission en attente.':'Ce badge a déjà été présenté.',!r.accepte)}
       else{await local.enregistrerRefusVisuel(identite.passage);feedback('Identité non conforme. Passage refusé.',true)}
       void actualiser(service).catch(()=>{});void synchroniser(service)
