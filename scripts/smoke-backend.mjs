@@ -69,7 +69,7 @@ console.log('OK S1/S2/S5 : vingt événements HTTP simulés, reprise et +2 h (pa
 const replay=await edge(agent,'synchroniser_passages',{evenements:[{...events[0],identifiantEvenementLocal:randomUUID()}]});
 assert.equal(replay.resultats[0].resultat,'QR_ALREADY_CONSUMED');
 console.log('OK refus visuel attesté AVANT consommation et rejeu APRÈS ; aucune preuve de comparaison humaine ou photo réelle.');
-const replayLocal={...events[1],identifiantEvenementLocal:randomUUID(),identiteConfirmee:undefined,versionPhoto:undefined,rejeuLocal:true};
+const replayLocal={...events[1],identifiantEvenementLocal:randomUUID(),identiteConfirmee:undefined,versionPhoto:undefined,methodeVerification:undefined,rejeuLocal:true};
 for(let i=0;i<2;i++){
   const r=await edge(agent,'synchroniser_passages',{evenements:[replayLocal]});
   assert.equal(r.resultats[0].resultat,'QR_ALREADY_CONSUMED');
