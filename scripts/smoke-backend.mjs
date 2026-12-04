@@ -42,10 +42,10 @@ assert(badges.every(b=>agentPhotos.some(p=>p.badge_id===b.id&&p.photo_version===
 const events=[];
 const qrBatch=await Promise.all(badges.map(async b=>({b,qr:await edge(manager,'generer_codes_qr',{identifiantBadge:b.id,quantite:3})})))
 for(const {b,qr} of qrBatch){
-  const code=qr.codes.find(c=>c.etat==='PREPARE');
-  assert(code,'QR déjà consommé/annulé : réinitialiser la base ou attendre le créneau suivant');
-  const d=code.donnees_signees;
   const instant=Date.parse(qr.heureServeur);
+  const code=qr.codes.find(c=>c.etat==='PREPARE'&&Date.parse(c.valable_depuis)<=instant&&instant<Date.parse(c.valable_jusqu_a));
+  assert(code,'Aucun QR courant dans le lot de trois fenêtres');
+  const d=code.donnees_signees;
   assert(instant>=Date.parse(d.valableDepuis)&&instant<Date.parse(d.valableJusqua),'QR expiré pendant la préparation');
   events.push({identifiantEvenementLocal:randomUUID(),identifiantCodeQr:d.identifiantCodeQr,identifiantBadge:d.identifiantBadge,
     identifiantEcole:d.identifiantEcole,identifiantAppareil:device,identifiantPointControle:point,
