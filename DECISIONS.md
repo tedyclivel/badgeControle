@@ -121,3 +121,14 @@ horaires collectifs sont conservés comme raccourcis d'administration, non comme
 critères de conformité. Le contrôle visuel est obligatoire et ne possède plus
 d'action d'activation manuelle dans les paramètres. Les migrations et historiques
 existants ne sont pas supprimés.
+
+
+### Décision badge — QR court et portrait facultatif (4 décembre 2026)
+
+**Option retenue :** QR ECDSA signé côté serveur, fenêtre de dix secondes, consommation unique côté serveur et préchargement borné à 360 fenêtres (une heure hors ligne). Le téléphone corrige son horloge à partir de l'heure serveur renvoyée avec le lot. Le PIN d'activation individuel reste à usage unique.
+
+**Portrait facultatif :** si le portrait existe, l'agent compare le visage et la version du portrait est vérifiée côté serveur. S'il n'existe pas, l'agent vérifie le nom et la classe, demande une carte scolaire ou s'appuie sur sa connaissance directe, puis atteste explicitement la méthode MANUEL. Le serveur refuse MANUEL si un portrait est enregistré au moment de la synchronisation. En ligne, le nom/la classe sont lus pour le seul badge scanné ; hors ligne, seuls les noms/classes des élèves sans portrait sont préchargés, chiffrés dans IndexedDB et effacés à la fin du service. Aucun annuaire complet ni PII n'est placé dans le QR.
+
+**Option écartée :** rendre la photographie obligatoire pour tous les élèves. Elle exclurait les établissements qui ne disposent pas de portraits pour tous les élèves. Un QR statique, une acceptation automatique en l'absence de portrait et une simple confiance dans la rotation ont également été écartés.
+
+**Raison et limite :** la section 3.3 du test technique demande un code tournant, un aléa à validité courte et une signature serveur, en laissant le choix du mécanisme. Dix secondes sont retenues plutôt que trois pour laisser le temps de mise au point du scanner et de vérification humaine ; le lot de 360 fenêtres préserve une heure d'autonomie hors ligne. Une capture prise dans la fenêtre reste techniquement présentable avant première consommation : la vérification humaine nom/classe/carte est donc indispensable sans portrait. La rotation et l'usage unique ne constituent pas une preuve cryptographique de possession de l'appareil. S3 n'est pas déclaré réussi avant la recette physique depuis un autre appareil, avec et sans portrait.
