@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(11);
+select plan(12);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 create function pg_temp.lot(p_id uuid) returns jsonb language sql as $fn$
   with t as(select to_timestamp(floor(extract(epoch from now())/10)*10) as start)
@@ -21,6 +21,11 @@ do $q$ declare r record; begin select * into r from public.generer_activations_b
 reset role;
 select set_config('test.session',public.activer_acces_eleve(current_setting('test.pin'))->>'sessionToken',true);
 select is(public.enregistrer_lot_qr('00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000001',pg_temp.lot('97000000-0000-4000-8000-000000000701'),current_setting('test.session'))->0->>'id','97000000-0000-4000-8000-000000000701','Premier créneau');
+select throws_ok($q$select public.enregistrer_lot_qr('00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000001',
+  jsonb_set(jsonb_set(pg_temp.lot('97000000-0000-4000-8000-000000000703'),
+    '{0,valid_until}',to_jsonb(((pg_temp.lot('97000000-0000-4000-8000-000000000703')->0->>'valid_from')::timestamptz+interval '5 minutes')::text)),
+    '{0,signed_payload,valableJusqua}',to_jsonb(((pg_temp.lot('97000000-0000-4000-8000-000000000703')->0->>'valid_from')::timestamptz+interval '5 minutes')::text)),
+  current_setting('test.session'))$q$,'22023','Lot incohérent','La base refuse une fenêtre de cinq minutes');
 select is(public.enregistrer_lot_qr('00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000001',pg_temp.lot('97000000-0000-4000-8000-000000000702'),current_setting('test.session'))->0->>'id','97000000-0000-4000-8000-000000000701','Même créneau idempotent');
 select public.fermer_acces_eleve(current_setting('test.session'));
 select is((select status::text from public.qr_codes where id='97000000-0000-4000-8000-000000000701'),'CANCELLED','Fermeture annule les codes préparés');
