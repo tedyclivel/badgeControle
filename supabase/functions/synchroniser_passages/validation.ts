@@ -1,4 +1,4 @@
-import type { DonneesCodeQr } from '../partage/cryptographie_qr.ts';
+import { DUREE_CODE_QR_MS,type DonneesCodeQr } from '../partage/cryptographie_qr.ts';
 
 export interface EvenementSynchronisation {
   readonly identifiantEvenementLocal: string;
@@ -13,6 +13,7 @@ export interface EvenementSynchronisation {
   readonly identiteConfirmee?: boolean | null;
   readonly rejeuLocal?: boolean;
   readonly versionPhoto?: string | null;
+  readonly methodeVerification?: 'PHOTO' | 'MANUEL';
   readonly donneesSignees: DonneesCodeQr;
   readonly signatureBase64: string;
 }
@@ -38,7 +39,7 @@ export function donneesQrValides(v: unknown): v is DonneesCodeQr {
     && v.numeroSequence > 0 && v.numeroSequence <= 2147483647
     && instant(v.valableDepuis) && instant(v.valableJusqua)
     && Date.parse(v.valableJusqua) > Date.parse(v.valableDepuis)
-    && Date.parse(v.valableJusqua) - Date.parse(v.valableDepuis) <= 300000;
+    && Date.parse(v.valableJusqua) - Date.parse(v.valableDepuis) === DUREE_CODE_QR_MS;
 }
 
 // PostgreSQL jsonb ne conserve pas l'ordre des propriétés JSON.
@@ -73,9 +74,10 @@ export function evenementEstCoherent(v: unknown): v is EvenementSynchronisation 
     && typeof v.signatureBase64 === 'string' && /^[A-Za-z0-9_-]{86}$/.test(v.signatureBase64)
     && instant(v.heureLocale)
     && (v.rejeuLocal === undefined || typeof v.rejeuLocal === 'boolean')
-    && (v.rejeuLocal !== true || (v.identiteConfirmee == null && v.versionPhoto == null))
+    && (v.rejeuLocal !== true || (v.identiteConfirmee == null && v.versionPhoto == null && v.methodeVerification == null))
     && (v.identiteConfirmee == null || typeof v.identiteConfirmee === 'boolean')
     && (v.versionPhoto == null || uuid(v.versionPhoto))
+    && (v.rejeuLocal === true || (v.methodeVerification === 'PHOTO' && uuid(v.versionPhoto)) || (v.methodeVerification === 'MANUEL' && v.versionPhoto == null))
     && (v.identifiantReferenceHorloge == null || uuid(v.identifiantReferenceHorloge))
     && (decalage == null || (typeof decalage === 'number' && Number.isInteger(decalage)
       && Math.abs(decalage) <= 86400));
