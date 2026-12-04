@@ -65,7 +65,7 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
       anomalies: 'id, type, identifiantCodeQr, etatSynchronisation',
     })
     this.version(2).stores({services:'id',portraits:'badgeId'})
-    this.version(3).stores({identitesSansPortrait:'badgeId'})
+    this.version(3).stores({clesPubliques:'identifiantEcole, recupereeLe',badgesRevoques:'identifiantBadge, revoqueLe',codesQrConsommes:'identifiantCodeQr, consommeLe',passagesEnAttente:'identifiantEvenementLocal, etatSynchronisation, creeLe',tentatives:'id, identifiantCodeQr, tenteLe',anomalies:'id, type, identifiantCodeQr, etatSynchronisation',services:'id',portraits:'badgeId',identitesSansPortrait:'badgeId'})
   }
 
   // Une seule transaction : aucun mélange entre clé, révocations, portraits et service.
