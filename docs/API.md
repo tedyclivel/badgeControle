@@ -32,3 +32,11 @@ Appelée uniquement par l’Edge Function avec le rôle serveur. Elle vérifie l
 - Synthèse : POST `generer_synthese` par classId/day, schoolId facultatif contrôlé. Réponse modèle ou gabarit, demande concurrente 202 ; l'interface ne doit jamais montrer la réponse brute. Voir [SYNTHESE_IA_BACKEND](SYNTHESE_IA_BACKEND.md).
 
 Les identifiants et codes de cette page documentent les contrats, non des données à afficher. Les parcours HTTP ciblés de la PR 61 ont réussi ; voir TESTING.md pour le périmètre et les cas non couverts.
+
+
+## Contrôle d'identité Agent sans portrait
+
+- lire_identite_badge_controle(p_device, p_badge) : pour un agent et un terminal actifs de la même école, retourne le nom, la classe et l'indicateur photo_available du seul badge scanné. En ligne uniquement.
+- lire_identites_sans_portrait_controle(p_device, p_after, p_limit) : pagination (1–25) du nom et de la classe des élèves actifs sans portrait de l'école de l'agent. Utilisée uniquement à la préparation du service ; les données sont chiffrées dans IndexedDB et supprimées à la clôture/expiration.
+- synchroniser_passage_visuel reçoit p_verification_method (PHOTO ou MANUAL). PHOTO exige la version actuelle ; MANUAL est accepté uniquement si aucun portrait n'existe pour l'élève au moment de la synchronisation. Le résultat est journalisé dans visual_control_events.verification_method.
+- Les QR signés ont une fenêtre exacte de dix secondes. L'accès Élève précharge jusqu'à 360 fenêtres et reçoit heureServeur pour corriger l'horloge d'affichage.
