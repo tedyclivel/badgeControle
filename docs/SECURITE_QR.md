@@ -17,7 +17,7 @@ Le portrait n'est pas obligatoire. Le contrôle d'identité, lui, reste obligato
 
 - **Portrait disponible :** l'agent compare la personne présente au portrait privé. La version du portrait est envoyée au serveur ; une version absente ou obsolète est refusée.
 - **Aucun portrait :** l'agent vérifie le nom et la classe, puis demande une carte scolaire ou s'appuie sur sa connaissance directe de l'élève. Il confirme explicitement la méthode `MANUEL`. Le serveur n'accepte cette méthode que si aucun portrait n'est enregistré pour cet élève au moment de la synchronisation.
-- **Hors ligne :** le terminal ne précharge que le nom et la classe des élèves sans portrait, jamais l'annuaire complet. Ces données sont chiffrées AES-GCM dans IndexedDB avec la clé non extractible du service et effacées à sa clôture/expiration. Si l'identité ne peut pas être vérifiée, l'agent refuse.
+- **Hors ligne :** le terminal ne précharge que le nom et la classe des élèves sans portrait, jamais les fiches complètes, coordonnées ni données parentales. Si aucun portrait n'existe dans l'école, cette liste minimale peut couvrir tous les élèves actifs, mais elle ne contient que deux champs (nom et classe). Ces données sont chiffrées AES-GCM dans IndexedDB avec la clé non extractible du service et effacées à sa clôture/expiration. Si l'identité ne peut pas être vérifiée, l'agent refuse.
 
 Aucun nom, classe, portrait ou renseignement parental n'est inclus dans le QR. Aucun traitement biométrique ni reconnaissance faciale automatisée n'est effectué.
 
