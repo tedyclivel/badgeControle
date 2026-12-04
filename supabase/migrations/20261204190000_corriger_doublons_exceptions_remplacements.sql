@@ -61,10 +61,11 @@ begin
       on conflict do nothing;
     return new;
   end if;
-  if new.badge_id is not null and exists(
+  if exists(
     select 1 from public.passages p
     where p.school_id=new.school_id and p.student_id=new.student_id
-      and p.badge_id=new.badge_id and p.id<>new.id
+      and (p.badge_id=new.badge_id or p.control_mode='MANUAL' or new.control_mode='MANUAL')
+      and p.id<>new.id
       and p.validation_status='ACCEPTED' and p.clock_status<>'UNRELIABLE'
       and p.effective_time is not null
       and abs(extract(epoch from p.effective_time-new.effective_time))<60
