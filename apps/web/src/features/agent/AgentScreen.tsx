@@ -89,7 +89,7 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
         feedback(fullName?'Aucun portrait enregistré. Vérifiez le nom, la classe et la carte scolaire de l’élève.':'Aucun portrait enregistré. Vérifiez personnellement l’identité de l’élève avant de confirmer.')
         return
       }
-      setPhotoLoaded(false);portraitRef.current=photo.url;setIdentite({passage:{...result.passage,methodeVerification:'PHOTO',versionPhoto:photo.version},url:photo.url,versionPhoto:photo.version,expiration:Date.parse(qr.donnees.valableJusqua),scannedAt:now,method:'PHOTO'});feedback('Comparez le visage au portrait de référence.')
+      setPhotoLoaded(false);portraitRef.current=photo.url;setIdentite({passage:{...result.passage,methodeVerification:'PHOTO',versionPhoto:photo.version},url:photo.url,versionPhoto:photo.version,scannedAt:performance.now(),method:'PHOTO'});feedback('Comparez le visage au portrait de référence.')
     }catch{feedback('Badge illisible ou contrôle indisponible.',true);lock.current=false}finally{local.close()}
   },[feedback,actualiser,synchroniser])
   useEffect(()=>{if(!camera||!video.current)return;let stopped=false,stream:MediaStream|null=null,stop:(()=>void)|undefined;const el=video.current
