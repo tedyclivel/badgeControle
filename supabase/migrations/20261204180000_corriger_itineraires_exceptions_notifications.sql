@@ -25,7 +25,6 @@ begin
       then raise exception 'Jours invalides' using errcode='22023';end if;
     select array_agg(d::text::smallint) into v_days from jsonb_array_elements(r.value->'weekdays') d;
     if cardinality(v_days)<>(select count(distinct d) from unnest(v_days) d) then raise exception 'Jours invalides' using errcode='22023';end if;
-    if cardinality(v_days)<>(select count(distinct d) from unnest(v_days) d) then raise exception 'Jours invalides' using errcode='22023';end if;
     v_point:=(r.value->>'pointId')::uuid;v_start:=(r.value->>'start')::time;v_end:=(r.value->>'end')::time;
     if v_start>=v_end then raise exception 'Fenêtre invalide' using errcode='22023';end if;
     if not exists(select 1 from public.checkpoints where id=v_point and school_id=v_school and active) then raise exception 'Point non autorisé ou inactif' using errcode='42501';end if;
