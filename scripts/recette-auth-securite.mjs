@@ -24,7 +24,8 @@ try{
   assert.equal(await rpc(tokens[0],'session_est_active'),false);
   assert.equal(await rpc(tokens[1],'session_est_active'),true);
   const revoked=await request('/rest/v1/parent_enfants?select=id',{token:tokens[0],allowError:true});
-  assert(!revoked.ok||Array.isArray(revoked.data)&&revoked.data.length===0,'Ancienne session encore autorisée à lire un enfant');
+  const revokedAccessBlocked=revoked.status===401||revoked.status===403||(revoked.ok&&Array.isArray(revoked.data)&&revoked.data.length===0);
+  assert(revokedAccessBlocked,`Ancienne session encore autorisée à lire un enfant (HTTP ${revoked.status})`);
   const active=await request('/rest/v1/parent_enfants?select=id',{token:tokens[1]});
   assert(Array.isArray(active.data)&&active.data.length>0,'La deuxième session doit conserver ses accès');
 }finally{

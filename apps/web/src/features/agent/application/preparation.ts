@@ -41,7 +41,12 @@ export async function chargerService(agentId:string,schoolId:string):Promise<Ser
     return null
   }finally{db.close()}
 }
+/** Web Crypto est requis pour chiffrer les portraits conservés sur le terminal. */
+export function exigerContexteSecurise():void{
+  if(!globalThis.isSecureContext||!globalThis.crypto?.subtle)throw Error('secure-context-required')
+}
 export async function preparerService(db:SupabaseClient,agentId:string,schoolId:string,deviceId:string,pointId:string):Promise<Service>{
+  exigerContexteSecurise()
   const raw=await db.functions.invoke('preparer_terminal',{body:{deviceId,clockTime:new Date().toISOString()}})
   if(raw.error)throw raw.error
   const p=prepSchema.parse(raw.data),pt=p.checkpoints.find(x=>x.id===pointId);

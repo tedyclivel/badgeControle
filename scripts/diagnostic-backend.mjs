@@ -27,10 +27,10 @@ try{
   assert(!agentAnomalies.ok||Array.isArray(agentAnomalies.data)&&agentAnomalies.data.length===0,'Agent autorisé à lire les anomalies');
   console.log('OK : isolation parent et rôles.');
   const invalid=await request('/functions/v1/badge_eleve',{body:{action:'BADGE',token:'0'.repeat(64)},allowError:true});
-  assert.equal(invalid.status,403,'Un jeton opaque invalide doit être refusé par le contrôle du badge');
+  assert.equal(invalid.status,403,'Un jeton opaque inconnu ne doit pas permettre de générer un badge');
   const pinOnly=await request('/functions/v1/badge_eleve',{body:{action:'ACTIVER',pin:'0000'},allowError:true});
-  assert.equal(pinOnly.status,400,'Un PIN sans capacité secrète doit être refusé avant activation');
-  console.log('OK : accès élève anonyme invalide refusé par la fonction.');
+  assert.equal(pinOnly.status,400,'Un PIN mal formé doit être refusé avant activation');
+  console.log('OK : jeton opaque invalide et PIN mal formé refusés par la fonction.');
   if(write){
     assert(process.env.PASSAGE_TEST_WRITE==='1','Confirmer explicitement une base fictive : PASSAGE_TEST_WRITE=1');
     const email='passage-'+randomUUID()+'@example.com',password='Passage!'+randomUUID();
