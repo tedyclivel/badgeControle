@@ -6,7 +6,7 @@ Les interfaces Responsable et Parent consultent les anomalies et leurs résoluti
 
 ## Précisions de concurrence et de réémission
 
-`DUPLICATE_SCAN` compare uniquement deux passages acceptés du même élève avec le même identifiant de badge, à moins de 60 secondes d'écart. Une présentation de l'ancien badge puis du nouveau badge après réémission ne constitue donc pas un double scan. Les scans sans badge ne sont pas assimilés à un double scan de badge.
+`DUPLICATE_SCAN` compare les passages QR acceptés du même élève et du même badge à moins de 60 secondes d'écart. Une présentation de l'ancien badge puis du nouveau badge après réémission ne constitue donc pas un double scan. La règle historique des contrôles manuels est conservée : lorsqu'au moins un des deux passages est manuel, deux contrôles rapprochés du même élève peuvent être signalés.
 
 La détection d'un passage et celle d'une absence prennent un verrou partagé établissement/jour puis un verrou exclusif élève/jour. Une exception individuelle utilise le même verrou élève/jour ; un jour férié prend le verrou exclusif établissement/jour. L'exception et la détection ne peuvent ainsi laisser subsister une anomalie de planning créée en concurrence. Les incidents de sécurité restent hors de cette réconciliation.
 
