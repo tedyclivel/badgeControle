@@ -65,13 +65,13 @@ export async function preparerService(db:SupabaseClient,agentId:string,schoolId:
     const next=rows.at(-1)?.badge_id;if(!next||next===after||page===399)throw Error('pagination');after=next;
   }
   const identites:IdentiteSansPortrait[]=[];after=null
-  for(let page=0;page<400;page++){
+  for(let page=0;page<401;page++){
     const res=await db.rpc('lire_identites_sans_portrait_controle',{p_device:deviceId,p_after:after,p_limit:25})
     if(res.error)throw res.error
     const rows=z.array(z.object({badge_id:uuid,full_name:z.string().min(1).max(160),class_name:z.string().nullable()})).max(25).parse(res.data)
     for(const row of rows){const iv=crypto.getRandomValues(new Uint8Array(12));const bytes=new TextEncoder().encode(JSON.stringify({fullName:row.full_name,className:row.class_name}));const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(row.badge_id+':identity')},key,bytes);identites.push({badgeId:row.badge_id,iv,cipher})}
     if(rows.length<25)break
-    const next=rows.at(-1)?.badge_id;if(!next||next===after||page===399)throw Error('pagination');after=next
+    const next=rows.at(-1)?.badge_id;if(!next||next===after||page===400)throw Error('pagination');after=next
   }
   if(!serviceValide(s))throw Error('expired')
   const store=magasin(s);try{await store.remplacerPreparation(s,p.publicKey as JsonWebKey,p.revocations.map(x=>x.badgeId),photos,identites)}finally{store.close()}
