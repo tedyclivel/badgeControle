@@ -24,9 +24,9 @@ Les choix structurants ont été discutés entre le candidat et ChatGPT. Le cand
 
 ## ADR-004 — Badge dynamique : protection incomplète à signaler
 - Origine du choix métier : le candidat a proposé un QR dynamique à usage unique, valable cinq minutes et renouvelé automatiquement (attribution précisée par le candidat). ChatGPT a contribué à la conception technique et à l'implémentation.
-- Retenu pour le MVP actuel : QR ECDSA P-256 signé par le serveur, identifiants opaques, validité cinq minutes, consommation unique, cycle actif/suspendu/perdu/révoqué.
+- Retenu initialement pour le MVP : QR ECDSA P-256 signé par le serveur, identifiants opaques, validité cinq minutes, consommation unique, cycle actif/suspendu/perdu/révoqué. Cette durée a été remplacée le 4 décembre 2026 par la fenêtre de dix secondes de l'ADR-012.
 - Écarté : QR statique nominatif ; prétendre que la rotation suffit à empêcher la copie. Un challenge-response interactif a été envisagé mais la contrainte d'interaction supplémentaire n'a pas été acceptée par le candidat.
-- Raison : base fonctionnelle pour le hors ligne et refus des rejeux après consommation. Une photo avant le premier scan demeure utilisable : S3 n'est pas validé. Le candidat valide une comparaison visuelle humaine avec portrait privé, un scan et une confirmation de l'agent ; voir docs/CONTROLE_VISUEL.md. Le scénario S3 reste à démontrer, et la protection dépend de l'attention de l'agent.
+- Raison : base fonctionnelle pour le hors ligne et refus des rejeux après consommation. Une photo avant le premier scan demeure utilisable : S3 n'est pas validé. Le contrôle visuel humain reste obligatoire ; le portrait est utilisé lorsqu'il existe, sinon l'agent vérifie le nom et la classe avant confirmation. Voir docs/CONTROLE_VISUEL.md. Le scénario S3 reste à démontrer, et la protection dépend de l'attention de l'agent.
 - Limite : deux terminaux isolés peuvent accepter provisoirement le même code ; révocation immédiate serveur, inconnue d'un terminal isolé jusqu'à mise à jour.
 
 ## ADR-005 — Idempotence et preuves
@@ -79,7 +79,7 @@ Le candidat a validé les dix décisions du plan frontend 1.1 : accueil unique ;
 - Ces choix de mise en œuvre ont été proposés et codés par ChatGPT dans le cadre du durcissement demandé ; leur revue personnelle par le candidat reste à faire.
 
 
-**Durcissement de la distribution :** conserver les fiches collectives et le PIN à quatre chiffres, mais exiger la capacité secrète aléatoire de la fiche (QR lu dans Passage, ou saisie manuelle). Cinq erreurs de PIN bloquent cette fiche ; aucune activation par PIN seul. Les sessions et fiches antérieures sont révoquées par la migration de correction. Le portrait de référence demeure indispensable à toute acceptation QR ; le cache agent ne contient pas d'annuaire nominatif. Les élèves sans téléphone restent contrôlables manuellement en ligne. Le test S3 physique reste obligatoire.
+**Durcissement de la distribution :** conserver les fiches collectives et le PIN à quatre chiffres, mais exiger la capacité secrète aléatoire de la fiche (QR lu dans Passage, ou saisie manuelle). Cinq erreurs de PIN bloquent cette fiche ; aucune activation par PIN seul. Les sessions et fiches antérieures sont révoquées par la migration de correction. Le portrait de référence est facultatif ; lorsqu'il existe, il doit être chargé et comparé. Sans portrait, l'agent vérifie explicitement le nom et la classe. Le cache d'identité local est chiffré et limité à l'école et au terminal de l'agent. Les élèves sans téléphone restent contrôlables manuellement en ligne. Le test S3 physique reste obligatoire.
 
 
 ## Organisation métier de l'espace Responsable
@@ -123,8 +123,9 @@ d'action d'activation manuelle dans les paramètres. Les migrations et historiqu
 existants ne sont pas supprimés.
 
 
-## ADR-005 — Fenêtre QR courte et portrait facultatif (4 décembre 2026)
+## ADR-012 — Fenêtre QR courte et portrait facultatif (4 décembre 2026)
 - Décision demandée par le candidat : conserver le PIN d'activation unique et l'usage unique du QR ; rendre le portrait facultatif, car certains établissements ne disposent pas de photos pour tous les élèves.
 - Implémentation proposée : QR signé ECDSA valable dix secondes, lots élève de 12 fenêtres et renouvellement automatique avant épuisement lorsqu'une connexion est disponible. L'ancienne fenêtre de cinq minutes est invalidée au déploiement. Le contrôle agent reste une confirmation humaine obligatoire.
 - Si un portrait existe, il doit être chargé et comparé ; une version manquante/obsolète bloque la confirmation. S'il n'existe pas, l'agent voit le nom et la classe et vérifie l'identité avec les informations scolaires avant confirmation. Le nom, la classe et le portrait éventuel sont chiffrés dans le cache local AES-GCM et effacés à la fermeture du service.
+- Validité et confirmation : la fenêtre de dix secondes est évaluée à l'instant du scan. L'agent peut comparer et confirmer/refuser après expiration ; l'événement conserve l'horodatage du scan, que le serveur vérifie lors de la synchronisation. Une nouvelle présentation après expiration reste refusée.
 - Limite : une photo prise pendant les dix secondes avant le premier scan reste présentable. Une fenêtre courte réduit l'exposition mais ne prouve pas la possession de l'appareil. Les scans hors ligne ne sont arbitrés par le serveur qu'à la synchronisation. Le scénario photo physique doit être démontré ; aucune protection anti-copie parfaite n'est revendiquée.
