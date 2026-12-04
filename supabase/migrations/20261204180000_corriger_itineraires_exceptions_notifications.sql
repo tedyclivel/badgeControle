@@ -567,9 +567,6 @@ begin
   return v_id;
 end;
 $fn$;
-
-
--- Les créneaux sont inclusifs : deux fenêtres qui se touchent partagent une minute et sont ambiguës.
 create or replace function public.verifier_ordre_fenetres()
 returns trigger language plpgsql set search_path=pg_catalog as $fn$
 begin
@@ -584,7 +581,7 @@ begin
   if exists(select 1 from public.time_windows w
     where w.itinerary_id=new.itinerary_id and w.school_id=new.school_id
       and w.id<>new.id and w.weekdays && new.weekdays
-      and w.starts_at<=new.ends_at and new.starts_at<=w.ends_at) then
+      and w.starts_at<new.ends_at and new.starts_at<w.ends_at) then
     raise exception 'Chevauchement des fenêtres de contrôle' using errcode='22023';
   end if;
   return new;
@@ -616,7 +613,8 @@ begin
     other:=p_windows->v_j;
     select array_agg(d::text::smallint) into other_days from jsonb_array_elements(other->'weekdays') d;
     if v_days&&other_days and ((other->>'start')::time>(w->>'start')::time
-      or (other->>'end')::time>=(w->>'start')::time)
+      or (other->>'end')::time>(w->>'start')::time
+      or (other->>'pointId')=(w->>'pointId') and (other->>'end')::time=(w->>'start')::time)
       then raise exception 'Ordre chronologique ou chevauchement des fenêtres invalide' using errcode='22023';end if;
    end loop;
   end if;
