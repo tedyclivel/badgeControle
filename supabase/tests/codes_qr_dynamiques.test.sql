@@ -6,7 +6,7 @@ select plan(6);
 insert into public.qr_codes (id, school_id, badge_id, sequence_number, signed_payload, signature_base64, valid_from, valid_until)
 values
 ('00000000-0000-4000-8000-0000000007a1','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',10,'{}',repeat('a',32),now()-interval '5 seconds',now()+interval '5 seconds'),
-('00000000-0000-4000-8000-0000000007a2','00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000601',11,'{}',repeat('b',32),now()-interval '20 seconds',now()-interval '10 seconds'),
+('00000000-0000-4000-8000-0000000007a2','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',11,'{}',repeat('b',32),now()-interval '20 seconds',now()-interval '10 seconds'),
 ('00000000-0000-4000-8000-0000000007a3','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',12,'{}',repeat('c',32),now()-interval '1 minute',now()+interval '4 minutes');
 
 -- Sessions synthétiques uniquement dans cette transaction de test.
