@@ -38,5 +38,5 @@ Les identifiants et codes de cette page documentent les contrats, non des donné
 
 - lire_identite_badge_controle(p_device, p_badge) : pour un agent et un terminal actifs de la même école, retourne le nom, la classe et l'indicateur photo_available du seul badge scanné. En ligne uniquement.
 - lire_identites_sans_portrait_controle(p_device, p_after, p_limit) : pagination (1–25) du nom et de la classe des élèves actifs sans portrait de l'école de l'agent. Utilisée uniquement à la préparation du service ; les données sont chiffrées dans IndexedDB et supprimées à la clôture/expiration.
-- synchroniser_passage_visuel reçoit p_verification_method (PHOTO ou MANUAL). PHOTO exige la version actuelle ; MANUAL est accepté uniquement si aucun portrait n'existe pour l'élève au moment de la synchronisation. Le résultat est journalisé dans visual_control_events.verification_method.
+- synchroniser_passage_visuel reçoit p_verification_method (PHOTO ou MANUEL). PHOTO exige la version actuelle ; MANUAL est accepté uniquement si aucun portrait n'existe pour l'élève au moment de la synchronisation. Le résultat est journalisé dans visual_control_events.verification_method.
 - Les QR signés ont une fenêtre exacte de dix secondes. L'accès Élève précharge jusqu'à 360 fenêtres et reçoit heureServeur pour corriger l'horloge d'affichage.
