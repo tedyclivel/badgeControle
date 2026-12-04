@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(7);
+select plan(11);
 
 update public.schools set daily_message_limit=100
 where id='00000000-0000-4000-8000-000000000001';
@@ -83,6 +83,52 @@ select is((select count(*) from public.outgoing_messages
     and kind='ANOMALY' and status in ('PENDING','FAILED')),
   0::bigint,
   'Aucune alerte obsolète ne reste réservable');
+
+-- Le même traitement s'applique au point de contrôle inattendu.
+insert into public.anomalies(id,school_id,student_id,day,type,dedup_key)
+values(
+ '70000000-0000-4000-8000-000000000c06',
+ '00000000-0000-4000-8000-000000000001',
+ '00000000-0000-4000-8000-000000000111',
+ current_date+2,
+ 'UNEXPECTED_CHECKPOINT',
+ 'test-exception-unexpected-checkpoint'
+);
+update public.outgoing_messages
+set status='SIMULATED',processed_at=now()
+where anomaly_id='70000000-0000-4000-8000-000000000c06'
+  and parent_id='00000000-0000-4000-8000-000000000021'
+  and kind='ANOMALY';
+set local role authenticated;
+select public.creer_exception(
+  '00000000-0000-4000-8000-000000000111',
+  current_date+2,
+  'EXCUSED_ABSENCE',
+  'Exception ajoutée après détection du point inattendu'
+);
+reset role;
+select is((select status from public.anomalies
+  where id='70000000-0000-4000-8000-000000000c06'),
+  'RESOLVED'::public.anomaly_status,
+  'L exception résout aussi le point de contrôle inattendu');
+select is((select status from public.outgoing_messages
+  where anomaly_id='70000000-0000-4000-8000-000000000c06'
+    and parent_id='00000000-0000-4000-8000-000000000022'
+    and kind='ANOMALY'),
+  'SUPPRESSED'::public.outgoing_message_status,
+  'L alerte de point inattendu non envoyée est annulée');
+select is((select count(*) from public.outgoing_messages
+  where anomaly_id='70000000-0000-4000-8000-000000000c06'
+    and parent_id='00000000-0000-4000-8000-000000000021'
+    and kind='RECTIFICATION' and status='PENDING'),
+  1::bigint,
+  'Le parent averti reçoit la rectification du point inattendu');
+select is((select count(*) from public.outgoing_messages
+  where anomaly_id='70000000-0000-4000-8000-000000000c06'
+    and parent_id='00000000-0000-4000-8000-000000000022'
+    and kind='RECTIFICATION'),
+  0::bigint,
+  'Le parent non averti ne reçoit pas de rectification inutile');
 
 select * from finish();
 rollback;
