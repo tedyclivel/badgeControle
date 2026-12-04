@@ -300,9 +300,13 @@ begin
     raise exception 'Lot invalide' using errcode='22023';
   end if;
   if p_start is null or not isfinite(p_start)
-    or (p_end is not null and (not isfinite(p_end) or p_end<p_start))
-    or p_windows is null or jsonb_typeof(p_windows)<>'array'
-    or jsonb_array_length(p_windows) not between 1 and 20 then
+    or (p_end is not null and (not isfinite(p_end) or p_end<p_start)) then
+    raise exception 'Itinéraire invalide' using errcode='22023';
+  end if;
+  if p_windows is null or jsonb_typeof(p_windows)<>'array' then
+    raise exception 'Itinéraire invalide' using errcode='22023';
+  end if;
+  if jsonb_array_length(p_windows) not between 1 and 20 then
     raise exception 'Itinéraire invalide' using errcode='22023';
   end if;
   if (select count(*) from public.students s
