@@ -94,6 +94,31 @@ begin
 end;
 $fn$;
 
+-- Le terminal ne précharge que le nom/la classe des élèves sans portrait.
+-- Les données sont chiffrées dans IndexedDB et effacées à la fin du service.
+create or replace function public.lire_identites_sans_portrait_controle(p_device uuid,p_after uuid default null,p_limit integer default 25)
+returns table(badge_id uuid,full_name text,class_name text)
+language plpgsql security definer set search_path=pg_catalog as $fn$
+declare v_school uuid:=public.current_user_school_id();
+begin
+  if not public.current_user_has_role_in_school('AGENT',v_school)
+    or not exists(select 1 from public.devices d where d.id=p_device and d.school_id=v_school
+      and d.agent_id=auth.uid() and d.active) then
+    raise exception 'Appareil non autorisé' using errcode='42501';
+  end if;
+  if p_limit is null or p_limit not between 1 and 25 then raise exception 'Limite invalide' using errcode='22023';end if;
+  return query
+    select b.id,s.full_name,c.name
+    from public.badges b
+    join public.students s on s.id=b.student_id and s.school_id=b.school_id
+    left join public.classes c on c.id=s.class_id and c.school_id=s.school_id
+    where b.school_id=v_school and b.status='ACTIVE' and s.active
+      and not exists(select 1 from public.student_control_photos p where p.school_id=b.school_id and p.student_id=s.id)
+      and (p_after is null or b.id>p_after)
+    order by b.id limit p_limit;
+end;
+$fn$;
+
 drop function public.synchroniser_passage_visuel(uuid,uuid,uuid,uuid,uuid,timestamptz,integer,uuid,boolean,uuid);
 create function public.synchroniser_passage_visuel(
   p_local_event_id uuid,p_qr_code_id uuid,p_device_id uuid,p_checkpoint_id uuid,p_agent_id uuid,
@@ -146,9 +171,9 @@ begin
 end;
 $fn$;
 
-revoke all on function public.lire_identite_badge_controle(uuid,uuid),
+revoke all on function public.lire_identite_badge_controle(uuid,uuid),public.lire_identites_sans_portrait_controle(uuid,uuid,integer),
   public.synchroniser_passage_visuel(uuid,uuid,uuid,uuid,uuid,timestamptz,integer,uuid,boolean,text,uuid)
   from public,anon,authenticated,service_role;
-grant execute on function public.lire_identite_badge_controle(uuid,uuid) to authenticated;
+grant execute on function public.lire_identite_badge_controle(uuid,uuid),public.lire_identites_sans_portrait_controle(uuid,uuid,integer) to authenticated;
 grant execute on function public.synchroniser_passage_visuel(uuid,uuid,uuid,uuid,uuid,timestamptz,integer,uuid,boolean,text,uuid)
   to service_role;
