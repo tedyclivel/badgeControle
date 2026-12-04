@@ -7,6 +7,7 @@ La charge QR version 1 contient uniquement des identifiants opaques du QR, du ba
 - Une séquence correspond à une fenêtre exacte de **10 secondes** : `sequence_number = floor(epoch / 10)`.
 - Le badge Élève précharge au plus **360 fenêtres**, soit une heure de fonctionnement hors ligne. Il renouvelle le lot lorsqu'il reste 36 fenêtres (six minutes). L'heure serveur renvoyée avec le lot permet de corriger l'horloge du téléphone pour choisir le QR courant.
 - Le serveur contrôle la signature, l'école, le badge, les bornes, la séquence et l'état du badge. La synchronisation consomme le QR en transaction ; un même code ne peut produire qu'une acceptation.
+- Le lot d'une heure représente jusqu'à 360 lignes QR préparées par badge actif et par renouvellement. La charge réelle, la croissance de qr_codes et la rétention des fenêtres expirées doivent être mesurées avec un volume représentatif avant un déploiement à grande échelle.
 - Le PIN d'activation individuel est à usage unique. Il active une session de badge ; il n'est pas redemandé à chaque passage.
 - Les anciennes fenêtres préparées de cinq minutes sont annulées lors de la migration. Un ancien client doit actualiser ses codes avant le scan.
 
