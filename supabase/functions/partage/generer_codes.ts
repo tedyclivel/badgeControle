@@ -3,16 +3,16 @@ import { DUREE_CODE_QR_MS,extraireClePublique,importerClePrivee,signerDonneesCod
 const etatsQr=new Map([['PREPARED','PREPARE'],['CONSUMED','CONSOMME'],['CANCELLED','ANNULE']]);
 export async function genererCodesQr(clientServeur:SupabaseClient,badge:{id:string;school_id:string},quantite:number,clePriveeJwk:JsonWebKey,tokenEleve?:string){
     const clePrivee = await importerClePrivee(clePriveeJwk);
-    const debutPremierCode = Math.floor(Date.now() / DUREE_CODE_QR_MS) * dureeCodeQrMillisecondes;
+    const debutPremierCode = Math.floor(Date.now() / DUREE_CODE_QR_MS) * DUREE_CODE_QR_MS;
     const codes = await Promise.all(Array.from({ length: quantite }, async (_, index) => {
-      const debut = new Date(debutPremierCode + index * dureeCodeQrMillisecondes);
-      const fin = new Date(debut.getTime() + dureeCodeQrMillisecondes);
+      const debut = new Date(debutPremierCode + index * DUREE_CODE_QR_MS);
+      const fin = new Date(debut.getTime() + DUREE_CODE_QR_MS);
       const donnees: DonneesCodeQr = {
         version: 1,
         identifiantCodeQr: crypto.randomUUID(),
         identifiantBadge: badge.id,
         identifiantEcole: badge.school_id,
-        numeroSequence: Math.floor(debut.getTime() / dureeCodeQrMillisecondes),
+        numeroSequence: Math.floor(debut.getTime() / DUREE_CODE_QR_MS),
         valableDepuis: debut.toISOString(),
         valableJusqua: fin.toISOString(),
       };
