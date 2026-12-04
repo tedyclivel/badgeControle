@@ -76,7 +76,7 @@ alter table public.visual_control_events add constraint visual_control_events_ve
 -- L'identité canonique n'est révélée qu'à la demande, pour un badge scanné,
 -- par un agent autorisé de la même école. Aucun annuaire nominatif n'est préchargé.
 create or replace function public.lire_identite_badge_controle(p_device uuid,p_badge uuid)
-returns table(full_name text,class_name text)
+returns table(full_name text,class_name text,photo_available boolean)
 language plpgsql security definer set search_path=pg_catalog as $fn$
 declare v_school uuid:=public.current_user_school_id();
 begin
@@ -86,7 +86,7 @@ begin
     raise exception 'Appareil non autorisé' using errcode='42501';
   end if;
   return query
-    select s.full_name,c.name
+    select s.full_name,c.name,exists(select 1 from public.student_control_photos p where p.school_id=b.school_id and p.student_id=s.id)
     from public.badges b
     join public.students s on s.id=b.student_id and s.school_id=b.school_id
     left join public.classes c on c.id=s.class_id and c.school_id=s.school_id
@@ -132,6 +132,9 @@ begin
     else v_result:=public.synchroniser_passage_serveur(p_local_event_id,p_qr_code_id,p_device_id,p_checkpoint_id,p_agent_id,p_local_time,p_clock_offset_seconds,p_reference_id)::text;
     end if;
   else
+    if exists(select 1 from public.student_control_photos p where p.school_id=v_school and p.student_id=v_student) then
+      return 'PHOTO_UNAVAILABLE_OR_STALE';
+    end if;
     v_result:=public.synchroniser_passage_serveur(p_local_event_id,p_qr_code_id,p_device_id,p_checkpoint_id,p_agent_id,p_local_time,p_clock_offset_seconds,p_reference_id)::text;
   end if;
   insert into public.visual_control_events(device_id,school_id,local_event_id,agent_id,qr_id,photo_version,confirmed,
