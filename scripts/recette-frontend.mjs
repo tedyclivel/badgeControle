@@ -47,7 +47,7 @@ async function auditNeutralBorders(page,label){
       for(const side of ['Top','Right','Bottom','Left']){
         if(parseFloat(style['border'+side+'Width'])<=0||['none','hidden'].includes(style['border'+side+'Style']))continue;
         const color=style['border'+side+'Color'];
-        const rgb=color.match(/[\\d.]+/g)?.map(Number);
+        const rgb=color.match(/[\d.]+/g)?.map(Number);
         if(rgb&&rgb.length>=3&&(rgb[3]??1)>0&&Math.max(...rgb.slice(0,3))!==Math.min(...rgb.slice(0,3)))
           bad.push(el.tagName+'.'+el.className+':'+side+' '+color);
       }
