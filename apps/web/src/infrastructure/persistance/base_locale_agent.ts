@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type {Service,Portrait} from '../../features/agent/application/preparation'
+import type {Service,Portrait,IdentiteSansPortrait} from '../../features/agent/application/preparation'
 import type {
   DepotLocalAgent,
   EvenementPassageEnAttente,
@@ -65,16 +65,19 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
       anomalies: 'id, type, identifiantCodeQr, etatSynchronisation',
     })
     this.version(2).stores({services:'id',portraits:'badgeId'})
+    this.version(3).stores({identitesSansPortrait:'badgeId'})
   }
 
   // Une seule transaction : aucun mélange entre clé, révocations, portraits et service.
-  async remplacerPreparation(service:Service,cle:JsonWebKey,revocations:readonly string[],portraits:readonly Portrait[]):Promise<void>{
-    await this.transaction('rw',this.clesPubliques,this.badgesRevoques,this.services,this.portraits,async()=>{
+  async remplacerPreparation(service:Service,cle:JsonWebKey,revocations:readonly string[],portraits:readonly Portrait[],identitesSansPortrait:readonly IdentiteSansPortrait[]=[]):Promise<void>{
+    await this.transaction('rw',this.clesPubliques,this.badgesRevoques,this.services,this.portraits,this.identitesSansPortrait,async()=>{
       await this.memoriserClePublique(service.schoolId,cle)
       await this.remplacerRevocations(revocations)
       await this.services.clear()
       await this.portraits.clear()
+      await this.identitesSansPortrait.clear()
       await this.portraits.bulkPut([...portraits])
+      await this.identitesSansPortrait.bulkPut([...identitesSansPortrait])
       await this.services.put(service)
     })
   }
