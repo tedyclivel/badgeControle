@@ -10,3 +10,7 @@ PR 51 : configuration du plafond et lancement des notifications simulées par le
 ## Verrouillage des exceptions
 
 La création d'une absence justifiée prend le même verrou établissement/jour partagé et élève/jour exclusif que la détection des passages et des absences. Un jour férié prend le verrou établissement/jour exclusif, tandis que les détections ordinaires prennent ce verrou en mode partagé : les passages de plusieurs élèves restent parallélisables, mais aucun ne peut créer une anomalie de planning au milieu de la déclaration du jour férié. Une répétition idempotente de l'exception réconcilie également les anomalies de planning encore ouvertes. Les incidents de sécurité restent ouverts.
+
+## Ordre des verrous de quota
+
+La préparation d'une notification ne lit pas le planning : elle prend uniquement le verrou partagé établissement/jour et le verrou exclusif élève/jour pour réserver le plafond. Elle ne reprend pas le verrou de planning après le verrou journalier. L'anomalie est relue après l'acquisition des verrous afin qu'une notification en attente derrière une exception ne soit pas créée à partir d'un état devenu obsolète. Cette séparation évite l'inversion de verrous avec le remplacement transactionnel d'un itinéraire.
