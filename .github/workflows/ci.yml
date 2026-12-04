@@ -83,6 +83,8 @@ jobs:
           exit 1
       - name: Seed disposable database
         run: npx supabase db reset
+      - name: Reapply Kong security after database reset
+        run: node scripts/securiser-passerelle-locale.mjs
       - name: Check effective Auth and HTTP security
         run: |
           node scripts/diagnostic-auth-local.mjs

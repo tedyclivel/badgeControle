@@ -21,7 +21,7 @@
 .family-latest {background:#edf5ff;border-color:var(--ds-border)}
 .family-latest strong {font-weight:550}
 .family-tabs button {padding-inline:12px}
-.family-tabs button[aria-current=page] {color:var(--ds-text);border-bottom-color:var(--ds-focus)}
+.family-tabs button[aria-current=page] {color:var(--ds-text);border-bottom-color:#777}
 .family-timeline li:last-child {border-bottom:0}
 .family-state {border-radius:var(--ds-radius-pill);padding:6px 10px}
 @media(max-width:760px){.family-student{padding:16px}.family-tabs button{padding-inline:6px}.family-tabs{gap:4px}.family-timeline li{padding-block:20px}}
