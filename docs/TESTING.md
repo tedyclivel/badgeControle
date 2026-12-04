@@ -191,3 +191,20 @@ restent temporaires et ne sont pas stockés dans le navigateur.
 | T25 | Remplacement d'une période au milieu d'un itinéraire actif | Les segments antérieur et postérieur, leurs fenêtres et l'historique sont conservés ; les frontières d'enregistrement sont identiques ; toute erreur annule le lot. | supabase/tests/remplacement_itineraires_atomique.test.sql |
 
 Le remplacement est exposé au Responsable par remplacer_itineraires_lot. La validation du lot reste entièrement transactionnelle. Les tests ci-dessus sont ajoutés à la suite pgTAP et doivent être confirmés par la CI distante de la PR #83 avant toute fusion.
+
+## Concurrence des versions d'itinéraires — 4 décembre 2026
+
+Le verrou de planning est désormais distinct du verrou journalier :
+
+- Lecture partagée par établissement/élève avant la lecture des versions d'itinéraire.
+- Écriture exclusive par établissement/élève avant tout verrou de ligne ou verrou journalier.
+- La détection des passages manquants énumère d'abord les élèves concernés, prend le verrou partagé, puis relit leurs fenêtres dans une requête distincte. Elle ne traite donc pas une liste de fenêtres lue avant une modification concurrente.
+- La création, la désactivation, la création par lot et le remplacement atomique suivent le même ordre de verrouillage.
+- Un trigger de table protège également les écritures sur la table des itinéraires. Les verrous sont pris dans l'ordre UUID pour les lots.
+
+| ID | Scénario | Résultat attendu | Test |
+|---|---|---|---|
+| T26 | Détection automatique concurrente avec création ou remplacement d'un itinéraire ; désactivation pendant une détection | La lecture tient un verrou partagé avant la requête métier ; toute écriture tient le verrou exclusif avant les verrous de ligne/jour ; aucun candidat obsolète n'est traité après la validation d'une modification. | supabase/tests/verrouillage_itineraires_concurrence.test.sql et supabase/tests/remplacement_itineraires_verrou.test.sql |
+
+Les tests pgTAP vérifient les modes de verrouillage détenus par la transaction et la conservation des segments. La CI doit encore confirmer l'application de la migration et l'exécution complète de la suite sur le commit courant.
+
