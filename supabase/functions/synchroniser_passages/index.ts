@@ -115,7 +115,7 @@ Deno.serve(async (requete) => {
       };
       const { data: resultat, error: erreurSynchronisation } = evenement.rejeuLocal
         ? await clientServeur.rpc('synchroniser_rejeu_local',args)
-        : await clientServeur.rpc('synchroniser_passage_visuel',{...args,p_confirmed:evenement.identiteConfirmee??null,p_photo_version:evenement.versionPhoto??null});
+        : await clientServeur.rpc('synchroniser_passage_visuel',{...args,p_confirmed:evenement.identiteConfirmee??null,p_verification_method:evenement.methodeVerification??null,p_photo_version:evenement.versionPhoto??null});
       if(erreurSynchronisation||resultat==='ERREUR_SERVEUR')aReessayer.add(evenement.identifiantCodeQr);
       resultats.push({
         identifiantEvenementLocal: evenement.identifiantEvenementLocal,
