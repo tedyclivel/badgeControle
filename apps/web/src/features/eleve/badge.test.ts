@@ -4,7 +4,7 @@ import {codeCourant,codesRestants,responseBadge,type Code} from './badge'
 const start='2026-12-04T12:00:00.000Z'
 const valid:Code={
   id:'00000000-0000-4000-8000-000000000001',
-  donnees_signees:{version:1,identifiantCodeQr:'00000000-0000-4000-8000-000000000001',identifiantBadge:'00000000-0000-4000-8000-000000000002',identifiantEcole:'00000000-0000-4000-8000-000000000003',numeroSequence:1,valableDepuis:start,valableJusqua:'2026-12-04T12:00:10.000Z'},
+  donnees_signees:{version:1,identifiantCodeQr:'00000000-0000-4000-8000-000000000001',identifiantBadge:'00000000-0000-4000-8000-000000000002',identifiantEcole:'00000000-0000-4000-8000-000000000003',numeroSequence:179638560,valableDepuis:start,valableJusqua:'2026-12-04T12:00:10.000Z'},
   signature_base64:'a'.repeat(86),etat:'PREPARE',valable_depuis:start,valable_jusqu_a:'2026-12-04T12:00:10.000Z',
 }
 
