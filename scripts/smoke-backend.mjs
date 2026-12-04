@@ -89,6 +89,34 @@ const manualArgs={p_local_event_id:randomUUID(),p_device:device,p_checkpoint:poi
 assert.equal(await rpc(agent,'enregistrer_passage_manuel',manualArgs),'ACCEPTED');
 assert.equal(await rpc(agent,'enregistrer_passage_manuel',manualArgs),'ALREADY_SYNCED');
 console.log('OK contrôle manuel en ligne : recherche, passage et reprise sans doublon.');
+
+const badgeSansPortrait=badges[19];
+await rpc(manager,'supprimer_photo_controle',{p_student:badgeSansPortrait.student_id});
+const identityRows=await rpc(agent,'lire_identite_badge_controle',{p_device:device,p_badge:badgeSansPortrait.id});
+assert.equal(identityRows.length,1);
+assert.equal(identityRows[0].photo_available,false);
+assert(identityRows[0].full_name);
+const roster=await rpc(agent,'lire_identites_sans_portrait_controle',{p_device:device,p_after:null,p_limit:25});
+assert(roster.some(x=>x.badge_id===badgeSansPortrait.id&&x.full_name===identityRows[0].full_name));
+let manualQr,manualCode,manualInstant;
+for(let attempt=0;attempt<15;attempt++){
+  manualQr=await edge(manager,'generer_codes_qr',{identifiantBadge:badgeSansPortrait.id,quantite:3});
+  manualInstant=Date.parse(manualQr.heureServeur);
+  manualCode=manualQr.codes.find(c=>c.etat==='PREPARE'&&Date.parse(c.valable_depuis)<=manualInstant&&manualInstant<Date.parse(c.valable_jusqu_a));
+  if(manualCode)break;
+  await new Promise(resolve=>setTimeout(resolve,1000));
+}
+assert(manualCode,'Aucun QR courant pour le contrôle sans portrait');
+const manualPayload=manualCode.donnees_signees;
+const manualEvent={identifiantEvenementLocal:randomUUID(),identifiantCodeQr:manualPayload.identifiantCodeQr,identifiantBadge:manualPayload.identifiantBadge,
+  identifiantEcole:manualPayload.identifiantEcole,identifiantAppareil:device,identifiantPointControle:point,
+  heureLocale:new Date(manualInstant+7200000).toISOString(),decalageHorlogeSecondes:prep.clock.decalageHorlogeSecondes,
+  identifiantReferenceHorloge:prep.clock.identifiantReferenceHorloge,donneesSignees:manualPayload,signatureBase64:manualCode.signature_base64,
+  identiteConfirmee:true,methodeVerification:'MANUEL'};
+const manualResult=await edge(agent,'synchroniser_passages',{evenements:[manualEvent]});
+assert.equal(manualResult.resultats[0].resultat,'ACCEPTED','Le contrôle manuel sans portrait doit fonctionner');
+console.log('OK QR sans portrait : identité en ligne, roster minimal pour l’offline et synchronisation MANUEL acceptée.');
+
 if(template){
   assert.equal(process.env.PASSAGE_TEST_NO_API_KEY,'1','Confirmer explicitement serveur sans clé OpenAI');
   const summary=await edge(manager,'generer_synthese',{classId:'00000000-0000-4000-8000-000000000101',day:'2026-11-27'});
