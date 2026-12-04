@@ -44,7 +44,7 @@ class DepotMemoire implements DepotLocalAgent {
       evenement: {
         ...passage,
         identifiantEvenementLocal: 'evenement-local',
-        creeLe: '2026-11-27T08:01:00.000Z',
+        creeLe: '2026-11-27T08:00:05.000Z',
         etatSynchronisation: 'EN_ATTENTE',
       },
     }
@@ -57,7 +57,7 @@ const passage: PassageLocal = {
   identifiantEcole: 'ecole-opaque',
   identifiantAppareil: 'appareil-opaque',
   identifiantPointControle: 'point-opaque',
-  heureLocale: '2026-11-27T08:01:00.000Z',
+  heureLocale: '2026-11-27T08:00:05.000Z',
   decalageHorlogeSecondes: 120,
 }
 
@@ -68,10 +68,10 @@ const donnees: DonneesCodeQr = {
   identifiantEcole: passage.identifiantEcole,
   numeroSequence: 1,
   valableDepuis: '2026-11-27T08:00:00.000Z',
-  valableJusqua: '2026-11-27T08:05:00.000Z',
+  valableJusqua: '2026-11-27T08:00:10.000Z',
 }
 
-async function preparerCodeSigne() {
+async function preparerCodeSigne(donneesSignees: DonneesCodeQr = donnees) {
   const paire = await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' },
     true,
@@ -79,7 +79,7 @@ async function preparerCodeSigne() {
   )
   const clePrivee = await crypto.subtle.exportKey('jwk', paire.privateKey)
   const clePublique = await crypto.subtle.exportKey('jwk', paire.publicKey)
-  const signatureBase64 = await signerDonneesCodeQr(donnees, await importerClePrivee(clePrivee))
+  const signatureBase64 = await signerDonneesCodeQr(donneesSignees, await importerClePrivee(clePrivee))
   return { clePublique, signatureBase64 }
 }
 
@@ -93,13 +93,13 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:05.000Z'),
     )
     const secondResultat = await validerCodeQrHorsLigne(
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:06.000Z'),
     )
 
     expect(premierResultat.accepte).toBe(true)
@@ -131,7 +131,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:05.000Z'),
     )
 
     expect(resultat).toEqual({ accepte: false, motif: 'BADGE_REVOQUE' })
@@ -146,7 +146,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:05:00.000Z'),
+      new Date('2026-11-27T08:00:10.000Z'),
     )
 
     expect(resultat).toEqual({ accepte: false, motif: 'EXPIRE' })
@@ -165,6 +165,25 @@ describe('validerCodeQrHorsLigne', () => {
     )
 
     expect(resultat).toEqual({ accepte: false, motif: 'ECOLE_INCORRECTE' })
+  })
+
+  it('refuse une fenêtre de validité de cinq minutes', async () => {
+    const depot = new DepotMemoire()
+    const donneesLongues: DonneesCodeQr = {
+      ...donnees,
+      valableJusqua: '2026-11-27T08:05:00.000Z',
+    }
+    const { clePublique, signatureBase64 } = await preparerCodeSigne(donneesLongues)
+    depot.memoriserCle(passage.identifiantEcole, clePublique)
+
+    const resultat = await validerCodeQrHorsLigne(
+      { donnees: donneesLongues, signatureBase64 },
+      passage,
+      depot,
+      new Date('2026-11-27T08:00:05.000Z'),
+    )
+
+    expect(resultat).toEqual({ accepte: false, motif: 'FORMAT_INVALIDE' })
   })
 })
 

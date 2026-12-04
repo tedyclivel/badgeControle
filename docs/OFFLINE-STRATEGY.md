@@ -28,7 +28,7 @@ sequenceDiagram
   A->>Q: Retirer les seuls acquittements positifs
 ```
 
-Le candidat a écarté le défi interactif pour préserver le débit. La photographie reste valide avant première utilisation : seule une comparaison attentive peut empêcher l'usurpation dans ce cas. Pas de reconnaissance faciale. Portrait absent/illisible : pas de confirmation. Un QR consommé n'est pas régénéré dans le même créneau. Le badge élève précharge jusqu'à 12 fenêtres de 5 minutes ; ce n'est pas une promesse d'autonomie journalière. Contrôle manuel réservé à l'absence de téléphone, en ligne uniquement.
+Le candidat a écarté le défi interactif pour préserver le débit. La photographie reste valide avant première utilisation : seule une comparaison attentive peut empêcher l'usurpation dans ce cas. Pas de reconnaissance faciale. Portrait absent/illisible : pas de confirmation. Un QR consommé n'est pas régénéré dans le même créneau. Le badge élève précharge jusqu'à 12 fenêtres de 10 secondes (environ deux minutes) et renouvelle le lot dès qu'il approche de l'épuisement en ligne ; ce n'est pas une promesse d'autonomie journalière. Le terminal Agent conserve un répertoire d'identité minimal chiffré (nom, classe, portrait facultatif) pour permettre le contrôle humain hors ligne. Sans portrait, l'agent vérifie nom et classe ; aucun passage n'est auto-confirmé. Contrôle manuel réservé à l'absence de téléphone, en ligne uniquement.
 
 ## File et reprise
 

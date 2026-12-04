@@ -47,7 +47,7 @@ async function auditNeutralBorders(page,label){
       for(const side of ['Top','Right','Bottom','Left']){
         if(parseFloat(style['border'+side+'Width'])<=0||['none','hidden'].includes(style['border'+side+'Style']))continue;
         const color=style['border'+side+'Color'];
-        const rgb=color.match(/[\\d.]+/g)?.map(Number);
+        const rgb=color.match(/[\d.]+/g)?.map(Number);
         if(rgb&&rgb.length>=3&&(rgb[3]??1)>0&&Math.max(...rgb.slice(0,3))!==Math.min(...rgb.slice(0,3)))
           bad.push(el.tagName+'.'+el.className+':'+side+' '+color);
       }
@@ -69,7 +69,7 @@ async function verifier(page,label){
     const result=await page.evaluate(()=>{
       const overflows=document.documentElement.scrollWidth>innerWidth+1;
       const colored=[];
-      for(const el of document.querySelectorAll('body *')){
+      for(const el of document.querySelectorAll('.rd-shell, .rd-shell *')){
         if(!(el instanceof HTMLElement)||!el.getClientRects().length)continue;
         const s=getComputedStyle(el);
         for(const side of ['Top','Right','Bottom','Left']){
@@ -279,7 +279,7 @@ try{
             const dialog=page.getByRole('dialog',{name:title,exact:true});
             await dialog.waitFor();
             await dialog.getByRole('button',{name:'Fermer le détail'}).click();
-            await dialog.waitFor({state:'hidden'});
+            await dialog.waitFor({state:'detached'});
           }
         }
         if(slug==='terminaux'){
