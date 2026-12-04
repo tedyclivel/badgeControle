@@ -99,7 +99,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64 },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:06.000Z'),
     )
 
     expect(premierResultat.accepte).toBe(true)
@@ -115,7 +115,7 @@ describe('validerCodeQrHorsLigne', () => {
       { donnees, signatureBase64: 'signature-fausse' },
       passage,
       depot,
-      new Date('2026-11-27T08:01:00.000Z'),
+      new Date('2026-11-27T08:00:06.000Z'),
     )
 
     expect(resultat).toEqual({ accepte: false, motif: 'SIGNATURE_INVALIDE' })
