@@ -40,7 +40,7 @@ for(const b of badges)photos.set(b.id,await rpc(manager,'enregistrer_photo_contr
 const agentPhotos=await rpc(agent,'lire_photos_controle',{p_device:device,p_after:null,p_limit:25});
 assert(badges.every(b=>agentPhotos.some(p=>p.badge_id===b.id&&p.photo_version===photos.get(b.id))));
 const events=[];
-const qrBatch=await Promise.all(badges.map(async b=>({b,qr:await edge(manager,'generer_codes_qr',{identifiantBadge:b.id,quantite:1})})))
+const qrBatch=await Promise.all(badges.map(async b=>({b,qr:await edge(manager,'generer_codes_qr',{identifiantBadge:b.id,quantite:3})})))
 for(const {b,qr} of qrBatch){
   const code=qr.codes.find(c=>c.etat==='PREPARE');
   assert(code,'QR déjà consommé/annulé : réinitialiser la base ou attendre le créneau suivant');
