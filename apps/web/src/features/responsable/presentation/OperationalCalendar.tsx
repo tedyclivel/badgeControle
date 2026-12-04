@@ -5,14 +5,15 @@ import {DetailDialog} from './DetailDialog'
 import {Facts,Related,studentName,className,readable} from './RecordDetails'
 import {ActionLink} from './RecordLink'
 import {StudentDetails} from './StudentDetails'
-import {calendarDays,type CalendarWindow} from './calendarDays'
+import {calendarDays,itineraryIdsForDay,type CalendarWindow} from './calendarDays'
 
 export function OperationalCalendar({data,today,studentIds}:{data:Donnees;today:string;studentIds:ReadonlySet<string>}){
   const [date,setDate]=useState(today),[view,setView]=useState<'day'|'week'>(()=>window.matchMedia('(max-width:700px)').matches?'day':'week')
   const [selected,setSelected]=useState<{day:string;window?:CalendarWindow}|null>(null),[student,setStudent]=useState<string|null>(null)
   const {days,hours}=useMemo(()=>calendarDays(data,date,view,studentIds),[data,date,view,studentIds])
   function shift(direction:number){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+direction*(view==='week'?7:1));setDate(d.toISOString().slice(0,10))}
-  const matches=selected?data.fenetres.filter(w=>{const t=data.trajets.find(t=>t.id===w.itinerary_id);return t?.active&&data.eleves.some(s=>s.id===t.student_id&&s.active&&studentIds.has(s.id))&&t.valid_from<=selected.day&&(!t.valid_until||t.valid_until>=selected.day)&&w.weekdays.includes(new Date(selected.day+'T12:00:00Z').getUTCDay()||7)&&(!selected.window||[w.checkpoint_id,w.starts_at,w.ends_at].join('|')===selected.window.key)}):[]
+  const selectedRoutes=selected?itineraryIdsForDay(data,selected.day,studentIds):new Set<string>()
+  const matches=selected?data.fenetres.filter(w=>selectedRoutes.has(w.itinerary_id)&&w.weekdays.includes(new Date(selected.day+'T12:00:00Z').getUTCDay()||7)&&(!selected.window||[w.checkpoint_id,w.starts_at,w.ends_at].join('|')===selected.window.key)):[]
   const selectedStudent=data.eleves.find(s=>s.id===student)
   return <section className="rd-card rd-calendar">
     <div className="rd-card-head rd-calendar-header"><div><h2>Calendrier des passages</h2></div>
