@@ -111,8 +111,10 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         active: z.boolean(),
         valid_from: s,
         valid_until: s.nullable(),
+        recorded_from: s,
+        recorded_until: s.nullable(),
       }),
-      "id,student_id,active,valid_from,valid_until",
+      "id,student_id,active,valid_from,valid_until,recorded_from,recorded_until",
     ),
     lire(
       "time_windows",
