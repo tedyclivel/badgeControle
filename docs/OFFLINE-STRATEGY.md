@@ -14,7 +14,7 @@ sequenceDiagram
   participant A as Agent
   participant Q as IndexedDB
   participant S as Serveur
-  E->>A: QR opaque signé (fenêtre de 5 min)
+  E->>A: QR opaque signé (fenêtre de 10 s)
   A->>A: Vérifier signature, école, validité, révocation connue
   A->>A: Afficher portrait, comparer et confirmer/refuser
   alt Identité confirmée
@@ -28,7 +28,7 @@ sequenceDiagram
   A->>Q: Retirer les seuls acquittements positifs
 ```
 
-Le candidat a écarté le défi interactif pour préserver le débit. La photographie reste valide avant première utilisation : seule une comparaison attentive peut empêcher l'usurpation dans ce cas. Pas de reconnaissance faciale. Portrait absent/illisible : pas de confirmation. Un QR consommé n'est pas régénéré dans le même créneau. Le badge élève précharge jusqu'à 12 fenêtres de 5 minutes ; ce n'est pas une promesse d'autonomie journalière. Contrôle manuel réservé à l'absence de téléphone, en ligne uniquement.
+Le candidat a écarté le défi interactif pour préserver le débit. La photographie reste valide avant première utilisation : seule une comparaison attentive peut empêcher l'usurpation dans ce cas. Pas de reconnaissance faciale. Portrait facultatif : si absent, le terminal précharge uniquement le nom et la classe des élèves sans portrait, chiffrés dans IndexedDB avec la clé du service ; l'agent demande la carte scolaire ou vérifie l'identité par connaissance directe. En ligne, l'identité canonique est relue à la demande. Si l'identité ne peut pas être vérifiée, le passage est refusé. Le badge élève précharge jusqu'à 360 fenêtres de 10 secondes, soit une heure maximum. Le contrôle manuel de l'élève sans téléphone reste en ligne uniquement.
 
 ## File et reprise
 
