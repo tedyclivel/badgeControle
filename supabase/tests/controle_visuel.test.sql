@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(28);
+select plan(30);
 insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,now(),now() from auth.users on conflict(id) do nothing;
 select ok(not has_table_privilege('authenticated','public.student_control_photos','SELECT'),'Photos privées');
 set local role authenticated;
@@ -24,6 +24,7 @@ select is((select photo_version::text from public.lire_photos_controle('00000000
 select is((select count(*) from public.lire_photos_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601',1)),0::bigint,'Pagination exclut le badge déjà lu');
 select throws_ok($q$select * from public.lire_photos_controle('99000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Terminal étranger refusé');
 select throws_ok($q$select * from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')$q$,'42501','Appareil non autorisé','Parent ne lit pas l’identité du badge');
+select throws_ok($q$select * from public.lire_identites_sans_portrait_controle('00000000-0000-4000-8000-000000000501')$q$,'42501','Appareil non autorisé','Parent ne télécharge pas le roster minimal');
 reset role;
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99001,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds');
@@ -35,6 +36,7 @@ select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-0000000009
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000904','99000000-0000-4000-8000-000000000701','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,'PHOTO',current_setting('test.photo')::uuid),'ALREADY_SYNCED','Reprise sans doublon');
 delete from public.student_control_photos where student_id=(select student_id from public.badges where id='00000000-0000-4000-8000-000000000601');
 select is((select photo_available from public.lire_identite_badge_controle('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000601')),false,'Le portrait est facultatif pour cet élève');
+select is((select count(*) from public.lire_identites_sans_portrait_controle('00000000-0000-4000-8000-000000000501')),1::bigint,'Le cache hors ligne ne reçoit que les identités sans portrait');
 insert into public.qr_codes(id,school_id,badge_id,sequence_number,signed_payload,signature_base64,valid_from,valid_until)
 values('99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000601',99003,'{}',repeat('a',32),now()-interval '1 second',now()+interval '9 seconds');
 select is(public.synchroniser_passage_visuel('99000000-0000-4000-8000-000000000907','99000000-0000-4000-8000-000000000703','00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000012',now(),null,null,true,'MANUAL',null),'ACCEPTED','Sans portrait, confirmation manuelle acceptée');
