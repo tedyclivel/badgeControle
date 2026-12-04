@@ -76,8 +76,9 @@ export function EcranAgent({db,agent,deconnecter}:{readonly db:SupabaseClient;re
         if(navigator.onLine){
           const {data,error}=await db.rpc('lire_identite_badge_controle',{p_device:s.deviceId,p_badge:qr.donnees.identifiantBadge})
           if(error)throw error
-          const identity=z.array(z.object({full_name:z.string(),class_name:z.string().nullable()})).max(1).parse(data)[0]
+          const identity=z.array(z.object({full_name:z.string(),class_name:z.string().nullable(),photo_available:z.boolean()})).max(1).parse(data)[0]
           if(!identity)throw Error('identity')
+          if(identity.photo_available){feedback('Un portrait existe mais n’est pas chargé sur ce terminal. Actualisez le service puis rescanner.',true);lock.current=false;return}
           fullName=identity.full_name;className=identity.class_name??undefined
         }
         setPhotoLoaded(false)
