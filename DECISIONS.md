@@ -41,7 +41,7 @@ Les choix structurants ont été discutés entre le candidat et ChatGPT. Le cand
 
 ## ADR-007 — Détection automatique
 - Retenu : pg_cron chaque minute, fuseau par école, fenêtres et jours applicables, exceptions, déduplication et historique de résolution d'une absence quand un passage valide tardivement synchronisé la justifie. Cinquième anomalie : UNRELIABLE_CLOCK ; rejeu QR distinct également tracé.
-- Précision : les exceptions neutralisent les anomalies de planning (`MISSING`, `OUTSIDE_WINDOW`, `UNEXPECTED_CHECKPOINT`) mais ne masquent pas les incidents de sécurité (`DUPLICATE_SCAN`, `QR_DUPLICATION`, `UNRELIABLE_CLOCK`). Les contrôles de sécurité sont exécutés avant l'application de l'exception. Les versions d'itinéraire sont arbitrées par leur intervalle d'enregistrement afin que la détection d'absence et le contrôle d'un passage utilisent la même version.
+- Précision : les exceptions neutralisent les anomalies de planning (`MISSING`, `OUTSIDE_WINDOW`, `UNEXPECTED_CHECKPOINT`) mais ne masquent pas les incidents de sécurité (`DUPLICATE_SCAN`, `QR_DUPLICATION`, `UNRELIABLE_CLOCK`). Les contrôles de sécurité sont exécutés avant l'application de l'exception. Les versions d'itinéraire sont arbitrées par leur intervalle d'enregistrement : le contrôle d'un passage utilise la version applicable à l'instant du passage, tandis que la détection d'absence utilise celle applicable à la clôture du créneau.
 - Écarté : déclenchement à l'ouverture de l'écran, absence considérée résolue par un passage hors fenêtre.
 - Raison : une absence d'événement doit être détectée sans utilisateur. Tâche et fonctions testées en SQL ; exécution autonome sur deux cycles validée en CI avec Supabase local, sans RPC de déclenchement. Démonstration filmée restante.
 
