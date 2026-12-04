@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(1);
+select plan(2);
 
 insert into auth.sessions(id,user_id,created_at,updated_at)
 select id,id,now(),now() from auth.users on conflict(id) do nothing;
