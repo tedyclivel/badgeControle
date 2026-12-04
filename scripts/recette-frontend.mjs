@@ -284,6 +284,21 @@ try{
             await page.waitForFunction(()=>!new URL(location.href).searchParams.has('action'));
           }
         }
+        if(slug==='exceptions'){
+          const action=page.getByRole('button',{name:'Déclarer une exception',exact:true});
+          await action.click();
+          const dialog=page.getByRole('dialog',{name:'Déclarer une exception',exact:true});
+          await dialog.waitFor();
+          assert.equal(await dialog.getByLabel('Élève').count(),0,'Jour férié : aucun élève sélectionnable');
+          await dialog.getByLabel('Motif').selectOption('EXCUSED_ABSENCE');
+          const student=dialog.getByLabel('Élève');
+          await student.waitFor();
+          assert.equal(await student.getAttribute('required'),'','Absence justifiée : élève obligatoire');
+          await dialog.getByRole('button',{name:'Fermer le détail'}).click();
+          await dialog.waitFor({state:'detached'});
+          await page.waitForFunction(()=>document.querySelectorAll('dialog[open]').length===0);
+          await page.waitForFunction(()=>!new URL(location.href).searchParams.has('action'));
+        }
         if(slug==='terminaux'){
           await page.getByRole('button',{name:'Actualiser les demandes',exact:true}).waitFor();
           await page.getByRole('combobox',{name:'Autorisation',exact:true}).selectOption('pending');
