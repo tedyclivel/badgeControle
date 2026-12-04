@@ -52,4 +52,5 @@ Deno.test('rejeu local explicite sans fausse confirmation visuelle',()=>{
   assertEquals(evenementEstCoherent({...valide,methodeVerification:'MANUEL',versionPhoto:id}),false);
   assertEquals(evenementEstCoherent({...valide,methodeVerification:'PHOTO',versionPhoto:undefined}),false);
   assertEquals(evenementEstCoherent({...valide,methodeVerification:'INCONNU'}),false);
+  assertEquals(evenementEstCoherent({...valide,methodeVerification:undefined}),false);
 });
