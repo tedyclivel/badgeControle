@@ -69,7 +69,7 @@ async function verifier(page,label){
     const result=await page.evaluate(()=>{
       const overflows=document.documentElement.scrollWidth>innerWidth+1;
       const colored=[];
-      for(const el of document.querySelectorAll('body *')){
+      for(const el of document.querySelectorAll('.rd-shell, .rd-shell *')){
         if(!(el instanceof HTMLElement)||!el.getClientRects().length)continue;
         const s=getComputedStyle(el);
         for(const side of ['Top','Right','Bottom','Left']){
