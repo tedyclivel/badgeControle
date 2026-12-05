@@ -19,8 +19,10 @@ export function lireEspaceLocal(id:string,expiresAt:number,now=Date.now()):Espac
   }catch{return null}
 }
 export function estErreurReseau(error:unknown){
+  if(!error||typeof error!=='object')return !navigator.onLine
+  const e=error as {name?:string;message?:string;code?:string;context?:{status?:number};status?:number}
+  const status=e.context?.status??e.status
+  if(e.code==='42501'||status===401||status===403)return false
   if(!navigator.onLine)return true
-  if(!error||typeof error!=='object')return false
-  const e=error as {name?:string;message?:string;context?:{status?:number};status?:number}
   return e.name==='FunctionsFetchError'||e.name==='AuthRetryableFetchError'||/failed to fetch|networkerror|network request failed|load failed|fetch failed|network error|err_connection/i.test(e.message??'')||[502,503,504].includes(e.context?.status??e.status??0)
 }

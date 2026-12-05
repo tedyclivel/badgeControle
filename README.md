@@ -220,3 +220,13 @@ La recette `scripts/recette-auth-securite.mjs` crée un compte fictif non confir
 ### Intégration finale
 
 La branche `integration/finalisation-passage` regroupe les lots de stabilisation. Voir [recette et démonstration](docs/DEMONSTRATION.md), notamment le parcours S1 avec vingt activations PIN indépendantes. Ne jamais réinitialiser une base utilisateur pour reproduire une CI.
+
+## Démonstration hors ligne (local)
+
+Sur une pile Passage déjà démarrée, avec les Edge Functions actives et le fichier `apps/web/.env.local` valide, arrêter le serveur Vite de développement (Ctrl+C), puis depuis la racine :
+
+```bash
+npm run demo:offline
+````
+
+Cette commande compile l'application PWA puis sert le build sur le port 3000 avec le proxy API local. Elle ne réinitialise aucune base. Pour le téléphone, utiliser le même tunnel HTTPS de test vers ce port et la même origine pendant toute la recette (localhost sur le téléphone désigne le téléphone lui-même). Ouvrir et préparer les espaces en ligne une première fois et attendre l'installation du service worker ; recharger une fois avant la coupure. Le cache du build n'est pas celui des modules Vite de développement. Le Responsable consulte uniquement les données déjà chargées du tableau de bord, passages et anomalies, en lecture seule, avec une durée au plus égale au JWT et à 15 minutes ; le cache chiffré est lié au compte et à l'établissement. Un script de même origine ou un appareil compromis peut accéder au stockage ; ne pas utiliser de données réelles sur un poste de démonstration partagé. L'Agent doit préparer son service en ligne et l'Élève activer son PIN en ligne avant la coupure. L'Élève dispose de 12 créneaux préchargés de 10 s au maximum (environ deux minutes, moins le temps écoulé). Le service worker ne met pas les réponses API en cache. Les révocations serveur non reçues hors réseau sont arbitrées au retour du réseau ; aucune prolongation d'une session ou d'un QR expiré n'est autorisée.

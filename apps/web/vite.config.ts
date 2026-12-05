@@ -42,6 +42,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff2,svg,png,webp,ico}"],
         clientsClaim: true,
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/(?:rest|auth|functions|storage|realtime)(?:\/|$)/],
       },
       devOptions: {

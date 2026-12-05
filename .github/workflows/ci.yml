@@ -229,14 +229,15 @@ jobs:
               if(result.status!==0)throw Error('Recette '+moteur+' en échec');
             }
           }finally{try{process.kill(-vite.pid,'SIGTERM')}catch{}}
-          const build=spawnSync('npm',['run','build','-w','apps/web'],{env:webEnv,stdio:'inherit'});
+          const offlineEnv={...webEnv,VITE_PASSAGE_SAME_ORIGIN:'1'};
+          const build=spawnSync('npm',['run','build','-w','apps/web'],{env:offlineEnv,stdio:'inherit'});
           if(build.status!==0)throw Error('Build PWA en échec');
-          const preview=spawn('npm',['run','preview','-w','apps/web','--','--host','127.0.0.1','--port','4173','--strictPort'],{env:webEnv,stdio:'inherit',detached:true});
+          const preview=spawn('npm',['run','preview','-w','apps/web','--','--host','127.0.0.1','--port','4173','--strictPort'],{env:offlineEnv,stdio:'inherit',detached:true});
           try{
             let ready=false;
             for(let i=0;i<30;i++){try{if((await fetch('http://127.0.0.1:4173/',{signal:AbortSignal.timeout(2000)})).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,1000))}
             if(!ready)throw Error('Preview PWA indisponible');
-            const result=spawnSync(process.execPath,['scripts/recette-pwa-build.mjs'],{env:webEnv,stdio:'inherit'});
+            const result=spawnSync(process.execPath,['scripts/recette-pwa-build.mjs'],{env:offlineEnv,stdio:'inherit'});
             if(result.status!==0)throw Error('Recette PWA de production en échec');
           }finally{try{process.kill(-preview.pid,'SIGTERM')}catch{}}
           for(const args of [['scripts/diagnostic-backend.mjs','--write'],['scripts/smoke-backend.mjs','--template']]){
