@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { CsvImportError } from './csv'
 import { messageErreurGestion } from './erreurGestion'
 
 describe('messageErreurGestion', () => {
+  it('affiche une erreur CSV contrôlée',()=>expect(messageErreurGestion(new CsvImportError('Le fichier contient trop de lignes.'))).toBe('Le fichier contient trop de lignes.'))
   it('explique une migration absente au responsable', () => {
     expect(messageErreurGestion({ code: 'PGRST202', message: 'Could not find the function' }))
       .toContain('base de données utilisée par cette application n’est pas à jour')

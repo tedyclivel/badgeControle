@@ -1,6 +1,10 @@
 import type {Session,SupabaseClient} from '@supabase/supabase-js'
 import {dernierService,effacerPortraits,serviceValide} from '../agent/application/preparation'
-const BLOCK='passage:auth:closed', ACCOUNT='passage:auth:last-account'
+import {effacerEspaceLocal} from './accesLocal'
+import {effacerCacheResponsable} from '../responsable/cacheLocal'
+const BLOCK='passage:auth:closed', ACCOUNT='passage:auth:last-account', EXPIRY='passage:auth:expires-at'
+export function expirationLocale(id:string){try{return !sessionFermee()&&localStorage.getItem(ACCOUNT)===id?Number(localStorage.getItem(EXPIRY)??0):0}catch{return 0}}
+export function compteLocalAutorise(){try{const id=localStorage.getItem(ACCOUNT);return id&&expirationLocale(id)>Date.now()?id:null}catch{return null}}
 export const SESSION_EVENT='passage:auth:changed'
 export const sessionFermee=()=>localStorage.getItem(BLOCK)==='1'
 export function ouvrirSession(session:Session){
@@ -13,14 +17,19 @@ export function adopterSession(session:Session){
   if(sessionFermee())return
   const last=dernierService()
   if(last&&last.agentId!==session.user.id)void effacerPortraits(last).catch(()=>{})
+  const previous=localStorage.getItem(ACCOUNT)
+  if(previous&&previous!==session.user.id){effacerEspaceLocal();void effacerCacheResponsable(previous).catch(()=>{})}
   localStorage.setItem(ACCOUNT,session.user.id)
+  localStorage.setItem(EXPIRY,String((session.expires_at??0)*1000))
 }
-export function agentLocalAutorise(){
+export function agentLocalAutorise(horsLigne=!navigator.onLine){
   const last=dernierService()
-  return !sessionFermee()&&!navigator.onLine&&last&&last.agentId===localStorage.getItem(ACCOUNT)&&serviceValide(last)?last:null
+  return !sessionFermee()&&horsLigne&&last&&last.agentId===localStorage.getItem(ACCOUNT)&&serviceValide(last)?last:null
 }
 export function invaliderSession(){
-  localStorage.removeItem(ACCOUNT)
+  const previous=localStorage.getItem(ACCOUNT)
+  localStorage.removeItem(ACCOUNT);localStorage.removeItem(EXPIRY)
+  effacerEspaceLocal();void effacerCacheResponsable(previous??undefined).catch(()=>{})
   const last=dernierService()
   if(last)void effacerPortraits(last).catch(()=>{})
 }

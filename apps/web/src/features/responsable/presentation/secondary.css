@@ -1,0 +1,189 @@
+/* Pages secondaires uniquement. Le tableau de bord et sa navigation ne sont
+   pas concernés par cette couche. */
+.rd-shell.rd-secondary .rd-body {max-width:1440px}
+.rd-secondary .gestion {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--ds-space-6)}
+.rd-secondary .gestion-intro,.rd-secondary .rd-section-heading {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--ds-space-4);
+  padding:var(--ds-space-6);border:1px solid var(--rd-border-soft);border-radius:var(--ds-radius-card);
+  background:var(--ds-surface);margin:0 0 var(--ds-space-4);
+}
+.rd-secondary .rd-section-heading {display:block}
+.rd-secondary .gestion-intro h2,.rd-secondary .rd-section-heading h2 {
+  font-size:var(--ds-title);font-weight:550;line-height:1.3;margin:4px 0 8px;color:var(--ds-text);
+}
+.rd-secondary .rd-section-eyebrow {font-size:var(--ds-caption);font-weight:500;color:var(--ds-muted);margin:0}
+.rd-shell.rd-secondary .gestion .rd-page-primary {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  background:var(--ds-blue);color:var(--ds-text);padding:12px 18px;font-size:var(--ds-small);
+  border-radius:var(--ds-radius-control);font-weight:550;max-width:100%;white-space:normal;
+}
+.rd-secondary .gestion-intro>div {min-width:0;flex:1 1 280px}
+.rd-secondary .gestion-resume {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}
+.rd-shell.rd-secondary .gestion-resume span {display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:110px;padding:20px;background:var(--ds-blue);border-radius:var(--ds-radius-card);color:var(--ds-text)}
+.rd-shell.rd-secondary .gestion-resume span:nth-child(2) {background:var(--ds-pink)}
+.rd-shell.rd-secondary .gestion-resume span:nth-child(3) {background:var(--ds-yellow)}
+.rd-shell.rd-secondary .gestion-resume b {font-size:var(--ds-metric);color:var(--ds-text);font-weight:500}
+.rd-secondary .rd-registry-subtitle {margin:6px 0 0;color:var(--ds-muted);font-size:var(--ds-small)}
+.rd-shell.rd-secondary .rd-registry .rd-registry-count {background:var(--ds-neutral-bg);padding:6px 12px;border-radius:var(--ds-radius-pill)}
+.rd-secondary .rd-registry-filters {display:flex;flex-wrap:wrap;gap:16px;align-items:end;padding:16px;background:#f8f9fb;border-radius:var(--ds-radius-control)}
+.rd-secondary .rd-registry-filters>label,.rd-secondary .rd-registry-search {flex:1 1 160px;max-width:none;min-width:0}
+.rd-secondary .rd-registry-search {flex-basis:220px}
+.rd-secondary .rd-registry-filters select,.rd-secondary .rd-registry-filters input {width:100%;max-width:100%}
+.rd-secondary .rd-registry th,.rd-secondary .rd-registry td {min-width:92px;overflow-wrap:normal}
+.rd-secondary .rd-registry td:first-child {font-weight:500}
+.rd-secondary .rd-registry td button {min-height:40px}
+.rd-secondary .rd-registry td .ds-status {white-space:nowrap}
+.rd-secondary .rd-registry tbody tr:hover {background:#f8faff}
+.rd-secondary .rd-registry-empty {display:grid;justify-items:center;gap:8px;padding:36px 12px}
+.rd-secondary .rd-registry-empty p {margin:0;font-weight:500;color:var(--ds-text)}
+.rd-secondary .rd-registry-scroll-note {display:none;color:var(--ds-muted);font-size:var(--ds-caption)}
+.rd-secondary .rd-reset-filters {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--rd-border-control);border-radius:var(--ds-radius-control);background:white;color:var(--ds-text)}
+.rd-shell.rd-secondary .gestion .rd-form-trigger {min-height:68px;padding:20px;border-radius:var(--ds-radius-card);gap:16px}
+.rd-secondary .rd-action-card:hover {box-shadow:0 3px 12px #0000000a}
+.rd-secondary .rd-notification-list {list-style:none;padding:0;margin:16px 0;max-height:400px;overflow:auto}
+.rd-secondary .rd-notification-list li {padding:16px 4px}
+.rd-secondary .rd-notification-list li p {margin:8px 0;line-height:1.6}
+.rd-secondary .gestion-bloc:has(.rd-notification-list) {grid-column:1/-1}
+.rd-secondary .rd-detail-dialog {width:min(560px,100%);padding:28px}
+.rd-secondary .rd-detail-dialog .rd-management-form {gap:24px}
+.rd-secondary .rd-detail-dialog .rd-form-actions {position:sticky;bottom:0;background:white;padding:16px 0;z-index:1}
+@media(max-width:760px){
+  .rd-shell.rd-secondary .gestion-intro,.rd-shell.rd-secondary .rd-section-heading {padding:16px;gap:12px}
+  .rd-shell.rd-secondary .gestion-intro h2,.rd-shell.rd-secondary .rd-section-heading h2 {font-size:20px}
+  .rd-secondary .gestion-intro>div {flex-basis:100%}
+  .rd-shell.rd-secondary .gestion .rd-page-primary {width:100%}
+  .rd-secondary .rd-registry-filters {padding:12px;gap:12px}
+  .rd-secondary .rd-registry-filters>label {flex-basis:120px}
+  .rd-secondary .rd-registry-search {flex-basis:100%}
+  .rd-secondary .rd-registry-scroll-note {display:block;margin:8px 0}
+  .rd-secondary .rd-detail-dialog {padding:16px}
+  .rd-secondary .rd-registry td button {min-height:44px}
+}
+
+/* Même sobriété que le tableau de bord : pas de cadre pastel ni de halo
+   coloré sur les registres, formulaires, actions ou retours d'opération. */
+@media (forced-colors:none) {
+  .rd-shell.rd-secondary :is(.gestion-intro,.rd-section-heading,.rd-action-card,
+    .rd-registry,.gestion-notice,.gestion-feedback,.rd-form-feedback,
+    .rd-notification-list li,.rd-detail-dialog>header,.rd-form-actions) {
+    border-color:var(--rd-border-soft) !important;
+    box-shadow:none;
+  }
+  .rd-shell.rd-secondary .gestion-resume span {
+    border:0 !important;
+    box-shadow:none;
+  }
+  .rd-shell.rd-secondary .rd-action-card:hover {box-shadow:0 2px 8px #00000008}
+  .rd-shell.rd-secondary .rd-registry-filters {border:0}
+  .rd-shell.rd-secondary .rd-page-primary {border:0 !important}
+  .rd-shell.rd-secondary .rd-reset-filters {border-color:var(--rd-border-control) !important}
+}
+
+/* Actions de rubrique avant les registres, dans l'ordre du DOM.
+   Aucun doublon de formulaire en bas de page. */
+.rd-shell.rd-secondary .gestion-intro>div:first-child {flex:1 1 100%}
+.rd-shell.rd-secondary .gestion-intro>.rd-page-actions {
+  display:flex;flex:1 1 100%;align-items:center;justify-content:flex-end;
+  flex-wrap:wrap;gap:12px;min-width:0;
+}
+.rd-shell.rd-secondary .gestion .rd-page-actions button {
+  min-height:44px;padding:10px 16px;max-width:100%;
+  border-radius:var(--ds-radius-control);font-size:var(--ds-small);
+  white-space:normal;line-height:1.4;box-shadow:none;
+}
+.rd-shell.rd-secondary .gestion .rd-page-actions .rd-page-action {
+  background:var(--ds-surface);color:var(--ds-text);
+  border:1px solid var(--rd-border-neutral);
+}
+.rd-shell.rd-secondary .gestion .rd-page-actions .rd-page-action:hover {background:#f5f8ff}
+.rd-shell.rd-secondary .rd-action-dialog-host {display:contents}
+@media(max-width:760px){
+  .rd-shell.rd-secondary .gestion-intro>.rd-page-actions {justify-content:flex-start;gap:8px}
+  .rd-shell.rd-secondary .gestion .rd-page-actions button {flex:1 1 140px}
+  .rd-shell.rd-secondary .gestion .rd-page-actions .rd-page-primary {flex-basis:100%;width:100%}
+}
+
+/* Détails et lots : un clic sur le nom ou la ligne, une seule fiche ouverte. */
+.rd-shell.rd-secondary .rd-clickable-row {cursor:pointer}
+.rd-shell.rd-secondary .rd-registry td .rd-row-link,
+.rd-shell.rd-secondary .rd-route-list .rd-row-link {
+  border:0!important;background:transparent;padding:0;color:var(--ds-text);
+  font-weight:550;text-align:left;text-decoration:underline;text-underline-offset:3px;
+  min-height:32px;white-space:normal;
+}
+.rd-secondary .rd-record-details {display:grid;gap:16px}
+.rd-secondary .rd-record-details div {padding-bottom:12px;border-bottom:1px solid var(--rd-border-soft)}
+.rd-secondary .rd-activation-batch {grid-column:1/-1;min-width:0;display:grid;gap:16px}
+.rd-secondary .rd-activation-batch>header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.rd-secondary .rd-activation-batch>header p {margin:4px 0;color:var(--ds-muted)}
+.rd-secondary .rd-batch-buttons {display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.rd-secondary .rd-activation-batch [hidden] {display:none!important}
+
+/* Les cartes secondaires conservent un contour lisible sans couleur. */
+@media (forced-colors:none) {
+  .rd-shell.rd-secondary :is(.gestion-intro,.rd-section-heading,.rd-registry,.gestion-bloc,.gestion-fiche) {
+    border-color:var(--rd-border-soft) !important;
+  }
+  .rd-shell.rd-secondary :is(.rd-registry .rd-table-scroll,.rd-registry th,.rd-registry td,
+    .rd-record-details div,.rd-notification-list li) {
+    border-color:var(--rd-border-grid) !important;
+  }
+}
+
+.rd-shell.rd-secondary .rd-settings {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.rd-shell.rd-secondary .rd-settings-card {display:flex;flex-direction:column;gap:20px;padding:24px}
+.rd-settings-card header {display:flex;align-items:center;gap:14px}
+.rd-settings-card header h3 {margin:0;font-size:17px}
+.rd-settings-card header p,.rd-settings-line p {margin:5px 0 0;color:var(--ds-muted);font-size:13px}
+.rd-settings-icon {width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#f5f6f8;color:#333}
+.rd-settings-line {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rd-settings-line>div {flex:1;min-width:120px}
+.rd-settings-card>button {display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;margin-top:auto}
+.rd-message-preview {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:340px}
+.rd-message-body {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:0}
+@media(max-width:900px){.rd-shell.rd-secondary .rd-settings {grid-template-columns:1fr}}
+
+/* Sous-rubriques : isoler des anciens styles .rd nav (texte blanc, barre fixe). */
+.rd-shell.rd-secondary nav.rd-context-nav {
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;
+  position:static;z-index:auto;height:auto;min-height:0;width:100%;
+  margin:0 0 20px;padding:0 0 12px;background:transparent;color:#303b49;
+  border:0;border-bottom:1px solid var(--rd-border-neutral);
+}
+.rd-shell.rd-secondary nav.rd-context-nav button {
+  display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;
+  background:#fff;color:#303b49;border:1px solid #b8b8b8!important;
+  padding:10px 16px;border-radius:8px;min-height:44px;
+  font:inherit;font-size:13px;font-weight:500;line-height:1.4;
+  white-space:normal;text-align:center;cursor:pointer;box-shadow:none!important;
+}
+.rd-shell.rd-secondary nav.rd-context-nav button:hover {background:#f3f5f8;color:#303b49}
+.rd-shell.rd-secondary nav.rd-context-nav button[aria-current=page] {
+  background:#e9eef5;color:#202633;font-weight:600;
+}
+.rd-shell.rd-secondary nav.rd-context-nav button:active {border-color:#b8b8b8!important;box-shadow:none!important}
+@media(max-width:560px){
+  .rd-shell.rd-secondary nav.rd-context-nav {gap:8px;margin-bottom:16px}
+  .rd-shell.rd-secondary nav.rd-context-nav button {flex:1 1 120px;padding:10px 12px}
+}
+.rd-selection-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0}
+.rd-selection-toolbar strong {font-size:13px;margin-right:auto}
+.rd-selection-toolbar button {min-height:40px;padding:8px 12px}
+.rd-registry td:first-child input[type=checkbox],.rd-registry th:first-child input[type=checkbox] {width:18px;height:18px;accent-color:#555}
+
+.rd-class-schedules {grid-column:1/-1;min-width:0}
+.rd-class-schedules .rd-registry {width:100%}
+
+.rd-shell .rd-device-summary {grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 20px}
+.rd-device-summary strong {font-size:22px;margin-right:5px}
+.rd-device-summary button {min-height:40px}
+
+.rd-shell .rd-csv-preview {display:grid;gap:14px;min-width:0}
+.rd-shell .rd-csv-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rd-shell .rd-csv-metrics>div {display:grid;gap:4px;border:1px solid var(--rd-border-soft);padding:12px;border-radius:8px;background:#f6f8fb}
+.rd-shell .rd-csv-metrics strong {font-size:20px;color:#303b49}
+.rd-shell .rd-csv-metrics span {font-size:12px;color:#414751}
+.rd-shell .rd-csv-preview ul {max-height:200px;overflow:auto;margin:0}
+.rd-shell .gestion .rd-csv-confirm {background:#c7e0fc;color:#202633;min-height:44px}
+
+.rd-shell a.rd-detail-link {color:#303b49;text-decoration:underline;text-underline-offset:3px;font-weight:500;display:inline-block}

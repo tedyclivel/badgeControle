@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(30);
+select plan(33);
 -- Sessions synthétiques uniquement dans cette transaction de test.
 insert into auth.sessions(id,user_id,created_at,updated_at)
   select id,id,now(),now() from auth.users on conflict(id) do nothing;
@@ -13,6 +13,9 @@ select is((select count(*) from public.students where school_reference='IMPORT-A
 select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"},{"reference":"IMPORT-A","nom":"Élève import B","classe":"Classe import"}]',false)->>'applique')::boolean,false,'Lot dupliqué entièrement refusé');
 select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"}]',false)->>'applique')::boolean,true,'Import valide');
 select is((public.importer_eleves('[{"reference":"IMPORT-A","nom":"Élève import A","classe":"Classe import"}]',false)->>'nouveaux')::integer,0,'Import rejoué sans doublon');
+select is((public.importer_eleves('[{"reference":"","nom":"Élève import sans matricule","classe":"Classe import"},{"reference":null,"nom":"Élève import sans matricule","classe":"Classe import"}]',true)->>'nouveaux')::integer,2,'Aperçu du lot sans matricules');
+select is((public.importer_eleves('[{"reference":"","nom":"Élève import sans matricule","classe":"Classe import"},{"reference":null,"nom":"Élève import sans matricule","classe":"Classe import"}]',false)->>'applique')::boolean,true,'Import sans matricules accepté');
+select is((select count(*) from public.students where full_name='Élève import sans matricule' and school_reference is null),2::bigint,'Import crée deux dossiers distincts');
 select set_config('test.newclass',public.creer_classe('Classe transfert')::text,true);
 select is(public.modifier_eleve((select id from public.students where school_reference='IMPORT-A'),'Nom corrigé',current_setting('test.newclass')::uuid),true,'Modification autorisée');
 select is((select full_name from public.students where school_reference='IMPORT-A'),'Nom corrigé','Nom enregistré');

@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+export function borneHistorique(maintenant = new Date()) {
+  return new Date(maintenant.getTime() - 32 * 86400000).toISOString().slice(0, 10);
+}
+
 export async function lireDashboard(db: SupabaseClient, ecole: string) {
+  const borne = borneHistorique();
   async function lire<T>(
     table: string,
     schema: z.ZodType<T>,
@@ -18,7 +23,7 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
       if (date)
         requete = requete.gte(
           date,
-          new Date(Date.now() - 32 * 86400000).toISOString().slice(0, 10),
+          borne,
         );
       const { data, error } = await requete.range(debut, debut + 499);
       if (error) throw error;
@@ -77,6 +82,7 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
     lire(
       "anomalies",
       z.object({
+        id: s,
         student_id: s,
         passage_id: s.nullable(),
         time_window_id: s.nullable(),
@@ -86,20 +92,22 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         detected_at: s,
         resolved_at: s.nullable(),
       }),
-      "student_id,passage_id,time_window_id,type,status,day,detected_at,resolved_at",
+      "id,student_id,passage_id,time_window_id,type,status,day,detected_at,resolved_at",
       "day",
     ),
     lire("checkpoints", z.object({ id: s, label: s, type: s }), "id,label,type"),
     lire(
       "daily_summaries",
       z.object({
+        id: s,
         class_id: s,
         day: s,
+        created_at: s,
         text: s,
         source: s,
         fallback_reason: s.nullable(),
       }),
-      "class_id,day,text,source,fallback_reason",
+      "id,class_id,day,created_at,text,source,fallback_reason",
       "day",
     ),
     lire(
@@ -110,8 +118,10 @@ export async function lireDashboard(db: SupabaseClient, ecole: string) {
         active: z.boolean(),
         valid_from: s,
         valid_until: s.nullable(),
+        recorded_from: s,
+        recorded_until: s.nullable(),
       }),
-      "id,student_id,active,valid_from,valid_until",
+      "id,student_id,active,valid_from,valid_until,recorded_from,recorded_until",
     ),
     lire(
       "time_windows",

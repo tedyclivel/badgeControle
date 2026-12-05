@@ -4,11 +4,11 @@ Module de suivi des passages d’élèves par badge en réseau dégradé, avec s
 
 ## État de réalisation
 
-Passage est une PWA de suivi des **passages** (et non un justificatif de présence scolaire durant toute une journée). Le responsable administre son établissement et consulte les anomalies et synthèses ; l'agent contrôle un badge et confirme visuellement l'identité ; le parent consulte uniquement les enfants rattachés ; l'élève active son badge sans compte parent.
+Passage est une PWA de suivi des **passages** (et non un justificatif de présence scolaire durant toute une journée). Le responsable administre son établissement et consulte les anomalies et synthèses ; l'agent contrôle un badge et confirme manuellement l'identité (portrait facultatif, nom et classe en recours) ; le parent consulte uniquement les enfants rattachés ; l'élève active son badge sans compte parent.
 
 Les parcours d'accueil, inscription, invitation, gestion scolaire, badge élève, agent hors ligne et historique parent sont reliés aux opérations serveur. Les espaces Agent et Parent ont été redessinés ; la navigation horizontale Responsable est conservée. Les interfaces utilisent des libellés métier en français et des bordures neutres. La conformité visuelle à toutes les tailles et la recette sur téléphone ne sont pas attestées.
 
-**Limite de sécurité importante :** un QR signé et tournant n'empêche pas, à lui seul, la copie avant premier usage. L'agent compare un portrait privé et confirme/refuse avant consommation locale ; cette protection humaine dépend de la vigilance de l'agent. S3 reste à démontrer sur deux appareils. Voir [suivi frontend](docs/SUIVI_FRONTEND.md) et [suivi backend](docs/SUIVI_BACKEND.md).
+**Limite de sécurité importante :** un QR signé et tournant n'empêche pas, à lui seul, la copie avant premier usage. L'agent compare le portrait privé lorsqu'il existe ; sans portrait, il vérifie le nom et la classe. La confirmation humaine reste obligatoire et dépend de la vigilance de l'agent. S3 reste à démontrer sur deux appareils. Voir [suivi frontend](docs/SUIVI_FRONTEND.md) et [suivi backend](docs/SUIVI_BACKEND.md).
 
 ## Technologies et choix
 
@@ -37,7 +37,7 @@ npx supabase status
 node scripts/preparer-env-local.mjs
 ```
 
-Toujours démarrer ou redémarrer la pile via `npm run supabase:start`, qui applique le limiteur et arrête la pile si la sécurisation échoue. Après un redémarrage Docker isolé de Kong, réappliquer `node scripts/securiser-passerelle-locale.mjs` avant d'exposer le frontend. Cette commande configure le Kong local et vérifie que GoTrue n'a pas de port directement publié. Si elle échoue, ne pas exposer la pile.
+Toujours démarrer ou redémarrer la pile via `npm run supabase:start`, qui applique le limiteur et arrête la pile si la sécurisation échoue. Le démarrage vérifie aussi la configuration effective GoTrue (confirmation e-mail, quota jetons 30), la configuration Nginx active et la réponse HTTP Auth. Après un redémarrage Docker isolé de Kong, réappliquer `node scripts/securiser-passerelle-locale.mjs` avant d'exposer le frontend. Cette commande configure le Kong local et vérifie que GoTrue n'a pas de port directement publié. Si elle échoue, ne pas exposer la pile.
 
 Attention : db reset efface la base locale. Ne jamais utiliser ces fixtures sur une base réelle. Le dernier script crée une clé ECDSA de démonstration dans supabase/functions/.env.local (ignoré par Git) sans l'afficher ni écraser une clé existante.
 
@@ -50,18 +50,17 @@ npx supabase functions serve --env-file supabase/functions/.env.local
 npm run dev -w apps/web
 ```
 
-### Tester plusieurs rôles à la fois
+### Tester dix interfaces en parallèle
 
-Chaque instance ci-dessous utilise une origine différente, donc une session de navigateur indépendante. Lancez chacune dans son propre terminal, puis ouvrez les quatre adresses en même temps :
+Chaque interface utilise un port différent, donc une origine et une session navigateur indépendantes. Pour démarrer les dix premières dans un seul terminal :
 
 ```bash
-npm run dev:responsable # http://127.0.0.1:3000
-npm run dev:agent       # http://127.0.0.1:3001
-npm run dev:parent      # http://127.0.0.1:3002
-npm run dev:eleve       # http://127.0.0.1:3003
+npm run dev:all
 ```
 
-Connectez un compte de démonstration différent dans chaque instance. Les instances ne forcent pas un rôle : leurs noms indiquent simplement le scénario de test prévu. Pour tester une récupération de mot de passe, redémarrez la pile Supabase après cette configuration afin que les nouvelles URL de retour soient prises en compte.
+Les ports `3000` à `3003` correspondent à Responsable, Agent, Parent et Élève. Les interfaces de test utilisent ensuite les ports `3004` à `3009` par défaut. Ajoutez `--count 4` pour n’en démarrer que quatre, ou `--count 24` pour en lancer vingt-quatre au maximum. Pour les ouvrir depuis un téléphone sur le même Wi-Fi, utilisez `npm run dev:all -- --lan`, puis l’adresse IPv4 de l’ordinateur affichée par Vite. `Ctrl+C` arrête les serveurs lancés par cette commande. Les ports Agent (`3001`) et Élève (`3003`) conservent la PWA ; les autres instances servent à tester des sessions web distinctes sans générer plusieurs services workers.
+
+Connectez un compte différent dans chaque instance. Les noms des ports indiquent des scénarios de test, mais le rôle reste déterminé après authentification. Pour tester une récupération de mot de passe, redémarrez la pile Supabase après cette configuration afin que les nouvelles URL de retour soient prises en compte.
 
 Pour la synthèse sans clé, laisser OPENAI_API_KEY absente. Pour un appel réel (facultatif et payant), configurer la clé, OPENAI_MODEL, les deux tarifs réels USD par million de tokens et un budget par école/mois selon [SYNTHESE_IA_BACKEND.md](docs/SYNTHESE_IA_BACKEND.md). Sans prix/budget, le serveur n'appelle pas le modèle. Le parcours HTTP sans clé a été validé en CI ; aucun appel réel OpenAI n'est attesté.
 
@@ -75,6 +74,35 @@ Seed local : un responsable, un agent, deux parents, 75 élèves fictifs, classe
 | Agent | agent@demo.passage.test |
 | Parent A | parent.a@demo.passage.test |
 | Parent B | parent.b@demo.passage.test |
+
+### Démonstration prête à l'emploi
+
+Après la première installation et l'application des migrations, lancer
+`npm run demo:prepare`. Pour démarrer une pile locale déjà initialisée,
+`npm run demo:start` enchaîne le démarrage sécurisé et cette préparation.
+Aucune création manuelle de classe, d'élève, de portrait ou de badge n'est
+nécessaire. Le script agit uniquement sur les 75 élèves identifiés du seed
+fictif, vérifie l'école et les comptes et utilise la RPC normale de génération. Une ancienne base à cinq élèves est complétée de manière additive, sans réinitialisation ni suppression des imports. Les dossiers désactivés et les badges suspendus ou perdus sont préservés et exclus de la génération de PIN ; le nombre réel de PIN est affiché. Les anciens passages manquants ne sont pas recréés.
+
+- Les PIN de 12 chiffres sont dans `supabase/.temp/demo-pins.csv` (ignoré par Git).
+  Ils expirent après 24 h et sont à usage unique. Relancer la préparation
+  renouvelle les PIN et révoque les sessions précédentes des élèves fictifs.
+- L'agent de démonstration retrouve le terminal préautorisé en mode Vite
+  développement après redémarrage de Vite ; le serveur contrôle toujours
+  l'autorisation. Un second appareil indépendant nécessite une autorisation
+  distincte pour le scénario d'usurpation.
+- Les 75 élèves ont des portraits dessinés, des badges et deux créneaux
+  quotidiens. Les portraits permettent de tester l'interface, pas de démontrer
+  la comparaison avec une personne réelle. Pour S3, utiliser des adultes
+  volontaires ou des supports de simulation identifiés.
+- Les codes QR signés sont produits lors de l'activation normale avec le PIN ;
+  les anciens QR du seed restent des fixtures historiques non scannables.
+- Les passages historiques et anomalies de référence datent du 27 novembre
+  2026. Les nouveaux contrôles utilisent l'heure réelle. Aucun passage
+  actuel n'est inventé. La synthèse sans clé utilise le gabarit normal.
+
+Ne jamais utiliser la commande sur une base de production. Elle n'effectue
+aucun `db reset`. Les données hors seed sont conservées.
 
 ## Tests
 
@@ -103,7 +131,7 @@ La recette modifie les fixtures locales : réinitialiser la base ou attendre une
 - JWT 15 minutes ; RLS et fonctions protégées vérifient la session Auth existante et sa durée maximale de 24 h. La déconnexion locale hors réseau ne garantit pas la révocation distante.
 - Rôles côté serveur, RLS, clés étrangères composites, associations parent-enfant explicites et RPC à droits minimaux. Le client ne choisit pas son école ou son rôle.
 - Validation d'entrées et requêtes paramétrées, transactions, journalisation sans secrets. React rend normalement les données textuelles comme texte ; le test XSS et la CSP restent à vérifier côté frontend.
-- QR ECDSA opaque, cinq minutes, usage unique serveur, révocation et refus des anciens codes. Le contrôle humain de portrait limite l'usurpation avant premier usage ; aucune garantie cryptographique anti-photo ni preuve S3 réelle.
+- QR ECDSA opaque, dix secondes, usage unique serveur, révocation et refus des anciens codes. Le contrôle humain de portrait limite l'usurpation avant premier usage ; aucune garantie cryptographique anti-photo ni preuve S3 réelle.
 - Secrets uniquement dans l'environnement. Exemples sans valeurs réelles, contrôle heuristique des motifs dans l'historique Git ; ce n'est pas un audit exhaustif. Ne pas utiliser de données personnelles réelles.
 
 ## Mode dégradé
@@ -121,15 +149,15 @@ Les deux vidéos, les liens accessibles, le test complet sur téléphone et la r
 ## Parcours de recette
 
 1. Ouvrir http://127.0.0.1:3000. Connecter chaque compte de test. Le responsable dispose des référentiels, des invitations, des badges/portraits, des points et fenêtres, de l'historique et de la synthèse. Pour tester l'inscription et la récupération du compte, utiliser les courriels du service local (URL fournie par `supabase status`).
-2. Dans l'espace Responsable, préparer des élèves de démonstration et des portraits synthétiques ou d'adultes volontaires, jamais de vrais mineurs. Générer les fiches d'activation individuelles. Ouvrir l'accès élève avec le code secret. Le badge précharge jusqu'à douze fenêtres de cinq minutes ; ne pas promettre une journée entière sans connexion.
-3. Connecter l'agent sur un navigateur compatible, choisir le terminal et le point, préparer le service, puis contrôler les QR et confirmer/refuser le portrait. Sur téléphone, un contexte HTTPS est nécessaire pour la caméra et la PWA ; le tunnel de test éventuel n'est pas un déploiement de production.
+2. Dans l'espace Responsable, préparer des élèves de démonstration et des portraits synthétiques ou d'adultes volontaires, jamais de vrais mineurs. Générer les fiches d'activation individuelles. Ouvrir l'accès élève avec le code secret. Le badge précharge jusqu'à douze fenêtres de dix secondes ; ne pas promettre une journée entière sans connexion.
+3. Connecter l'agent sur un navigateur compatible, choisir le terminal et le point, préparer le service, puis contrôler les QR et confirmer/refuser l'identité, avec portrait si disponible ou nom/classe sinon. Sur téléphone, un contexte HTTPS est nécessaire pour la caméra et la PWA ; le tunnel de test éventuel n'est pas un déploiement de production.
 4. Parent : sélectionner un enfant, consulter les passages, anomalies, rectifications et notifications ; tester un identifiant d'enfant non rattaché via l'URL et via l'API. Les vues filtrent côté serveur.
 5. Exécuter les sept scénarios imposés, dans [DEMONSTRATION.md](docs/DEMONSTRATION.md). Les tests unitaires/SQL ne remplacent pas ces preuves.
 
 ## Limites et livrables de restitution
 
-- Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette Chromium automatisée a depuis réussi (PR 61) ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
-- Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage à moins de cinq minutes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
+- Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette Chromium automatisée a depuis réussi (PR 61) ; la caméra native BarcodeDetector n'est pas disponible partout ; jsQR et un lecteur externe sont prévus. Aucun essai réel iOS/Android n'est attesté.
+- Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage unique à dix secondes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
 - La base est fictive et locale ; aucune exploitation de données de mineurs n'est autorisée sur la base de cette seule recette.
 - Vidéo technique (maximum six minutes) : lien non fourni. Capsule de communication (60–90 secondes) : lien non fourni. Vérifier l'accessibilité des liens avant remise ; aucune soumission au recruteur ni extension de délai n'est attestée.
 
@@ -163,3 +191,41 @@ Les choix de conception et arbitrages du candidat, ainsi que l'assistance IA à 
 ## État du lot de durcissement — PR 66
 
 La [CI du commit d6edb5c](https://github.com/tedyclivel/badgeControle/actions/runs/46272941572) a réussi. Ce lot reste sur la branche de travail tant que la fusion n'est pas attestée. Il ajoute une CSP en mode preview (pas une garantie de configuration en production), la gestion HTTP 429 et un verrou de soumission, la conservation des lots non acquittés et des réponses inconnues, un contrôle de l'ordre des fenêtres SQL et des validations QR supplémentaires. Le décodeur logiciel de secours, la journalisation serveur des échecs Auth et la recette XSS exhaustive ne sont pas terminés. Les tests physiques et les deux vidéos ne sont pas attestés. Voir [préparation de restitution](docs/RESTITUTION.md).
+
+
+### Contrôle de sécurité après l'audit Codex
+
+Sur la pile locale déjà démarrée, le diagnostic suivant ne crée aucune donnée et ne journalise aucune clé :
+
+```sh
+node scripts/diagnostic-auth-local.mjs
+```
+
+En cas de dérive confirmée, arrêter les processus Vite et `functions serve` du projet, puis, depuis sa racine :
+
+```sh
+npx supabase stop
+npm run supabase:start
+node scripts/diagnostic-auth-local.mjs
+```
+
+Ne pas utiliser `db reset`, `stop --no-backup` ni supprimer les volumes. Vérifier l'état/sauvegarde locale avant toute maintenance ; redémarrer ensuite les fonctions Edge avec le fichier local existant. Le démarrage sécurisé échoue et tente d'arrêter la pile si la configuration effective ne satisfait pas les contrôles. Si la dérive persiste, examiner la version du CLI, le fichier de configuration et les conteneurs avant toute modification.
+
+Le quota e-mail 360000 a été constaté dans l'audit Codex **et dans les journaux de la CI réussie PR 77**, alors que le fichier déclare 2. Le diagnostic signale cette divergence, ne revendique pas de limitation SMTP de production et ne bloque pas sur ce seul écart : le cahier exige notamment la limitation des tentatives de connexion, vérifiée séparément par Kong et HTTP. Les ports publiés peuvent être accessibles sur le réseau local ; réserver cette pile aux données fictives et contrôler le pare-feu, notamment pour la démonstration sur téléphone. Aucun audit d'exposition réseau externe n'est revendiqué.
+
+La recette `scripts/recette-auth-securite.mjs` crée un compte fictif non confirmé et consomme volontairement le quota de connexion ; ne l'exécuter que sur une pile jetable. Le job CI Auth dédié vérifie indépendamment des tests navigateur/Edge : réponses d'identifiants invalides, durée JWT, révocation des sessions et accès aux enfants, confirmation obligatoire et limitation HTTP malgré les en-têtes IP fournis par le client. Résultats à confirmer dans les journaux du job.
+
+
+### Intégration finale
+
+La branche `integration/finalisation-passage` regroupe les lots de stabilisation. Voir [recette et démonstration](docs/DEMONSTRATION.md), notamment le parcours S1 avec vingt activations PIN indépendantes. Ne jamais réinitialiser une base utilisateur pour reproduire une CI.
+
+## Démonstration hors ligne (local)
+
+Sur une pile Passage déjà démarrée, avec les Edge Functions actives et le fichier `apps/web/.env.local` valide, arrêter le serveur Vite de développement (Ctrl+C), puis depuis la racine :
+
+```bash
+npm run demo:offline
+````
+
+Cette commande compile l'application PWA puis sert le build sur le port 3000 avec le proxy API local. Elle ne réinitialise aucune base. Pour le téléphone, utiliser le même tunnel HTTPS de test vers ce port et la même origine pendant toute la recette (localhost sur le téléphone désigne le téléphone lui-même). Ouvrir et préparer les espaces en ligne une première fois et attendre l'installation du service worker ; recharger une fois avant la coupure. Le cache du build n'est pas celui des modules Vite de développement. Le Responsable consulte uniquement les données déjà chargées du tableau de bord, passages et anomalies, en lecture seule, avec une durée au plus égale au JWT et à 15 minutes ; le cache chiffré est lié au compte et à l'établissement. Un script de même origine ou un appareil compromis peut accéder au stockage ; ne pas utiliser de données réelles sur un poste de démonstration partagé. L'Agent doit préparer son service en ligne et l'Élève activer son PIN en ligne avant la coupure. L'Élève dispose de 12 créneaux préchargés de 10 s au maximum (environ deux minutes, moins le temps écoulé). Le service worker ne met pas les réponses API en cache. Les révocations serveur non reçues hors réseau sont arbitrées au retour du réseau ; aucune prolongation d'une session ou d'un QR expiré n'est autorisée.

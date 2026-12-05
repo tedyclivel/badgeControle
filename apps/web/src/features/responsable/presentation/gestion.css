@@ -23,7 +23,7 @@
 }
 .gestion-bloc summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 16px; font-weight: 700; list-style: none; }
 .gestion-bloc summary::-webkit-details-marker { display: none; }
-.gestion-bloc summary:focus-visible, .gestion button:focus-visible, .gestion input:focus-visible, .gestion select:focus-visible { outline: 3px solid #1a9b55; outline-offset: 2px; }
+.gestion-bloc summary:focus-visible, .gestion button:focus-visible, .gestion input:focus-visible, .gestion select:focus-visible { outline: 2px solid #343434; outline-offset: 2px; }
 .gestion-chevron { font-size: 24px; line-height: 1; color: #3b6050; transition: transform .15s; }
 .gestion-bloc[open] .gestion-chevron { transform: rotate(180deg); }
 .gestion-bloc form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 16px; padding-top: 18px; margin-top: 16px; border-top: 1px solid #edf1f4; }
@@ -31,7 +31,7 @@
 .gestion-bloc form > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; grid-column: 1 / -1; }
 .gestion-bloc input:not([type=checkbox]), .gestion-bloc select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 7px; background: white; color: #1e293b; font: inherit; }
 .gestion-bloc select[multiple] { min-height: 155px; }
-.gestion-bloc input[type=checkbox] { width: 18px; height: 18px; accent-color: #16844b; }
+.gestion-bloc input[type=checkbox] { width: 18px; height: 18px; accent-color: #555555; }
 .gestion-bloc label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; }
 .gestion-bloc form > p, .gestion-bloc form > fieldset, .gestion-bloc form > input[type=file], .gestion-bloc form > button[type=button] { grid-column: 1 / -1; }
 .gestion-bloc p { margin: 0; color: #58687a; }
@@ -48,7 +48,7 @@
 .gestion-notice p { margin: 4px 0 0; color: #486052; }
 .gestion-fiche output { display: block; overflow-wrap: anywhere; padding: 10px; background: #f2f6f7; border-radius: 6px; font-weight: 700; }
 .gestion-activation-qr { width: fit-content; margin: 14px 0; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; background: white; line-height: 0; }
-.gestion-fiche .gestion-pin { width: fit-content; min-width: 120px; margin: 10px 0; padding: 8px 16px; font-size: 32px; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+.gestion-fiche .gestion-pin { width: fit-content; min-width: 120px; margin: 10px 0; padding: 8px 16px; font-size: clamp(16px, 2vw, 22px); letter-spacing: .06em; font-variant-numeric: tabular-nums; max-width: 100%; overflow-wrap: anywhere; }
 .gestion-fiche h2, .gestion-bloc h2 { margin: 0 0 10px; font-size: 17px; }
 .gestion-bloc > ul { max-height: 300px; overflow: auto; }
 .gestion-fiche button + button { margin-left: 8px; }

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type {Service,Portrait} from '../../features/agent/application/preparation'
+import type {Service,IdentiteChiffree} from '../../features/agent/application/preparation'
 import type {
   DepotLocalAgent,
   EvenementPassageEnAttente,
@@ -52,7 +52,7 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
   readonly tentatives!: Table<TentativeLocale, string>
   readonly anomalies!: Table<AnomalieLocale, string>
   readonly services!: Table<Service,string>
-  readonly portraits!: Table<Portrait,string>
+  readonly identities!: Table<IdentiteChiffree,string>
 
   constructor(scope?: string) {
     super(scope ? 'passage-agent-v2:'+scope : 'passage-agent')
@@ -65,16 +65,17 @@ export class BaseLocaleAgent extends Dexie implements DepotLocalAgent {
       anomalies: 'id, type, identifiantCodeQr, etatSynchronisation',
     })
     this.version(2).stores({services:'id',portraits:'badgeId'})
+    this.version(3).stores({services:'id',portraits:null,identities:'badgeId'})
   }
 
-  // Une seule transaction : aucun mélange entre clé, révocations, portraits et service.
-  async remplacerPreparation(service:Service,cle:JsonWebKey,revocations:readonly string[],portraits:readonly Portrait[]):Promise<void>{
-    await this.transaction('rw',this.clesPubliques,this.badgesRevoques,this.services,this.portraits,async()=>{
+  // Une seule transaction : clé, révocations, identités chiffrées et service restent cohérents.
+  async remplacerPreparation(service:Service,cle:JsonWebKey,revocations:readonly string[],identities:readonly IdentiteChiffree[]):Promise<void>{
+    await this.transaction('rw',this.clesPubliques,this.badgesRevoques,this.services,this.identities,async()=>{
       await this.memoriserClePublique(service.schoolId,cle)
       await this.remplacerRevocations(revocations)
       await this.services.clear()
-      await this.portraits.clear()
-      await this.portraits.bulkPut([...portraits])
+      await this.identities.clear()
+      await this.identities.bulkPut([...identities])
       await this.services.put(service)
     })
   }

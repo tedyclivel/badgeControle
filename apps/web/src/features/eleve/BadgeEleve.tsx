@@ -1,3 +1,4 @@
+import {StatusBadge} from '../../design-system/StatusBadge'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {Link} from 'react-router-dom'
 import type {SupabaseClient} from '@supabase/supabase-js'
@@ -7,7 +8,6 @@ import {z} from 'zod'
 import {InstallPWAPrompt} from '../agent/presentation/InstallPWAPrompt'
 import {codeCourant,codesRestants,responseBadge,type Code} from './badge'
 import {AuthLayout,AuthSubmit} from '../auth/AuthLayout'
-import {ouvrirCamera,fermerCamera,demarrerDetectionQr} from '../agent/infrastructure/camera_qr'
 import './badge.css'
 type Acces={id:string;token:string;expiresAt:string;codes:Code[];downloadedAt:number}
 class BadgeStore extends Dexie{sessions!:Table<Acces,string>;constructor(){super('passage-badge-eleve');this.version(1).stores({sessions:'id'})}}
@@ -32,24 +32,31 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
     finally{inflight.current=false;setBusy(false)}
   }
   useEffect(()=>{if(!ready||!acces)return;if(Date.parse(acces.expiresAt)<=now){generation.current++;void enregistrer(null);setError('Votre accès a expiré. Demandez une nouvelle activation.');return}
-    if(online&&now-acces.downloadedAt>60_000&&!inflight.current){const timer=setTimeout(()=>{void actualiser(acces)},1000);return()=>clearTimeout(timer)}
+    if(online&&(!codeCourant(acces.codes,now)||Math.max(0,...acces.codes.map(c=>Date.parse(c.valable_jusqu_a)))-now<=30_000)&&now-acces.downloadedAt>15_000&&!inflight.current){const timer=setTimeout(()=>{void actualiser(acces)},1000);return()=>clearTimeout(timer)}
   // L'état de session et l'horloge pilotent les renouvellements.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[ready,acces,online,Math.floor(now/15000)])
-  const [capacite,setCapacite]=useState(''),[scan,setScan]=useState(false)
-  const cameraRef=useRef<HTMLVideoElement>(null)
-  useEffect(()=>{if(!scan||!cameraRef.current||acces)return;let stopped=false,stream:MediaStream|null=null,stop:(()=>void)|undefined;const video=cameraRef.current
-    void ouvrirCamera(video).then(s=>{if(stopped){fermerCamera(s);return}stream=s;stop=demarrerDetectionQr(video,qr=>{if(!/^[a-f0-9]{64}$/.test(qr.valeur))return false;setCapacite(qr.valeur);setScan(false);return true})}).catch(()=>{if(!stopped){setError('Caméra indisponible. Saisissez le code secret imprimé sur la fiche.');setScan(false)}})
-    return()=>{stopped=true;stop?.();fermerCamera(stream);video.srcObject=null}
-  },[scan,acces])
-  async function activer(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');const form=new FormData(e.currentTarget),pin=String(form.get('pin')).trim(),token=String(form.get('token')).trim();setScan(false);try{const {data,error}=await db.functions.invoke('badge_eleve',{body:{action:'ACTIVER',token,pin}});if(error)throw error;const s=activation.parse(data);const a={id:'current',token:s.sessionToken,expiresAt:s.expiresAt,codes:[],downloadedAt:0};await enregistrer(a);setCapacite('');await actualiser(a)}catch{setError('Activation impossible. Vérifiez la fiche, le PIN à 4 chiffres et votre connexion. Demandez une nouvelle fiche si le code a expiré.')}finally{setBusy(false)}}
-  async function fermer(){if(!acces)return;generation.current++;setBusy(true);let failed=false;try{const {error}=await db.functions.invoke('badge_eleve',{body:{action:'FERMER',token:acces.token}});failed=!!error}catch{failed=true}finally{await enregistrer(null);setBusy(false);if(failed)setError('Accès effacé sur cet appareil. La révocation à distance n’a pas été confirmée : contactez votre établissement.')}}
+  const [pin,setPin]=useState('')
+  const activating=useRef(false)
+  async function activer(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!navigator.onLine||activating.current||!/^(\d{12}|\d{16})$/.test(pin))return;
+    activating.current=true;setBusy(true);setError('');
+    try{
+      const {data,error}=await db.functions.invoke('badge_eleve',{body:{action:'ACTIVER',pin}})
+      if(error){const status=(error as {context?:{status?:number}}).context?.status;
+        setError(status===429?'Trop de tentatives. Réessayez dans une minute.':status===403?'PIN incorrect, expiré ou déjà utilisé. Demandez un nouveau PIN à votre établissement.':'Activation indisponible. Vérifiez votre connexion et réessayez.');return}
+      const session=activation.parse(data);const a={id:'current',token:session.sessionToken,expiresAt:session.expiresAt,codes:[],downloadedAt:0};
+      await enregistrer(a);setPin('');await actualiser(a)
+    }catch{setError('Activation indisponible. Vérifiez votre connexion et réessayez.')}
+    finally{activating.current=false;setBusy(false)}
+  }
+  async function fermer(){if(!acces)return;generation.current++;setBusy(true);let failed=!navigator.onLine;try{if(!failed){const {error}=await db.functions.invoke('badge_eleve',{body:{action:'FERMER',token:acces.token}});failed=!!error}}catch{failed=true}finally{await enregistrer(null);setBusy(false);if(failed)setError('Accès effacé sur cet appareil. La révocation à distance n’a pas été confirmée : contactez votre établissement.')}}
   const code=acces&&Date.parse(acces.expiresAt)>now?codeCourant(acces.codes,now):undefined
-  if(!ready||!acces)return <AuthLayout scene="badge" title="Activer mon badge" description="Scannez le QR de votre fiche personnelle ou saisissez son code secret, puis le PIN à 4 chiffres." nav={<Link to="/">Accueil</Link>}>{!ready?<p role="status">Ouverture…</p>:<form onSubmit={activer}><button type="button" disabled={busy||!online} onClick={()=>setScan(x=>!x)}>{scan?'Arrêter la caméra':'Scanner ma fiche'}</button>{scan&&<video ref={cameraRef} playsInline muted style={{maxWidth:'100%'}}/>}<label>Code secret de la fiche<input name="token" type="password" pattern="[a-f0-9]{64}" maxLength={64} value={capacite} onChange={e=>setCapacite(e.target.value)} autoComplete="off" required /></label><label>PIN à 4 chiffres<input name="pin" type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="one-time-code" required /></label><AuthSubmit busy={busy} disabled={!online}>Activer mon badge</AuthSubmit>{!online&&<p role="status">Une connexion est nécessaire pour activer le badge.</p>}</form>}{error&&<p role="alert">{error}</p>}</AuthLayout>
+  if(!ready||!acces)return <AuthLayout scene="badge" title="Activer mon badge" description="Saisissez le PIN remis par votre établissement." nav={<Link to="/">Accueil</Link>}>{!ready?<p role="status">Ouverture…</p>:<form onSubmit={activer}><label>Code PIN<input name="pin" type="text" inputMode="numeric" value={pin.match(/.{1,4}/g)?.join(' ')??''} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,16))} placeholder="0000 0000 0000" autoComplete="one-time-code" required/></label><AuthSubmit busy={busy} disabled={!online||![12,16].includes(pin.length)}>Activer mon badge</AuthSubmit>{!online&&<p role="status">Connectez-vous à Internet pour activer votre badge.</p>}</form>}{error&&<p role="alert">{error}</p>}</AuthLayout>
   return <div className="student-badge"><header><Link to="/">Passage</Link><span>Mon badge</span></header><main><>
-    <h1>Mon badge</h1><InstallPWAPrompt/><p className="badge-network">{online?'Connexion disponible':'Hors ligne'}</p>
-    {code?<><div className="badge-qr"><QRCodeSVG value={JSON.stringify({donnees:code.donnees_signees,signatureBase64:code.signature_base64})} size={280} level="L" marginSize={4}/></div><p><strong>Présentez votre badge à l’agent.</strong></p><p>Renouvellement dans {Math.max(0,Math.ceil((Date.parse(code.valable_jusqu_a)-now)/1000))} secondes.</p></>:<p role="status">Aucun badge valable disponible. Connectez-vous pour actualiser ou contactez votre établissement.</p>}
-    <button disabled={busy||!online} onClick={()=>void actualiser(acces)}>Actualiser mon badge</button><button className="badge-secondary" disabled={busy} onClick={()=>void fermer()}>Fermer mon accès</button></>
+    <h1>Mon badge</h1><InstallPWAPrompt/><p className="badge-network" role="status"><StatusBadge tone={online?'success':'warning'}>{online?'Connexion disponible':'Hors ligne'}</StatusBadge></p>
+    {code?<><div className="badge-qr"><QRCodeSVG title="Badge numérique personnel à présenter à un agent" value={JSON.stringify({donnees:code.donnees_signees,signatureBase64:code.signature_base64})} size={280} level="L" marginSize={4}/></div><p><strong>Présentez votre badge à l’agent.</strong></p><p className="badge-countdown">QR renouvelé dans <strong>{Math.max(0,Math.ceil((Date.parse(code.valable_jusqu_a)-now)/1000))} s</strong></p></>:<p role="status">Aucun badge valable disponible. Connectez-vous pour actualiser ou contactez votre établissement.</p>}
+    <button disabled={busy||!online} onClick={()=>void actualiser(acces)}>{busy?'Actualisation…':'Actualiser mon badge'}</button><button className="badge-secondary" disabled={busy} onClick={()=>void fermer()}>Fermer mon accès</button></>
     {error&&<p role="alert">{error}</p>}
   </main></div>
 }

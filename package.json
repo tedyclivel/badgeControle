@@ -9,10 +9,14 @@
     "dev:agent": "npm run dev:agent -w apps/web",
     "dev:parent": "npm run dev:parent -w apps/web",
     "dev:eleve": "npm run dev:eleve -w apps/web",
+    "dev:all": "node scripts/dev-interfaces.mjs",
     "build": "npm run build -w apps/web",
     "lint": "npm run lint -w apps/web",
     "test": "npm run test -w apps/web",
-    "supabase:start": "node scripts/demarrer-supabase.mjs"
+    "supabase:start": "node scripts/demarrer-supabase.mjs",
+    "demo:prepare": "node scripts/preparer-env-local.mjs && node scripts/preparer-demo.mjs",
+    "demo:start": "npm run supabase:start && npm run demo:prepare",
+    "demo:offline": "VITE_PASSAGE_SAME_ORIGIN=1 npm run build -w apps/web && npm run preview -w apps/web -- --port 3000"
   },
   "repository": {
     "type": "git",
@@ -32,7 +36,7 @@
   "devDependencies": {
     "supabase": "^3.4.0",
     "glob": "14.0.6",
-    "minimatch": "11.0.8"
+    "minimatch": "11.0.10"
   },
   "overrides": {
     "glob": "$glob",

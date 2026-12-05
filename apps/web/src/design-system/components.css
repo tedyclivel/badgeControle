@@ -1,0 +1,13 @@
+/* Primitives neutres ; les variantes métier sont choisies par l'appelant. */
+.ds-status {
+  display:inline-flex;align-items:center;gap:var(--ds-space-1);
+  padding:.25rem .5rem;border-radius:var(--ds-radius-pill);
+  font-size:var(--ds-caption);font-weight:500;line-height:1.4;
+  color:var(--ds-neutral);background:var(--ds-neutral-bg);
+  white-space:normal;overflow-wrap:anywhere;
+}
+.ds-status[data-tone="success"] {color:var(--ds-success);background:var(--ds-success-bg)}
+.ds-status[data-tone="warning"] {color:var(--ds-warning);background:var(--ds-warning-bg)}
+.ds-status[data-tone="error"] {color:var(--ds-error);background:var(--ds-error-bg)}
+.ds-status[data-tone="info"] {color:var(--ds-info);background:var(--ds-info-bg)}
+.ds-status svg {flex-shrink:0;stroke-width:var(--ds-icon-stroke)}

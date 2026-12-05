@@ -46,7 +46,7 @@ jobs:
         run: python3 scripts/audit_secrets.py
 
       - name: Vérifier les scripts de recette Node
-        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-charge-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs && node --check scripts/recette-pwa-build.mjs
+        run: node --check scripts/demarrer-supabase.mjs && node --check scripts/diagnostic-auth-local.mjs && node --check scripts/securiser-passerelle-locale.mjs && node --check scripts/recette-charge-locale.mjs && node --check scripts/recette-auth-securite.mjs && node --check scripts/smoke-backend.mjs && node --check scripts/recette-synthese.mjs && node --check scripts/preparer-env-local.mjs && node --check scripts/preparer-demo.mjs && node --check scripts/verifier-demo.mjs && node --check scripts/diagnostic-backend.mjs && node --check scripts/lib/http-local.mjs && node --check scripts/lib/mailpit-local.mjs && node --check scripts/recette-frontend.mjs && node --check scripts/recette-pwa-build.mjs
 
       - uses: denoland/setup-deno@v2
         with:
@@ -60,6 +60,85 @@ jobs:
 
       - name: Run backend tests
         run: deno test supabase/functions
+
+  auth-http:
+    name: Auth - Configuration et securite HTTP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Start isolated Supabase
+        run: |
+          for attempt in 1 2 3; do
+            npm run supabase:start -- -x studio,logflare,vector,imgproxy,realtime,storage-api,edge-runtime && exit 0
+            npx supabase stop || true
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Seed disposable database
+        run: npx supabase db reset
+      - name: Reapply Kong security after database reset
+        run: node scripts/securiser-passerelle-locale.mjs
+      - name: Check effective Auth and HTTP security
+        run: |
+          node scripts/diagnostic-auth-local.mjs
+          npx supabase status -o json > "$RUNNER_TEMP/passage-auth-only-status.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-auth-only-status.json','utf8'));
+          const r=spawnSync(process.execPath,['scripts/recette-auth-securite.mjs'],{env:{...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1'},stdio:'inherit'});
+          process.exit(r.status??1);
+          NODE
+      - name: Stop isolated Supabase
+        if: always()
+        run: npx supabase stop
+
+  synthese-http:
+    name: S7 - Synthese HTTP sans cle IA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Start isolated Supabase
+        run: |
+          for attempt in 1 2 3; do
+            npm run supabase:start -- -x studio,logflare,vector,imgproxy,realtime,storage-api,edge-runtime && exit 0
+            npx supabase stop || true
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Seed disposable database
+        run: npx supabase db reset
+      - name: Test S7 independently of badges and browsers
+        run: |
+          node scripts/preparer-env-local.mjs
+          npx supabase status -o json > "$RUNNER_TEMP/passage-s7-status.json"
+          env -u OPENAI_API_KEY npx supabase functions serve --env-file supabase/functions/.env.local > "$RUNNER_TEMP/passage-s7-edge.log" 2>&1 &
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const s=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/passage-s7-status.json','utf8'));
+          const env={...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1',PASSAGE_TEST_NO_API_KEY:'1'};
+          delete env.OPENAI_API_KEY;
+          const r=spawnSync(process.execPath,['scripts/recette-synthese.mjs','--write'],{env,stdio:'inherit'});
+          process.exit(r.status??1);
+          NODE
+      - name: Stop isolated Supabase
+        if: always()
+        run: npx supabase stop
 
   database:
     name: Database - pgTAP Tests
@@ -91,12 +170,20 @@ jobs:
       - name: Run database tests
         run: npx supabase test db
 
+      - name: Verify ready-to-use demonstration fixtures
+        run: |
+          npm run demo:prepare
+          node scripts/verifier-demo.mjs
+          # Réinitialisation exclusive du runner CI jetable, pour isoler les tests historiques.
+          npx supabase db reset
+          rm -f apps/web/.env.local supabase/.temp/demo-pins.csv
+
       # Installation réseau distincte de la recette : les miroirs APT peuvent être lents.
       - name: Install Playwright and browser system dependencies
         timeout-minutes: 45
         run: |
           export PASSAGE_PLAYWRIGHT_DIR="$RUNNER_TEMP/passage-playwright"
-          npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1
+          npm install --prefix "$PASSAGE_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.51.1 axe-core@4.10.3
           # Garder les trois moteurs et leurs dépendances, même si le miroir ralentit.
           for attempt in 1 2 3; do
             if "$PASSAGE_PLAYWRIGHT_DIR/node_modules/.bin/playwright" install --with-deps chromium firefox webkit; then
@@ -122,7 +209,7 @@ jobs:
           if(!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY)throw Error('Configuration CLI absente');
           let ready=false;
           for(let i=0;i<60;i++){
-            try{const r=await fetch(env.SUPABASE_URL+'/functions/v1/badge_eleve',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({action:'ACTIVER',token:'0'.repeat(64),pin:'0000'}),signal:AbortSignal.timeout(5000)});if(r.status===403){ready=true;break}}catch{}
+            try{const r=await fetch(env.SUPABASE_URL+'/functions/v1/badge_eleve',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({action:'ACTIVER',pin:'0'.repeat(12)}),signal:AbortSignal.timeout(5000)});if(r.status===403){ready=true;break}}catch{}
             await new Promise(r=>setTimeout(r,2000));
           }
           if(!ready)throw Error('Edge runtime non prêt ou contrôle élève incorrect');
@@ -135,21 +222,22 @@ jobs:
               await new Promise(r=>setTimeout(r,1000));
             }
             if(!webReady)throw Error('Vite ou proxy Supabase indisponible');
-            const browser=spawnSync(process.execPath,['scripts/recette-frontend.mjs','--auth'],{env:webEnv,stdio:'inherit'});
+            const browser=spawnSync(process.execPath,['scripts/recette-frontend.mjs','--auth'],{env:{...webEnv,PASSAGE_A11Y:'1'},stdio:'inherit'});
             if(browser.status!==0)throw Error('Recette Chromium en échec');
             for(const moteur of ['firefox','webkit']){
               const result=spawnSync(process.execPath,['scripts/recette-frontend.mjs'],{env:{...webEnv,PASSAGE_BROWSER:moteur,PASSAGE_SCREENSHOTS:env.PASSAGE_SCREENSHOTS+'/'+moteur},stdio:'inherit'});
               if(result.status!==0)throw Error('Recette '+moteur+' en échec');
             }
           }finally{try{process.kill(-vite.pid,'SIGTERM')}catch{}}
-          const build=spawnSync('npm',['run','build','-w','apps/web'],{env:webEnv,stdio:'inherit'});
+          const offlineEnv={...webEnv,VITE_PASSAGE_SAME_ORIGIN:'1'};
+          const build=spawnSync('npm',['run','build','-w','apps/web'],{env:offlineEnv,stdio:'inherit'});
           if(build.status!==0)throw Error('Build PWA en échec');
-          const preview=spawn('npm',['run','preview','-w','apps/web','--','--host','127.0.0.1','--port','4173','--strictPort'],{env:webEnv,stdio:'inherit',detached:true});
+          const preview=spawn('npm',['run','preview','-w','apps/web','--','--host','127.0.0.1','--port','4173','--strictPort'],{env:offlineEnv,stdio:'inherit',detached:true});
           try{
             let ready=false;
             for(let i=0;i<30;i++){try{if((await fetch('http://127.0.0.1:4173/',{signal:AbortSignal.timeout(2000)})).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,1000))}
             if(!ready)throw Error('Preview PWA indisponible');
-            const result=spawnSync(process.execPath,['scripts/recette-pwa-build.mjs'],{env:webEnv,stdio:'inherit'});
+            const result=spawnSync(process.execPath,['scripts/recette-pwa-build.mjs'],{env:offlineEnv,stdio:'inherit'});
             if(result.status!==0)throw Error('Recette PWA de production en échec');
           }finally{try{process.kill(-preview.pid,'SIGTERM')}catch{}}
           for(const args of [['scripts/diagnostic-backend.mjs','--write'],['scripts/smoke-backend.mjs','--template']]){
@@ -183,6 +271,10 @@ jobs:
           const r=spawnSync(process.execPath,['scripts/recette-auth-securite.mjs'],{stdio:'inherit',env:{...process.env,SUPABASE_URL:s.API_URL,SUPABASE_PUBLISHABLE_KEY:s.PUBLISHABLE_KEY||s.ANON_KEY,PASSAGE_TEST_WRITE:'1'}});
           process.exit(r.status??1);
           NODE
+      - name: Itinerary and holiday concurrent lock-order regression
+        env:
+          PASSAGE_TEST_WRITE: '1'
+        run: node scripts/recette-concurrence-itineraires.mjs
       - name: Archive browser screenshots (fictitious data)
         if: always()
         uses: actions/upload-artifact@v4

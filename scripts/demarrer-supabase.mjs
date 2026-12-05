@@ -11,6 +11,8 @@ try{
   if(start.error||start.status!==0)throw Error('Démarrage Supabase impossible');
   const secured=run(process.execPath,[fileURLToPath(new URL('./securiser-passerelle-locale.mjs',import.meta.url))]);
   if(secured.error||secured.status!==0)throw Error('Passerelle non sécurisée');
+  const diagnostic=run(process.execPath,[fileURLToPath(new URL('./diagnostic-auth-local.mjs',import.meta.url))]);
+  if(diagnostic.error||diagnostic.status!==0)throw Error('Configuration Auth effective non conforme');
 }catch(error){
   const stop=run(cli,['--no-install','supabase','stop']);
   if(stop.error||stop.status!==0)console.error('Attention : arrêter manuellement la pile Docker avant exposition.');

@@ -78,6 +78,11 @@ Les tests de file ne prouvent pas encore la persistance IndexedDB ni l’idempot
 | T15 | Modèle renvoie une valeur inventée ou incohérente | Rejet ou rendu contrôlé ; tous les chiffres issus de la base. |
 | T16 | Demandes identiques concurrentes, budget insuffisant | Cache/coalescence ; aucun appel dépassant le plafond réservé. |
 | T17 | Clone et seed reproductible, réseau Internet coupé | Démarrage local et parcours de démonstration utilisables après préparation. |
+| T18 | QR signé avec fenêtre de 10 secondes, puis fenêtres de 9 secondes ou 5 minutes ; confirmation visuelle et synchronisation différées | Seule une fenêtre exactement égale à 10 secondes peut être scannée ; la confirmation humaine et la synchronisation peuvent suivre après expiration si l'horodatage du scan était valide ; un QR mal formé est rejeté sans consommation. |
+| T19 | Ancienne version désactivée puis nouvelle version active sur la même plage de dates ; détection d'un passage manquant | L'ancienne version reste consultable mais n'est plus applicable après sa fermeture ; une seule anomalie est créée sur la nouvelle version. |
+| T20 | Une exception résout une anomalie de planning après création de l'alerte ; incidents de sécurité avant et pendant l'exception | Les alertes non envoyées sont supprimées, une rectification va aux parents déjà avertis, et les incidents `DUPLICATE_SCAN`, `QR_DUPLICATION` et `UNRELIABLE_CLOCK` restent ouverts et traçables. |
+| T21 | Passage accepté hors fenêtre et passage à un point absent de l'itinéraire | Deux anomalies distinctes (`OUTSIDE_WINDOW` et `UNEXPECTED_CHECKPOINT`) sont enregistrées et reliées au passage concerné. |
+| T22 | Configuration d'itinéraire avec jours dupliqués, étapes dans le désordre ou fenêtres qui se chevauchent | La configuration est rejetée ; aucun lot partiel n'est conservé. |
 
 ## Vérification finale
 
@@ -141,3 +146,78 @@ Tests ajoutés : file persistante de rejeux distincts sans confirmation visuelle
 ## Recette de durcissement — PR 66
 
 Sur une pile fictive locale uniquement : après démarrage de Supabase, lancer node scripts/securiser-passerelle-locale.mjs. La CI vérifie le démarrage de Kong, les migrations, pgTAP et la recette HTTP/Chromium. Le test final redémarre Kong pour isoler son quota, réapplique la règle et vérifie les erreurs d'authentification identiques, deux sessions concurrentes avec déconnexion isolée, le rejet 429 des tentatives répétées et la résistance aux en-têtes IP falsifiés. Ne pas épuiser volontairement un quota sur une instance partagée. Le test navigateur simule uniquement une réponse 202 pour vérifier l'état « synthèse en cours » et l'absence de double soumission ; le test HTTP distinct appelle réellement la fonction sans clé. Le test de décodage logiciel emploie une matrice QR fictive convertie en pixels RGBA, pas une caméra physique. Le verdict de la révision finale est celui des trois jobs de sa CI.
+
+
+## Recentrage sur la recette officielle — 2 décembre 2026
+
+Source de référence : Afric'Éduc, sujet B Passage, §§2.2–2.4 et 3.1–3.6.
+Les huit rubriques principales suivent la préparation et le suivi des
+contrôles. Les fonctions de gestion annexes sont accessibles en contexte.
+Les données et les contrôles serveur sont conservés ; les écrans de
+diagnostic manuel de chronologie et d'historique d'affectation indépendant
+sont retirés du parcours. Le contrôle visuel obligatoire n'est plus présenté
+comme une option.
+
+Dernière exécution terminée avant cette refonte : [46953290702](https://github.com/tedyclivel/badgeControle/actions/runs/46953290702).
+Frontend et Deno verts ; 384 assertions pgTAP sur 33 fichiers réussies.
+Le job d'intégration a cependant échoué dans Chromium sur la sous-navigation.
+Ce résultat ne constitue pas une validation globale de la nouvelle révision.
+
+| §3.4 | Preuve à obtenir avant livraison |
+|---|---|
+| S01 | 20 badges scannés hors réseau, 20 événements locaux puis 20 passages uniques en base. |
+| S02 | Interruption de la réponse pendant la synchronisation, reprise du même lot, mêmes identifiants. |
+| S03 | Présentation d'une photo depuis un autre appareil ; refus par contrôle visuel, puis test de rejeu et invalidation serveur. |
+| S04 | Fenêtre fermée sans application ouverte ; une anomalie manquante et son message enregistré automatiquement. |
+| S05 | Décalage réel de +2 h, heure brute conservée, correction fiable ou mise en revue. |
+| S06 | Parent A tente de lire un élève de B par URL/API ; aucune donnée d'autrui retournée. |
+| S07 | Clé IA absente, synthèse exacte issue des données calculées et origine TEMPLATE enregistrée. |
+
+La recette HTTP, les tests SQL et Chromium fournissent des preuves partielles.
+Une capture vidéo d'un vrai appareil et les essais physiques de caméra,
+photo, réseau et horloge restent à produire. Aucun scénario n'est déclaré
+validé sur la seule base de la présence d'un écran ou d'un script.
+La réémission depuis la fiche d'un badge et le renouvellement de son PIN
+sont deux actions distinctes, testées séparément. Les secrets d'activation
+restent temporaires et ne sont pas stockés dans le navigateur.
+
+
+## Scénarios ajoutés au chantier itinéraires — 4 décembre 2026
+
+| ID | Scénario | Résultat attendu | Test |
+|---|---|---|---|
+| T23 | Ancien badge révoqué puis nouveau badge du même élève à moins de 60 s ; même nouveau badge présenté de nouveau à moins de 60 s | Pas de faux doublon entre badges différents ; vrai doublon pour le même badge. | supabase/tests/doubles_scans_reemission_badge.test.sql |
+| T24 | Jour férié ajouté après détection, puis déclaration idempotente après une anomalie de planning tardive | Les anomalies de planning sont résolues ; les incidents de sécurité restent ouverts ; la répétition réconcilie les anomalies tardives sans reprendre un verrou de planning après le verrou journalier. | supabase/tests/exceptions_verrouillage_journalier.test.sql |
+| T25 | Remplacement d'une période au milieu d'un itinéraire actif | Les segments antérieur et postérieur, leurs fenêtres et l'historique sont conservés ; les frontières d'enregistrement sont identiques ; toute erreur annule le lot. | supabase/tests/remplacement_itineraires_atomique.test.sql |
+
+Le remplacement est exposé au Responsable par remplacer_itineraires_lot. La validation du lot reste entièrement transactionnelle. Les tests ci-dessus sont ajoutés à la suite pgTAP et doivent être confirmés par la CI distante de la PR #83 avant toute fusion.
+
+## Concurrence des versions d'itinéraires — 4 décembre 2026
+
+Le verrou de planning est désormais distinct du verrou journalier :
+
+- Lecteurs : verrou partagé par établissement/élève avant la lecture des versions d'itinéraire, puis verrous journaliers.
+- Écritures : lignes d'élèves verrouillées d'abord dans l'ordre UUID, puis verrou exclusif du planning et enfin verrous journaliers.
+- L'application des horaires de classe verrouille ses élèves avant la ligne du modèle de classe, pour conserver le même ordre et éviter les interblocages.
+- La détection des passages manquants énumère d'abord les élèves concernés, prend le verrou partagé, puis relit leurs fenêtres dans une requête distincte. Elle ne traite donc pas une liste de fenêtres lue avant une modification concurrente.
+- La création, la désactivation, la création par lot et le remplacement atomique suivent le même ordre de verrouillage.
+- Un trigger de table protège également les écritures sur la table des itinéraires. Les verrous sont pris dans l'ordre UUID pour les lots.
+
+| ID | Scénario | Résultat attendu | Test |
+|---|---|---|---|
+| T26 | Ordre des verrous entre détection, création, désactivation, remplacement et héritage d'un itinéraire de classe ; course jour férié/remplacement | Les lecteurs prennent un verrou partagé de planning ; les écritures prennent les lignes d'élèves triées puis le verrou exclusif. Deux sessions PostgreSQL doivent pouvoir exécuter simultanément le jour férié et le remplacement sans interblocage. | supabase/tests/verrouillage_itineraires_concurrence.test.sql, supabase/tests/remplacement_itineraires_verrou.test.sql, supabase/tests/desactivation_itineraires_verrou.test.sql, supabase/tests/horaires_classes.test.sql et scripts/recette-concurrence-itineraires.mjs |
+
+| T27 | Formulaire d'exception : jour férié, absence justifiée ou sortie anticipée | Un jour férié ne demande aucun élève ; une absence ou une sortie anticipée affiche un élève obligatoire. | `scripts/recette-frontend.mjs` |
+
+Portée des preuves : les tests pgTAP T26 contrôlent les modes de verrous ; la recette dédiée orchestre réellement deux sessions PostgreSQL pour la course jour férié/remplacement et vérifie l'absence d'interblocage. Les autres interleavings d'écriture/détection ne sont pas tous simulés. Le test de charge de 200 lectures reste en lecture seule et ne prouve pas à lui seul l'absence de toutes les courses. T27 vérifie la présence et l'obligation du champ dans le navigateur ; les contraintes de création sont couvertes séparément par pgTAP.
+
+
+## Intégration finale — régression supplémentaire
+
+T28 : un lecteur conserve le verrou partagé du planning pendant qu'un RPC de remplacement prend le verrou de ligne élève et attend le planning exclusif. L'insertion d'une anomalie avec FK vers cet élève doit terminer, puis le remplacement doit terminer. `scripts/recette-concurrence-itineraires.mjs` orchestre les deux connexions. Les verrous explicites sur élèves passent à `FOR NO KEY UPDATE`, compatibles avec `KEY SHARE` des clés étrangères ; aucune modification des verrous des itinéraires.
+
+T29 : l'écran Élève n'affiche que des fenêtres cohérentes de dix secondes et écarte les anciens codes du cache. Les tests unitaires couvrent limites de lot, signature mal formée, séquence et fenêtre. Le protocole QR et le PIN restent inchangés.
+
+## Recette hors ligne des trois rôles — 5 décembre 2026
+
+La recette `scripts/recette-pwa-build.mjs` utilise désormais l'artefact de production et les API réelles de la pile fictive. Elle vérifie le tableau de bord et l'historique Responsable après rechargement sans réseau, le blocage des écritures, la préparation réelle du terminal Agent, un QR signé obtenu par activation PIN de l'Élève, le rechargement hors ligne des deux interfaces, le contrôle via lecteur externe et la transmission unique au retour du réseau. Elle vérifie également la déconnexion locale. Elle ne remplace ni la caméra physique, ni les vingt scans du scénario S1. Ne lancer qu'avec PASSAGE_TEST_WRITE=1 sur une base fictive jetable. Les sessions restent bornées, les QR ne sont jamais générés localement et le Responsable ne peut ni créer ni modifier des données hors ligne.

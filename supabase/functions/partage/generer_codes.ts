@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { extraireClePublique,importerClePrivee,signerDonneesCodeQr,type DonneesCodeQr } from './cryptographie_qr.ts';
-const dureeCodeQrMillisecondes=5*60*1000;
+const dureeCodeQrMillisecondes=10*1000;
 const etatsQr=new Map([['PREPARED','PREPARE'],['CONSUMED','CONSOMME'],['CANCELLED','ANNULE']]);
 export async function genererCodesQr(clientServeur:SupabaseClient,badge:{id:string;school_id:string},quantite:number,clePriveeJwk:JsonWebKey,tokenEleve?:string){
     const clePrivee = await importerClePrivee(clePriveeJwk);

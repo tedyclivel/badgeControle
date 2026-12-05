@@ -38,7 +38,7 @@ export function donneesQrValides(v: unknown): v is DonneesCodeQr {
     && v.numeroSequence > 0 && v.numeroSequence <= 2147483647
     && instant(v.valableDepuis) && instant(v.valableJusqua)
     && Date.parse(v.valableJusqua) > Date.parse(v.valableDepuis)
-    && Date.parse(v.valableJusqua) - Date.parse(v.valableDepuis) <= 300000;
+    && Date.parse(v.valableJusqua) - Date.parse(v.valableDepuis) === 10000;
 }
 
 // PostgreSQL jsonb ne conserve pas l'ordre des propriétés JSON.

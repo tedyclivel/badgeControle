@@ -40,16 +40,23 @@ export default defineConfig(({ command, mode, isPreview }) => {
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,woff2,svg}"],
+        globPatterns: ["**/*.{js,css,html,woff2,svg,png,webp,ico}"],
+        clientsClaim: true,
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/(?:rest|auth|functions|storage|realtime)(?:\/|$)/],
       },
       devOptions: {
-        enabled: true,
+        enabled: env.VITE_PASSAGE_PWA_DEV === undefined || env.VITE_PASSAGE_PWA_DEV === '1',
         type: "module",
       },
     }),
   ],
   preview: {
+    host: env.VITE_PASSAGE_LAN === '1' ? '0.0.0.0' : '127.0.0.1',
+    port: 3000,
+    strictPort: true,
+    allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
+    proxy: { '/auth':api, '/rest':api, '/functions':api, '/storage':api, '/realtime':{target:api.replace(/^http/,'ws'),ws:true} },
     headers: {
       'Content-Security-Policy': csp + " frame-ancestors 'none';",
       'X-Content-Type-Options': 'nosniff',

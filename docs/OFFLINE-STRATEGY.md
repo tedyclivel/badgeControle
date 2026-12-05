@@ -14,9 +14,9 @@ sequenceDiagram
   participant A as Agent
   participant Q as IndexedDB
   participant S as Serveur
-  E->>A: QR opaque signé (fenêtre de 5 min)
+  E->>A: QR opaque signé (fenêtre de 10 s)
   A->>A: Vérifier signature, école, validité, révocation connue
-  A->>A: Afficher portrait, comparer et confirmer/refuser
+  A->>A: Afficher portrait ou identité, confirmer/refuser
   alt Identité confirmée
     A->>Q: Transaction consommation locale et événement
     Q-->>A: Confirmation provisoire
@@ -28,7 +28,7 @@ sequenceDiagram
   A->>Q: Retirer les seuls acquittements positifs
 ```
 
-Le candidat a écarté le défi interactif pour préserver le débit. La photographie reste valide avant première utilisation : seule une comparaison attentive peut empêcher l'usurpation dans ce cas. Pas de reconnaissance faciale. Portrait absent/illisible : pas de confirmation. Un QR consommé n'est pas régénéré dans le même créneau. Le badge élève précharge jusqu'à 12 fenêtres de 5 minutes ; ce n'est pas une promesse d'autonomie journalière. Contrôle manuel réservé à l'absence de téléphone, en ligne uniquement.
+Le candidat a écarté le défi interactif pour préserver le débit. La photographie reste valide avant première utilisation : seule une comparaison attentive peut empêcher l'usurpation dans ce cas. Pas de reconnaissance faciale. Portrait présent mais illisible : pas de confirmation ; si aucun portrait n’est enregistré, contrôle nom/classe par l’agent. Un QR consommé n'est pas régénéré dans le même créneau. Le badge élève précharge jusqu'à 12 fenêtres de 10 secondes (environ deux minutes) et renouvelle le lot dès qu'il approche de l'épuisement en ligne ; ce n'est pas une promesse d'autonomie journalière. Le terminal Agent conserve un répertoire d'identité minimal chiffré (nom, classe, portrait facultatif) pour permettre le contrôle humain hors ligne. Sans portrait, l'agent vérifie nom et classe ; aucun passage n'est auto-confirmé. Contrôle manuel réservé à l'absence de téléphone, en ligne uniquement.
 
 ## File et reprise
 
@@ -45,3 +45,6 @@ Le planificateur indépendant détecte les absences de passage ; un scan fiable 
 ## Recette obligatoire
 
 Vingt scans hors ligne, exactement vingt passages après interruption/reprise, photo présentée par un tiers, +2 h, rechargement PWA et changement de compte. Vérifier refus, affichage métier, cache/effacement, absence de données hors rôle, portrait et paysage. Contexte HTTPS ou localhost pour caméra et Service Worker. BarcodeDetector natif non universel, lecteur externe prévu. La CI PR 61 a validé vingt événements HTTP simulés, la reprise et le décalage +2 h ; ces résultats n'établissent pas les preuves physiques. Voir [suivi](SUIVI_FRONTEND.md) et [démonstration](DEMONSTRATION.md).
+
+
+La file du terminal reste transmissible après expiration du service de scan, tant que l'agent et son terminal sont autorisés par le serveur. Un clic sur « Transmettre maintenant » réinitialise le délai de reprise ; il ne contourne ni les contrôles de droits ni les refus définitifs.
