@@ -157,8 +157,8 @@ Les deux vidéos, les liens accessibles, le test complet sur téléphone et la r
 
 ## Limites et livrables de restitution
 
-- Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette Chromium automatisée a depuis réussi (PR 61) ; la caméra native BarcodeDetector n'est pas disponible partout, un lecteur externe est prévu. Aucun essai réel iOS/Android n'est attesté.
-- Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage à moins de cinq minutes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
+- Les PR 50 à 57 ont chacune eu trois jobs CI verts et ont été fusionnées ; la PR 57 (run 46204623304) termine le lot de sécurisation F6. Consulter le statut du commit final dans [Actions](https://github.com/tedyclivel/badgeControle/actions). La recette Chromium automatisée a depuis réussi (PR 61) ; la caméra native BarcodeDetector n'est pas disponible partout ; jsQR et un lecteur externe sont prévus. Aucun essai réel iOS/Android n'est attesté.
+- Remise réelle des courriels, preuve institutionnelle de l'école, comportement après perte de stockage, rotation/usage unique à dix secondes, révocation d'un terminal isolé, contrôle complet des sessions et protections XSS/CSP restent à éprouver. Les notifications sont simulées. La synthèse standard fonctionne sans clé ; aucun appel payant réel ni quota de production attesté.
 - La base est fictive et locale ; aucune exploitation de données de mineurs n'est autorisée sur la base de cette seule recette.
 - Vidéo technique (maximum six minutes) : lien non fourni. Capsule de communication (60–90 secondes) : lien non fourni. Vérifier l'accessibilité des liens avant remise ; aucune soumission au recruteur ni extension de délai n'est attestée.
 
@@ -215,3 +215,8 @@ Ne pas utiliser `db reset`, `stop --no-backup` ni supprimer les volumes. Vérifi
 Le quota e-mail 360000 a été constaté dans l'audit Codex **et dans les journaux de la CI réussie PR 77**, alors que le fichier déclare 2. Le diagnostic signale cette divergence, ne revendique pas de limitation SMTP de production et ne bloque pas sur ce seul écart : le cahier exige notamment la limitation des tentatives de connexion, vérifiée séparément par Kong et HTTP. Les ports publiés peuvent être accessibles sur le réseau local ; réserver cette pile aux données fictives et contrôler le pare-feu, notamment pour la démonstration sur téléphone. Aucun audit d'exposition réseau externe n'est revendiqué.
 
 La recette `scripts/recette-auth-securite.mjs` crée un compte fictif non confirmé et consomme volontairement le quota de connexion ; ne l'exécuter que sur une pile jetable. Le job CI Auth dédié vérifie indépendamment des tests navigateur/Edge : réponses d'identifiants invalides, durée JWT, révocation des sessions et accès aux enfants, confirmation obligatoire et limitation HTTP malgré les en-têtes IP fournis par le client. Résultats à confirmer dans les journaux du job.
+
+
+### Intégration finale
+
+La branche `integration/finalisation-passage` regroupe les lots de stabilisation. Voir [recette et démonstration](docs/DEMONSTRATION.md), notamment le parcours S1 avec vingt activations PIN indépendantes. Ne jamais réinitialiser une base utilisateur pour reproduire une CI.

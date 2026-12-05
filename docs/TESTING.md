@@ -211,3 +211,9 @@ Le verrou de planning est désormais distinct du verrou journalier :
 
 Portée des preuves : les tests pgTAP T26 contrôlent les modes de verrous ; la recette dédiée orchestre réellement deux sessions PostgreSQL pour la course jour férié/remplacement et vérifie l'absence d'interblocage. Les autres interleavings d'écriture/détection ne sont pas tous simulés. Le test de charge de 200 lectures reste en lecture seule et ne prouve pas à lui seul l'absence de toutes les courses. T27 vérifie la présence et l'obligation du champ dans le navigateur ; les contraintes de création sont couvertes séparément par pgTAP.
 
+
+## Intégration finale — régression supplémentaire
+
+T28 : un lecteur conserve le verrou partagé du planning pendant qu'un RPC de remplacement prend le verrou de ligne élève et attend le planning exclusif. L'insertion d'une anomalie avec FK vers cet élève doit terminer, puis le remplacement doit terminer. `scripts/recette-concurrence-itineraires.mjs` orchestre les deux connexions. Les verrous explicites sur élèves passent à `FOR NO KEY UPDATE`, compatibles avec `KEY SHARE` des clés étrangères ; aucune modification des verrous des itinéraires.
+
+T29 : l'écran Élève n'affiche que des fenêtres cohérentes de dix secondes et écarte les anciens codes du cache. Les tests unitaires couvrent limites de lot, signature mal formée, séquence et fenêtre. Le protocole QR et le PIN restent inchangés.

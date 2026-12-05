@@ -33,3 +33,14 @@ Titre « Passage — suivre les passages, même sans réseau ». Voix off : « P
 ## Liens de remise
 
 Vidéo technique : non fournie. Capsule : non fournie. Vérifier les deux liens accessibles au recruteur avant soumission. Aucun envoi ou délai supplémentaire confirmé.
+
+
+## Recette S1 avec un ordinateur et un téléphone
+
+1. Conserver Supabase, les fonctions Edge et Vite actifs sur l'ordinateur ; utiliser une origine HTTPS accessible sur le téléphone pour la caméra. Ne pas couper le réseau du serveur.
+2. Utiliser les élèves fictifs et générer 20 PIN distincts via le Responsable. Ouvrir 20 profils navigateur distincts (ou conteneurs isolés) sur `/badge`, saisir chaque PIN dans son propre contexte. Ne pas partager IndexedDB et ne pas contourner l'activation. Garder les pages élève connectées pour renouveler les QR toutes les dix secondes ; réactiver leur affichage avant le scan si un onglet est suspendu.
+3. Préparer le service Agent sur le téléphone, activer le mode avion et vérifier que Wi-Fi et données mobiles sont coupés. Confirmer les vingt identités dans la période de validité du service, relever le compteur local et l'état initial en base.
+4. Rétablir la connexion du téléphone, laisser synchroniser puis vérifier exactement vingt nouveaux passages acceptés pour les vingt élèves et le terminal de recette, sans doublon d'identifiant local. Relancer la transmission. Les autres passages préexistants ne font pas partie du décompte.
+5. Pour filmer en continu avec Android, utiliser éventuellement OBS et scrcpy par USB (sans partage de connexion USB). L'enregistrement des écrans ne remplace pas la lecture réelle de la caméra.
+
+S3 : le candidat retient la réduction du risque par QR de dix secondes, usage unique et vérification humaine, sans double séquence. Présenter une photographie expirée/consommée puis une photographie encore valide avec une identité différente. Le dernier refus relève de la décision humaine ; ne pas annoncer de refus cryptographique systématique avant consommation.

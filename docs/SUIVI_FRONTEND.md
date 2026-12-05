@@ -24,7 +24,7 @@ D01 accueil unique, D02 navigation Responsable horizontale, D03 passages et non 
 
 ## Limites
 
-BarcodeDetector selon navigateur ; lecteur externe possible. Préchargement élève de douze fenêtres de cinq minutes : dépend du renouvellement et de l'horloge. Une photo valide présentée avant le premier scan exige la vigilance de l'agent. Les portraits sont chiffrés dans IndexedDB avec une clé de la même origine, sans protection matérielle. Une session ou révocation inconnue hors réseau ne peut pas être garantie immédiatement. Conservation des événements non acquittés, anciennes files isolées non migrées automatiquement. Le contrôle manuel nécessite le réseau. Aucune donnée réelle de mineur ; SMTP et vidéos non attestés. Le budget IA réel et une éventuelle recette OpenAI payante ne sont pas validés. Voir [DEMONSTRATION](DEMONSTRATION.md) et [TESTING](TESTING.md).
+BarcodeDetector selon navigateur, secours logiciel jsQR et lecteur externe possible. Préchargement élève de douze fenêtres de dix secondes : dépend du renouvellement et de l'horloge. Une photo valide présentée avant le premier scan exige la vigilance de l'agent. Les portraits sont chiffrés dans IndexedDB avec une clé de la même origine, sans protection matérielle. Une session ou révocation inconnue hors réseau ne peut pas être garantie immédiatement. Conservation des événements non acquittés, anciennes files isolées non migrées automatiquement. Le contrôle manuel nécessite le réseau. Aucune donnée réelle de mineur ; SMTP et vidéos non attestés. Le budget IA réel et une éventuelle recette OpenAI payante ne sont pas validés. Voir [DEMONSTRATION](DEMONSTRATION.md) et [TESTING](TESTING.md).
 
 ## Intégration PR 59–61
 

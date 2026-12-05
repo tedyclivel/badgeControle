@@ -14,3 +14,6 @@ Décision validée : [contrôle visuel humain à scan unique](CONTROLE_VISUEL.md
 ## Fermeture et nouvelle activation
 
 L'écriture et la lecture du lot signé sont désormais atomiques sous verrou du badge. L'accès élève est revérifié dans la même transaction. La fermeture révoque son jeton et annule les QR encore préparés ; un ancien jeton ne peut pas fermer une nouvelle session. Un code annulé reste dans l'historique mais ne bloque plus un nouveau code pour le même créneau ; un code consommé reste unique par badge et créneau. Les appareils isolés peuvent encore afficher des confirmations provisoires avant d'apprendre une révocation : le serveur arbitre à la reprise. Aucun contrôle humain réel n'est attesté par les fixtures.
+
+
+Décision du candidat du 5 décembre : conserver ce QR dynamique à scan unique, sans double séquence, Bluetooth, NFC ni preuve interactive. Le risque résiduel avant première consommation est accepté pour privilégier le débit. Cela ne change pas les exigences originales de S3 et ne constitue pas une preuve de refus automatique d'une photographie. L'écran élève écarte désormais les créneaux incohérents ou anciens du cache.
