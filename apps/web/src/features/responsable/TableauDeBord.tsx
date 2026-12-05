@@ -100,7 +100,7 @@ export default function ResponsableLayout({
 
           </div>
         )}
-        {menu==='filters'&&d&&actif==='accueil'&&<div className="rd-pop rd-filter-pop"><strong>Filtres du tableau de bord</strong><label>Classe<select value={classe} onChange={e=>setClasse(e.target.value)}><option value="">Toutes les classes</option>{d.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Période des événements<select value={jours} onChange={e=>setJours(Number(e.target.value))}>{[1,7,14,30].map(n=><option key={n} value={n}>{n===1?'Aujourd’hui':n+' derniers jours'}</option>)}</select></label><button onClick={()=>ouvrir('')}>Terminer</button></div>}
+        {menu==='filters'&&d&&actif==='accueil'&&<div className="rd-pop rd-filter-pop"><strong>Filtres du tableau de bord</strong><label>Classe<select aria-label="Classe" value={classe} onChange={e=>setClasse(e.target.value)}><option value="">Toutes les classes</option>{d.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Période des événements<select aria-label="Période des événements" value={jours} onChange={e=>setJours(Number(e.target.value))}>{[1,7,14,30].map(n=><option key={n} value={n}>{n===1?'Aujourd’hui':n+' derniers jours'}</option>)}</select></label><button onClick={()=>ouvrir('')}>Terminer</button></div>}
         {menu === "messages" && (
           <div className="rd-pop">
             <strong>Notifications sortantes</strong>
