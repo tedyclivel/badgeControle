@@ -8,6 +8,7 @@ import type {Donnees} from '../depot'
 import {indicateurs} from '../indicateurs'
 import {OperationalCalendar} from './OperationalCalendar'
 import {DashboardRail} from './DashboardRail'
+import {AnimatedValue} from './AnimatedValue'
 import type {PageResponsable} from './navigationResponsable'
 
 export type OuvrirRubrique=(page:PageResponsable,action?:string)=>void
@@ -26,7 +27,7 @@ export function DashboardOverview({data,onPage,updatedAt,refreshing,classe,jours
   const equipped=new Set(data.badges.filter(b=>b.status==='ACTIVE'&&activeIds.has(b.student_id)).map(b=>b.student_id)).size
   const cards=[
     {label:'Élèves inscrits',value:v.inscrits,scope:'Effectif actif',tone:'pink',page:'eleves',detail:equipped+' équipés',detailLabel:equipped+' élèves équipés d’un badge actif',detailPage:'badges'},
-    {label:'Élèves contrôlés',value:v.presents,scope:'Aujourd’hui',tone:'yellow',page:'passages',detail:v.manquantsAujourdhui+' manquants',detailLabel:v.manquantsAujourdhui+' passages manquants',detailPage:'anomalies'},
+    {label:'Élèves contrôlés',value:v.presents,scope:'Aujourd’hui',tone:'yellow',page:'passages',detail:v.manquantsAujourdhui+' passages manquants',detailLabel:v.manquantsAujourdhui+' passages manquants',detailPage:'anomalies'},
     {label:'Passages validés',value:v.passagesValidesAujourdhui,scope:'Aujourd’hui',tone:'blue',page:'passages',detail:v.retardsAujourdhui+' retards',detailLabel:v.retardsAujourdhui+' entrées tardives',detailPage:'passages'}
   ] as const
   const validToday=v.passages.filter(p=>p.validation_status==='ACCEPTED'&&p.clock_status!=='UNRELIABLE'&&p.effective_time&&new Intl.DateTimeFormat('sv-SE',{timeZone:data.ecole.timezone}).format(new Date(p.effective_time))===v.jourCourant)
@@ -34,13 +35,13 @@ export function DashboardOverview({data,onPage,updatedAt,refreshing,classe,jours
   return <section className="rd-overview" aria-label="Vue opérationnelle">
     <div className="rd-overview-layout">
       <div className="rd-overview-main">
-        <div className="rd-kpis">{cards.map(c=><article key={c.label} className={'rd-kpi rd-kpi-'+c.tone}><div><h2>{c.label}</h2><button type="button" aria-label={'Consulter : '+c.label} onClick={()=>onPage(c.page)}><Ellipsis size={17}/></button></div><button type="button" className="rd-kpi-value" aria-label={'Détails : '+c.label} onClick={()=>setMetric(c.label)}><strong>{c.value}</strong></button><footer><small>{c.scope}</small><button className="rd-kpi-detail" type="button" aria-label={c.detailLabel} title={c.detailLabel} onClick={()=>onPage(c.detailPage)}>{c.detail}</button></footer></article>)}</div>
+        <div className="rd-kpis">{cards.map(c=><article key={c.label} className={'rd-kpi rd-kpi-'+c.tone}><div><h2>{c.label}</h2><button type="button" aria-label={'Consulter : '+c.label} onClick={()=>onPage(c.page)}><Ellipsis size={17}/></button></div><button type="button" className="rd-kpi-value" aria-label={'Détails : '+c.label} onClick={()=>setMetric(c.label)}><strong><AnimatedValue value={c.value}/></strong></button><footer><small>{c.scope}</small><button className="rd-kpi-detail" type="button" aria-label={c.detailLabel} title={c.detailLabel} onClick={()=>onPage(c.detailPage)}><AnimatedValue value={c.detail}/></button></footer></article>)}</div>
         <OperationalCalendar data={data} today={v.jourCourant} studentIds={scoped}/>
         <section className="rd-card rd-passage-preview">
-          <div className="rd-card-head"><h2>Passages récents</h2><div className="rd-table-heading-tools"><small>{jours} derniers jours</small><button type="button" onClick={()=>onPage('passages')}>Tout voir <ArrowRight size={14}/></button></div></div>
+          <div className="rd-card-head"><h2>Passages récents</h2><div className="rd-table-heading-tools"><small>{jours===1?'Aujourd’hui':jours+' derniers jours'}</small><button type="button" onClick={()=>onPage('passages')}>Tout voir <ArrowRight size={14}/></button></div></div>
           <div className="rd-table-scroll" tabIndex={0} role="region" aria-label="Passages récents"><table><thead><tr>{['Élève','Point','Heure retenue','Validation','Synchronisation'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{v.passages.slice(0,5).map(p=>{
             const s=students.get(p.student_id),name=s?.full_name??'Élève'
-            return <tr key={p.id} className="rd-clickable-row" onClick={e=>{if(!(e.target as HTMLElement).closest('button'))setEvent({kind:'passage',value:p})}}><td><div className="rd-person-cell"><span className="rd-person-initial" aria-hidden="true">{name.slice(0,1)}</span><div><button className="rd-detail-link" onClick={()=>setEvent({kind:'passage',value:p})}><strong>{name}</strong></button><small>{classes.get(s?.class_id??'')??'Sans classe'}</small></div></div></td><td>{points.get(p.checkpoint_id)??'—'}</td><td>{p.effective_time?date.format(new Date(p.effective_time)):'Non établie'}</td><td><Statut value={p.validation_status}/></td><td><Statut value={p.sync_status}/></td></tr>
+            return <tr key={p.id} className="rd-clickable-row" onClick={e=>{if(!(e.target as HTMLElement).closest('button'))setEvent({kind:'passage',value:p})}}><td><div className="rd-person-cell"><span className="rd-person-initial" aria-hidden="true">{name.slice(0,1)}</span><div><button className="rd-detail-link" onClick={()=>setEvent({kind:'passage',value:p})}><strong>{name}</strong></button><small>{classes.get(s?.class_id??'')??'Sans classe'}</small></div></div></td><td>{points.get(p.checkpoint_id)??'—'}</td><td>{p.effective_time&&p.clock_status!=='UNRELIABLE'?date.format(new Date(p.effective_time)):'Non établie'}</td><td><Statut value={p.validation_status}/></td><td><Statut value={p.sync_status}/></td></tr>
           })}</tbody></table></div>
           {!v.passages.length&&<p className="rd-empty">Aucun passage reçu pour cette sélection.</p>}
           <p className="rd-preview-scroll-note">Faites défiler le tableau pour consulter toutes les colonnes.</p><p className="rd-preview-note">Un passage ne prouve pas une présence toute la journée.</p>

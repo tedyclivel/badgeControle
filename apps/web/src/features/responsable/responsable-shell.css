@@ -872,3 +872,10 @@
 .rd-shell .rd-detail-dialog {height:100dvh;max-height:100dvh}
 .rd-shell .rd-facts dt {margin-top:0}
 .rd-shell .rd-detail-content .rd-detail-link {min-height:32px}
+
+/* Transitions de données sans modification de la grille, des couleurs ou des dimensions. */
+.rd-shell .rd-animated-value {display:inline-block;max-width:100%}
+@media (prefers-reduced-motion:no-preference) {
+  .rd-shell .rd-refreshing {animation:rd-refresh-turn 1s linear infinite}
+}
+@keyframes rd-refresh-turn {to{transform:rotate(360deg)}}

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {useLocation,useNavigate} from 'react-router-dom'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {Bell,ChevronDown,LogOut,Menu,Search,SlidersHorizontal,RefreshCw} from 'lucide-react'
@@ -31,8 +31,17 @@ export default function ResponsableLayout({
     [navigationReduite,reduireNavigation]=useState(false);
   const [interaction,setInteraction]=useState<'keyboard'|'pointer'>('keyboard');
   const [classe,setClasse]=useState(""),[jours,setJours]=useState(7);
-  useEffect(()=>{reessayer(n=>n+1)},[actif,reessayer])
-  useEffect(()=>{if(!['accueil','passages','anomalies','rapports','terminaux','badges'].includes(actif))return;const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&!document.querySelector('.rd-detail-dialog[open]'))reessayer(n=>n+1)};const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[actif,reessayer])
+  const pagePrecedente=useRef(actif)
+  useEffect(()=>{if(pagePrecedente.current!==actif){pagePrecedente.current=actif;reessayer(n=>n+1)}},[actif,reessayer])
+  useEffect(()=>{
+    if(!['accueil','passages','anomalies','rapports','terminaux','badges'].includes(actif)||refreshing)return
+    const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&!document.querySelector('dialog[open]'))reessayer(n=>n+1)}
+    const timer=window.setInterval(refresh,30000)
+    window.addEventListener('focus',refresh)
+    window.addEventListener('online',refresh)
+    document.addEventListener('visibilitychange',refresh)
+    return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh)}
+  },[actif,reessayer,refreshing])
   function aller(id: PageResponsable, action?: string) {
     const path=id==='accueil'?'/responsable':`/responsable/${id}`;
     navigate(action?path+'?'+new URLSearchParams({action}):path);
@@ -64,7 +73,7 @@ export default function ResponsableLayout({
           >
             <Bell size={18} />
           </button>
-          {actif==='accueil'&&<><button aria-label="Filtres du tableau de bord" title="Filtres du tableau de bord" aria-expanded={menu==='filters'} onClick={()=>ouvrir(menu==='filters'?'':'filters')}><SlidersHorizontal size={18}/>{(classe||jours!==7)&&<span className="rd-filter-active">{d?.classes.find(c=>c.id===classe)?.name??jours+" j."}</span>}</button><button aria-label="Actualiser les données" title="Actualiser les données" disabled={refreshing} onClick={()=>reessayer(x=>x+1)}><RefreshCw size={17}/></button></>}
+          {actif==='accueil'&&<><button aria-label="Filtres du tableau de bord" title="Filtres du tableau de bord" aria-expanded={menu==='filters'} onClick={()=>ouvrir(menu==='filters'?'':'filters')}><SlidersHorizontal size={18}/>{(classe||jours!==7)&&<span className="rd-filter-active">{d?.classes.find(c=>c.id===classe)?.name??jours+" j."}</span>}</button><button aria-label="Actualiser les données" title="Actualiser les données" disabled={refreshing} onClick={()=>reessayer(x=>x+1)}><RefreshCw size={17} className={refreshing?'rd-refreshing':undefined}/></button></>}
           <button
             aria-label="Profil"
             aria-expanded={menu === "profil"}
@@ -91,7 +100,7 @@ export default function ResponsableLayout({
 
           </div>
         )}
-        {menu==='filters'&&d&&actif==='accueil'&&<div className="rd-pop rd-filter-pop"><strong>Filtres du tableau de bord</strong><label>Classe<select value={classe} onChange={e=>setClasse(e.target.value)}><option value="">Toutes les classes</option>{d.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Période des événements<select value={jours} onChange={e=>setJours(Number(e.target.value))}>{[7,14,30].map(n=><option key={n} value={n}>{n} derniers jours</option>)}</select></label><button onClick={()=>ouvrir('')}>Terminer</button></div>}
+        {menu==='filters'&&d&&actif==='accueil'&&<div className="rd-pop rd-filter-pop"><strong>Filtres du tableau de bord</strong><label>Classe<select value={classe} onChange={e=>setClasse(e.target.value)}><option value="">Toutes les classes</option>{d.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Période des événements<select value={jours} onChange={e=>setJours(Number(e.target.value))}>{[1,7,14,30].map(n=><option key={n} value={n}>{n===1?'Aujourd’hui':n+' derniers jours'}</option>)}</select></label><button onClick={()=>ouvrir('')}>Terminer</button></div>}
         {menu === "messages" && (
           <div className="rd-pop">
             <strong>Notifications sortantes</strong>

@@ -105,6 +105,7 @@ export function indicateurs(
             (p) =>
               p.student_id === e.id &&
               p.validation_status === "ACCEPTED" &&
+              p.clock_status !== "UNRELIABLE" &&
               p.effective_time &&
               attendus.includes(jour(p.effective_time)),
           )
