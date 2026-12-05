@@ -34,7 +34,7 @@
   "devDependencies": {
     "supabase": "^3.4.0",
     "glob": "14.0.6",
-    "minimatch": "11.0.8"
+    "minimatch": "11.0.10"
   },
   "overrides": {
     "glob": "$glob",
