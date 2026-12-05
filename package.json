@@ -14,7 +14,8 @@
     "test": "npm run test -w apps/web",
     "supabase:start": "node scripts/demarrer-supabase.mjs",
     "demo:prepare": "node scripts/preparer-env-local.mjs && node scripts/preparer-demo.mjs",
-    "demo:start": "npm run supabase:start && npm run demo:prepare"
+    "demo:start": "npm run supabase:start && npm run demo:prepare",
+    "demo:offline": "VITE_PASSAGE_SAME_ORIGIN=1 npm run build -w apps/web && npm run preview -w apps/web -- --port 3000"
   },
   "repository": {
     "type": "git",

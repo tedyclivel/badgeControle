@@ -39,7 +39,7 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
   const [pin,setPin]=useState('')
   const activating=useRef(false)
   async function activer(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(activating.current||!/^(\d{12}|\d{16})$/.test(pin))return;
+    e.preventDefault();if(!navigator.onLine||activating.current||!/^(\d{12}|\d{16})$/.test(pin))return;
     activating.current=true;setBusy(true);setError('');
     try{
       const {data,error}=await db.functions.invoke('badge_eleve',{body:{action:'ACTIVER',pin}})
@@ -50,7 +50,7 @@ export default function BadgeEleve({db}:{db:SupabaseClient}){
     }catch{setError('Activation indisponible. Vérifiez votre connexion et réessayez.')}
     finally{activating.current=false;setBusy(false)}
   }
-  async function fermer(){if(!acces)return;generation.current++;setBusy(true);let failed=false;try{const {error}=await db.functions.invoke('badge_eleve',{body:{action:'FERMER',token:acces.token}});failed=!!error}catch{failed=true}finally{await enregistrer(null);setBusy(false);if(failed)setError('Accès effacé sur cet appareil. La révocation à distance n’a pas été confirmée : contactez votre établissement.')}}
+  async function fermer(){if(!acces)return;generation.current++;setBusy(true);let failed=!navigator.onLine;try{if(!failed){const {error}=await db.functions.invoke('badge_eleve',{body:{action:'FERMER',token:acces.token}});failed=!!error}}catch{failed=true}finally{await enregistrer(null);setBusy(false);if(failed)setError('Accès effacé sur cet appareil. La révocation à distance n’a pas été confirmée : contactez votre établissement.')}}
   const code=acces&&Date.parse(acces.expiresAt)>now?codeCourant(acces.codes,now):undefined
   if(!ready||!acces)return <AuthLayout scene="badge" title="Activer mon badge" description="Saisissez le PIN remis par votre établissement." nav={<Link to="/">Accueil</Link>}>{!ready?<p role="status">Ouverture…</p>:<form onSubmit={activer}><label>Code PIN<input name="pin" type="text" inputMode="numeric" value={pin.match(/.{1,4}/g)?.join(' ')??''} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,16))} placeholder="0000 0000 0000" autoComplete="one-time-code" required/></label><AuthSubmit busy={busy} disabled={!online||![12,16].includes(pin.length)}>Activer mon badge</AuthSubmit>{!online&&<p role="status">Connectez-vous à Internet pour activer votre badge.</p>}</form>}{error&&<p role="alert">{error}</p>}</AuthLayout>
   return <div className="student-badge"><header><Link to="/">Passage</Link><span>Mon badge</span></header><main><>

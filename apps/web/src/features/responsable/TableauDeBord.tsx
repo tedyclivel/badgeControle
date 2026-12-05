@@ -14,16 +14,20 @@ import './presentation/secondary.css'
 
 export default function ResponsableLayout({
   db,
+  compte,
+  horsLigne,
   ecole,
   nom,
   deconnecter,
 }: {
   db: SupabaseClient;
+  compte:string;
+  horsLigne:boolean;
   ecole: string;
   nom: string;
   deconnecter:()=>void;
 }) {
-  const { d, erreur, setErreur, reessayer, essai, updatedAt, refreshing } = useDashboard(db, ecole);
+  const { d, erreur, setErreur, reessayer, essai, updatedAt, refreshing, lectureSeule } = useDashboard(db, ecole, compte, horsLigne);
   const location=useLocation(),navigate=useNavigate();
   const actif=rubriques.find(r=>r.id===location.pathname.split('/')[2])?.id??'accueil';
   const [recherche, chercher] = useState(""),
@@ -34,14 +38,14 @@ export default function ResponsableLayout({
   const pagePrecedente=useRef(actif)
   useEffect(()=>{if(pagePrecedente.current!==actif){pagePrecedente.current=actif;reessayer(n=>n+1)}},[actif,reessayer])
   useEffect(()=>{
-    if(!['accueil','passages','anomalies','rapports','terminaux','badges'].includes(actif)||refreshing)return
+    if(horsLigne||!['accueil','passages','anomalies','rapports','terminaux','badges'].includes(actif)||refreshing)return
     const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&!document.querySelector('dialog[open]'))reessayer(n=>n+1)}
     const timer=window.setInterval(refresh,30000)
     window.addEventListener('focus',refresh)
     window.addEventListener('online',refresh)
     document.addEventListener('visibilitychange',refresh)
     return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh)}
-  },[actif,reessayer,refreshing])
+  },[actif,reessayer,refreshing,horsLigne])
   function aller(id: PageResponsable, action?: string) {
     const path=id==='accueil'?'/responsable':`/responsable/${id}`;
     navigate(action?path+'?'+new URLSearchParams({action}):path);
@@ -73,7 +77,7 @@ export default function ResponsableLayout({
           >
             <Bell size={18} />
           </button>
-          {actif==='accueil'&&<><button aria-label="Filtres du tableau de bord" title="Filtres du tableau de bord" aria-expanded={menu==='filters'} onClick={()=>ouvrir(menu==='filters'?'':'filters')}><SlidersHorizontal size={18}/>{(classe||jours!==7)&&<span className="rd-filter-active">{d?.classes.find(c=>c.id===classe)?.name??jours+" j."}</span>}</button><button aria-label="Actualiser les données" title="Actualiser les données" disabled={refreshing} onClick={()=>reessayer(x=>x+1)}><RefreshCw size={17} className={refreshing?'rd-refreshing':undefined}/></button></>}
+          {actif==='accueil'&&<><button aria-label="Filtres du tableau de bord" title="Filtres du tableau de bord" aria-expanded={menu==='filters'} onClick={()=>ouvrir(menu==='filters'?'':'filters')}><SlidersHorizontal size={18}/>{(classe||jours!==7)&&<span className="rd-filter-active">{d?.classes.find(c=>c.id===classe)?.name??jours+" j."}</span>}</button><button aria-label="Actualiser les données" title="Actualiser les données" disabled={refreshing||lectureSeule} onClick={()=>reessayer(x=>x+1)}><RefreshCw size={17} className={refreshing?'rd-refreshing':undefined}/></button></>}
           <button
             aria-label="Profil"
             aria-expanded={menu === "profil"}
@@ -120,6 +124,7 @@ export default function ResponsableLayout({
         )}
       </header>
       <div className="rd-body">
+        {lectureSeule&&<article className="rd-card" role="status"><strong>Hors ligne — lecture seule</strong><p>{updatedAt?'Dernières données chargées le '+updatedAt.toLocaleString('fr-FR')+'. ':'Aucune donnée locale chargée. '}Les modifications et les informations complémentaires nécessitent une connexion.</p></article>}
         {sousRubriques.find(g=>g.includes(actif))&&<nav className="rd-context-nav" aria-label="Sous-rubriques" key={actif}>{sousRubriques.find(g=>g.includes(actif))?.map(id=><button type="button" key={id} aria-current={actif===id?'page':undefined} onClick={()=>aller(id)}>{rubriques.find(r=>r.id===id)?.label}</button>)}</nav>}
         {erreur ? (
           <article role="alert" className="rd-card">
@@ -135,7 +140,7 @@ export default function ResponsableLayout({
             </button>
           </article>
         ) : d ? (
-          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(n=>n+1)}/>:<DashboardOverview data={d} onPage={aller} updatedAt={updatedAt} refreshing={refreshing} classe={classe} jours={jours}/>}</>
+          <>{actif==='passages'||actif==='anomalies'?<EventRegistry key={actif} data={d} mode={actif}/>:actif!=='accueil'&&lectureSeule?<article className="rd-card"><h2>Rubrique disponible en ligne</h2><p>Reconnectez-vous pour gérer les dossiers. Le tableau de bord, les passages et les anomalies déjà chargés restent consultables.</p><button onClick={()=>aller('accueil')}>Retour au tableau de bord</button></article>:actif!=='accueil'?<Gestion key={actif} nom={nom} deconnecter={deconnecter} db={db} d={d} ecole={ecole} page={actif} recharger={()=>reessayer(n=>n+1)}/>:<DashboardOverview data={d} onPage={aller} updatedAt={updatedAt} refreshing={refreshing} classe={classe} jours={jours}/>}</>
         ) : (
           <article role="status" className="rd-card">
             Chargement du tableau de bord…
