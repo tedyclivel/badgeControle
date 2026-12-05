@@ -50,15 +50,15 @@ npx supabase functions serve --env-file supabase/functions/.env.local
 npm run dev -w apps/web
 ```
 
-### Tester jusqu’à vingt-quatre interfaces en parallèle
+### Tester dix interfaces en parallèle
 
-Chaque interface utilise un port différent, donc une origine et une session navigateur indépendantes. Pour démarrer les vingt-quatre interfaces dans un seul terminal :
+Chaque interface utilise un port différent, donc une origine et une session navigateur indépendantes. Pour démarrer les dix premières dans un seul terminal :
 
 ```bash
 npm run dev:all
 ```
 
-Les ports `3000` à `3003` correspondent à Responsable, Agent, Parent et Élève. Les interfaces de test utilisent les ports `3004` à `3023`. Ajoutez `--count 8` pour en démarrer seulement huit. Pour les ouvrir depuis un téléphone sur le même Wi-Fi, utilisez `npm run dev:all -- --lan`, puis l’adresse IPv4 de l’ordinateur affichée par Vite. `Ctrl+C` arrête les serveurs lancés par cette commande. Les ports Agent (`3001`) et Élève (`3003`) conservent la PWA ; les autres instances servent à tester des sessions web distinctes sans générer plusieurs services workers.
+Les ports `3000` à `3003` correspondent à Responsable, Agent, Parent et Élève. Les interfaces de test utilisent ensuite les ports `3004` à `3009` par défaut. Ajoutez `--count 4` pour n’en démarrer que quatre, ou `--count 24` pour en lancer vingt-quatre au maximum. Pour les ouvrir depuis un téléphone sur le même Wi-Fi, utilisez `npm run dev:all -- --lan`, puis l’adresse IPv4 de l’ordinateur affichée par Vite. `Ctrl+C` arrête les serveurs lancés par cette commande. Les ports Agent (`3001`) et Élève (`3003`) conservent la PWA ; les autres instances servent à tester des sessions web distinctes sans générer plusieurs services workers.
 
 Connectez un compte différent dans chaque instance. Les noms des ports indiquent des scénarios de test, mais le rôle reste déterminé après authentification. Pour tester une récupération de mot de passe, redémarrez la pile Supabase après cette configuration afin que les nouvelles URL de retour soient prises en compte.
 

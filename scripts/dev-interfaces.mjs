@@ -11,12 +11,12 @@ const roles = [
 const options = process.argv.slice(2)
 if (options.includes('--help')) {
   console.log('Usage : npm run dev:all [-- --lan] [--count N]')
-  console.log('Lance jusqu’à vingt-quatre interfaces indépendantes sur les ports 3000 à 3023.')
+  console.log('Lance dix interfaces indépendantes par défaut (jusqu’à vingt-quatre avec --count).')
   process.exit(0)
 }
 
 const lan = options.includes('--lan')
-let count = 24
+let count = 10
 const countIndex = options.indexOf('--count')
 if (countIndex !== -1) {
   count = Number(options[countIndex + 1])
