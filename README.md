@@ -50,18 +50,17 @@ npx supabase functions serve --env-file supabase/functions/.env.local
 npm run dev -w apps/web
 ```
 
-### Tester plusieurs rôles à la fois
+### Tester jusqu’à vingt-quatre interfaces en parallèle
 
-Chaque instance ci-dessous utilise une origine différente, donc une session de navigateur indépendante. Lancez chacune dans son propre terminal, puis ouvrez les quatre adresses en même temps :
+Chaque interface utilise un port différent, donc une origine et une session navigateur indépendantes. Pour démarrer les vingt-quatre interfaces dans un seul terminal :
 
 ```bash
-npm run dev:responsable # http://127.0.0.1:3000
-npm run dev:agent       # http://127.0.0.1:3001
-npm run dev:parent      # http://127.0.0.1:3002
-npm run dev:eleve       # http://127.0.0.1:3003
+npm run dev:all
 ```
 
-Connectez un compte de démonstration différent dans chaque instance. Les instances ne forcent pas un rôle : leurs noms indiquent simplement le scénario de test prévu. Pour tester une récupération de mot de passe, redémarrez la pile Supabase après cette configuration afin que les nouvelles URL de retour soient prises en compte.
+Les ports `3000` à `3003` correspondent à Responsable, Agent, Parent et Élève. Les interfaces de test utilisent les ports `3004` à `3023`. Ajoutez `--count 8` pour en démarrer seulement huit. Pour les ouvrir depuis un téléphone sur le même Wi-Fi, utilisez `npm run dev:all -- --lan`, puis l’adresse IPv4 de l’ordinateur affichée par Vite. `Ctrl+C` arrête les serveurs lancés par cette commande. Les ports Agent (`3001`) et Élève (`3003`) conservent la PWA ; les autres instances servent à tester des sessions web distinctes sans générer plusieurs services workers.
+
+Connectez un compte différent dans chaque instance. Les noms des ports indiquent des scénarios de test, mais le rôle reste déterminé après authentification. Pour tester une récupération de mot de passe, redémarrez la pile Supabase après cette configuration afin que les nouvelles URL de retour soient prises en compte.
 
 Pour la synthèse sans clé, laisser OPENAI_API_KEY absente. Pour un appel réel (facultatif et payant), configurer la clé, OPENAI_MODEL, les deux tarifs réels USD par million de tokens et un budget par école/mois selon [SYNTHESE_IA_BACKEND.md](docs/SYNTHESE_IA_BACKEND.md). Sans prix/budget, le serveur n'appelle pas le modèle. Le parcours HTTP sans clé a été validé en CI ; aucun appel réel OpenAI n'est attesté.
 

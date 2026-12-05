@@ -46,7 +46,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
         navigateFallbackDenylist: [/^\/(?:rest|auth|functions|storage|realtime)(?:\/|$)/],
       },
       devOptions: {
-        enabled: true,
+        enabled: env.VITE_PASSAGE_PWA_DEV === undefined || env.VITE_PASSAGE_PWA_DEV === '1',
         type: "module",
       },
     }),
